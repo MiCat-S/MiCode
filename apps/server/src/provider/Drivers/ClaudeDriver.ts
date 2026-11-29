@@ -1,6 +1,7 @@
 import { ClaudeSettings, ProviderDriverKind, type ServerProvider } from "@t3tools/contracts";
 import * as Cache from "effect/Cache";
 import type * as Cause from "effect/Cause";
+import * as Data from "effect/Data";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -74,6 +75,11 @@ const decodeClaudeSettings = Schema.decodeSync(ClaudeSettings);
 const DRIVER_KIND = ProviderDriverKind.make("claudeAgent");
 const CAPABILITIES_PROBE_TTL = Duration.minutes(5);
 
+class ClaudeCapabilitiesProbeKey extends Data.Class<{
+  readonly includeUsage: boolean;
+  readonly signInAllowed: boolean;
+}> {}
+
 const withoutUsage = (capabilities: ClaudeCapabilitiesProbe): ClaudeCapabilitiesProbe => {
   const result = { ...capabilities };
   delete result.usage;
@@ -109,6 +115,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     accentColor,
     environment,
     enabled,
+    usageAccess = Effect.succeed(false),
     config,
   }) {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -125,7 +132,11 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     const modelCatalog = catalogService
       .current(DRIVER_KIND)
       .pipe(Effect.map(resolveClaudeModelCatalog));
-    const processEnv = yield* mergeClaudeProcessEnvironment(config, environment, process.env);
+    const processEnv = yield* mergeClaudeProcessEnvironment(
+      { ...config, enabled },
+      environment,
+      process.env,
+    );
     const fallbackContinuationIdentity = defaultProviderContinuationIdentity({
       driverKind: DRIVER_KIND,
       instanceId,
@@ -216,14 +227,21 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       modelRoutes.route,
     );
 
-    // Per-instance cache. A probe without usage is never reused for an opt-in probe.
+    // The organization ID comes from Claude's sign-in file, which T3 reads only with usage access.
+    const readOrganizationId = usageAccess.pipe(
+      Effect.flatMap((allowed) =>
+        allowed ? ClaudeResetCredits.readClaudeOrganizationId(accountConfigPath) : Effect.undefined,
+      ),
+    );
+    // Per-instance cache keyed on what a probe may read, so one made without usage or sign-in
+    // access is never reused once that is allowed.
     // A transient miss may reuse the last account once, but its usage windows keep their age.
     const lastGoodCapabilities = yield* Ref.make<ClaudeCapabilitiesProbe | undefined>(undefined);
     const capabilitiesProbeCache = yield* Cache.makeWith(
-      (includeUsage: boolean) =>
+      ({ includeUsage }: ClaudeCapabilitiesProbeKey) =>
         probeClaudeCapabilities(effectiveConfig, processEnv, stateDir, true, includeUsage).pipe(
           Effect.flatMap((capabilities) =>
-            ClaudeResetCredits.readClaudeOrganizationId(accountConfigPath).pipe(
+            readOrganizationId.pipe(
               Effect.map((workspaceId) => ({
                 _tag: "fresh" as const,
                 capabilities:
@@ -242,7 +260,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
               Effect.flatMap((capabilities) =>
                 capabilities === undefined
                   ? Effect.fail(error)
-                  : ClaudeResetCredits.readClaudeOrganizationId(accountConfigPath).pipe(
+                  : readOrganizationId.pipe(
                       Effect.flatMap((workspaceId) =>
                         workspaceId === capabilities.workspaceId
                           ? Effect.succeed({
@@ -260,7 +278,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         ),
       {
         capacity: 1,
-        timeToLive: (exit, includeUsage) =>
+        timeToLive: (exit, { includeUsage }) =>
           Exit.isSuccess(exit) &&
           exit.value._tag === "fresh" &&
           (!includeUsage || exit.value.capabilities.usage !== undefined)
@@ -269,7 +287,13 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
       },
     );
     const resolveCapabilities = (includeUsage: boolean) =>
-      Cache.get(capabilitiesProbeCache, includeUsage).pipe(
+      usageAccess.pipe(
+        Effect.flatMap((signInAllowed) =>
+          Cache.get(
+            capabilitiesProbeCache,
+            new ClaudeCapabilitiesProbeKey({ includeUsage, signInAllowed }),
+          ),
+        ),
         Effect.map((result) => result.capabilities),
       );
 
@@ -287,8 +311,14 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
                   stateDir,
                   catalog,
                   scopedLimitNames,
+                  // Reset credits need Claude's sign-in token, which T3 reads only with usage access.
                   (version) =>
-                    ClaudeResetCredits.readClaudeResetCredits(configDir, version).pipe(
+                    usageAccess.pipe(
+                      Effect.flatMap((allowed) =>
+                        allowed
+                          ? ClaudeResetCredits.readClaudeResetCredits(configDir, version)
+                          : Effect.undefined,
+                      ),
                       Effect.provideService(HttpClient.HttpClient, httpClient),
                       Effect.provideService(FileSystem.FileSystem, fileSystem),
                       Effect.provideService(Path.Path, path),
@@ -333,9 +363,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         Boolean(capabilities.subscriptionType) &&
         !capabilities.apiKeySource &&
         !processEnv.CLAUDE_CODE_OAUTH_TOKEN?.trim();
-      const workspaceId = usesSavedOAuth
-        ? yield* ClaudeResetCredits.readClaudeOrganizationId(accountConfigPath)
-        : undefined;
+      const workspaceId = usesSavedOAuth ? yield* readOrganizationId : undefined;
       const auth =
         capabilities.email || workspaceId
           ? {
@@ -364,8 +392,9 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         response: capabilities.usage,
         checkedAt: capabilities.usageCheckedAt ?? checkedAt,
       });
+      // Reset credits need Claude's sign-in token, which T3 reads only with usage access.
       const resetCredits =
-        usesSavedOAuth && !usageLimits.unavailable && version
+        usesSavedOAuth && !usageLimits.unavailable && version && (yield* usageAccess)
           ? yield* ClaudeResetCredits.readClaudeResetCredits(configDir, version)
           : undefined;
       return {

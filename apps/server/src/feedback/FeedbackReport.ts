@@ -1,5 +1,6 @@
 import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
+import { UPSTREAM_TRIAGE_ENABLED } from "@t3tools/shared/triagePrompt";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -193,7 +194,7 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "t3 policy check",
   "t3 policy templates",
   "t3 policy settings",
-  "t3 triage",
+  ...(UPSTREAM_TRIAGE_ENABLED ? ["t3 triage"] : []),
 ];
 
 export type FeedbackInput = typeof FeedbackInput.Type;

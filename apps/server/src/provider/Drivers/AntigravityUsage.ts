@@ -1,4 +1,8 @@
-import { type AntigravitySettings, UsageReadError } from "@t3tools/contracts";
+import {
+  type AntigravitySettings,
+  type ProviderInstanceId,
+  UsageReadError,
+} from "@t3tools/contracts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import type {
@@ -62,29 +66,31 @@ const make = Effect.gen(function* () {
     return [...canonical];
   });
 
+  const profileDirectory = (instanceId: ProviderInstanceId) =>
+    resolveAntigravityInstanceDirectories(host.paths.stateDir, instanceId).pipe(
+      Effect.map((directories) => directories.profile),
+      Effect.provideService(Digest.Digest, digest),
+      Effect.provideService(Path.Path, path),
+      Effect.mapError(
+        (cause) =>
+          new UsageReadError({
+            reason: "scanFailed",
+            detail: "Antigravity profile directory could not be resolved.",
+            cause,
+          }),
+      ),
+    );
+
   const scan: AntigravityUsage["Service"]["scan"] = Effect.fn("AntigravityUsage.scan")(function* ({
     instances,
     windowStartMs,
   }) {
+    // No allowed instance means nothing to count, not even T3's own Antigravity profiles.
+    if (instances.length === 0) return [];
     const roots: Array<string> = [];
     for (const instance of instances) roots.push(...(yield* dataRoots(instance.environment)));
     for (const { instanceId } of instances) {
-      const directories = yield* resolveAntigravityInstanceDirectories(
-        host.paths.stateDir,
-        instanceId,
-      ).pipe(
-        Effect.provideService(Digest.Digest, digest),
-        Effect.provideService(Path.Path, path),
-        Effect.mapError(
-          (cause) =>
-            new UsageReadError({
-              reason: "scanFailed",
-              detail: "Antigravity profile directory could not be resolved.",
-              cause,
-            }),
-        ),
-      );
-      roots.push(path.join(directories.profile, "antigravity-acp"));
+      roots.push(path.join(yield* profileDirectory(instanceId), "antigravity-acp"));
     }
     const conversationDirs = new Set<string>();
     for (const root of roots) {
