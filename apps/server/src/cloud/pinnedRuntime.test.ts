@@ -600,6 +600,119 @@ it.layer(NodeServices.layer)("ensurePinnedRuntimeInstalled", (it) => {
       assert.equal(yield* fs.readFileString(finalPaths.entryPath), "broken\n");
     }),
   );
+
+  it.effect("downloads draft preview release assets via the GitHub API when authenticated", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-pinned-preview-" });
+      const previewVersion = "1.2.4-preview.20261112.4603";
+      const previewArchive = `t3-${previewVersion}-linux-x64.tar.gz`;
+      const checksums = `${yield* archiveHex(archiveBytes)}  ${previewArchive}\n`;
+      const releaseApi = "https://api.github.com/repos/MiCat-S/MiCode/releases";
+      const requests: Array<{
+        readonly url: string;
+        readonly accept: string | undefined;
+        readonly authorization: string | undefined;
+      }> = [];
+      const httpClient = HttpClient.make((request) => {
+        requests.push({
+          url: request.url,
+          accept: request.headers.accept,
+          authorization: request.headers.authorization,
+        });
+        if (request.url === `${releaseApi}?per_page=100&page=1`) {
+          return Effect.succeed(
+            HttpClientResponse.fromWeb(
+              request,
+              Response.json([
+                {
+                  tag_name: `v${previewVersion}`,
+                  draft: true,
+                  assets: [
+                    {
+                      name: "SHA256SUMS",
+                      url: `${releaseApi}/assets/101`,
+                    },
+                    {
+                      name: previewArchive,
+                      url: `${releaseApi}/assets/102`,
+                    },
+                  ],
+                },
+              ]),
+            ),
+          );
+        }
+        if (request.url === `${releaseApi}/assets/101`) {
+          return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(checksums)));
+        }
+        if (request.url === `${releaseApi}/assets/102`) {
+          return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(archiveBytes)));
+        }
+        return Effect.die(`unexpected url ${request.url}`);
+      });
+
+      const paths = yield* ensurePinnedRuntimeInstalled({
+        baseDir,
+        version: previewVersion,
+        fs,
+        path,
+        platform: "linux",
+        arch: "x64",
+        httpClient,
+        githubToken: "gh-secret",
+        runner: extractingRunner(fs, path),
+        validate: () => Effect.void,
+      });
+
+      assert.equal(paths.entryPath, path.join(paths.versionDir, "t3"));
+      assert.deepEqual(requests, [
+        {
+          url: `${releaseApi}?per_page=100&page=1`,
+          accept: "application/vnd.github+json",
+          authorization: "Bearer gh-secret",
+        },
+        {
+          url: `${releaseApi}/assets/101`,
+          accept: "application/octet-stream",
+          authorization: "Bearer gh-secret",
+        },
+        {
+          url: `${releaseApi}/assets/102`,
+          accept: "application/octet-stream",
+          authorization: "Bearer gh-secret",
+        },
+      ]);
+    }),
+  );
+
+  it.effect("treats a missing preview release in the GitHub API as unpublished", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-pinned-preview-missing-" });
+      const previewVersion = "1.2.4-preview.20261112.9999";
+      const httpClient = HttpClient.make((request) =>
+        Effect.succeed(HttpClientResponse.fromWeb(request, Response.json([]))),
+      );
+
+      const error = yield* ensurePinnedRuntimeInstalled({
+        baseDir,
+        version: previewVersion,
+        fs,
+        path,
+        platform: "linux",
+        arch: "x64",
+        httpClient,
+        githubToken: "gh-secret",
+        runner: extractingRunner(fs, path),
+        validate: () => Effect.void,
+      }).pipe(Effect.flip);
+
+      assert.isTrue(isUnpublishedRelease(error));
+    }),
+  );
 });
 
 it("isVersionExecutable accepts only <version>/t3, never another drive or program", () => {
@@ -808,6 +921,7 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
         ? path.join(yield* fs.makeTempDirectoryScoped({ prefix: "t3-pinned-link-" }), "home")
         : baseDir;
       if (linkedHome) yield* fs.symlink(baseDir, home);
+      const pathEntry = linkedHome ? yield* fs.realPath(ownDir) : ownDir;
 
       // The launch agent puts the running runtime's own directory on PATH.
       const removed = yield* prunePinnedRuntimes({ baseDir: home, keep: ["2.0.0"] }).pipe(
@@ -818,7 +932,7 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
         Effect.provideService(HostProcess.Platform, "darwin"),
         Effect.provideService(HostProcess.Environment, {
           T3CODE_INSTALL_BIN_DIR: binDir,
-          PATH: onPath ? `${ownDir}:/usr/bin:/bin` : "/usr/bin:/bin",
+          PATH: onPath ? `${pathEntry}:/usr/bin:/bin` : "/usr/bin:/bin",
         }),
       );
       assert.deepEqual(removed, ["1.0.0"]);

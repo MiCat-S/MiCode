@@ -3,6 +3,7 @@ import * as NodeOS from "node:os";
 
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Predicate from "effect/Predicate";
 import { vi } from "vite-plus/test";
 
 import * as NetService from "./Net.ts";
@@ -14,12 +15,16 @@ const closeServer = (server: NodeNet.Server) =>
     } catch {}
   });
 
+const isHostUnavailable = (error: NetService.NetError) =>
+  Predicate.hasProperty(error.cause, "code") &&
+  (error.cause.code === "EADDRNOTAVAIL" || error.cause.code === "EAFNOSUPPORT");
+
 const getPort = (server: NodeNet.Server): number => {
   const address = server.address();
   return typeof address === "object" && address !== null ? address.port : 0;
 };
 
-const openServer = (host?: string): Effect.Effect<NodeNet.Server, NetService.NetError> =>
+const openServer = (host?: string, port = 0): Effect.Effect<NodeNet.Server, NetService.NetError> =>
   Effect.callback<NodeNet.Server, NetService.NetError>((resume) => {
     const server = NodeNet.createServer();
     let settled = false;
@@ -36,11 +41,7 @@ const openServer = (host?: string): Effect.Effect<NodeNet.Server, NetService.Net
       );
     });
 
-    if (host) {
-      server.listen(0, host, () => settle(Effect.succeed(server)));
-    } else {
-      server.listen(0, () => settle(Effect.succeed(server)));
-    }
+    server.listen({ host, port }, () => settle(Effect.succeed(server)));
 
     return closeServer(server);
   });
@@ -123,18 +124,68 @@ it.layer(NetService.layer)("NetService", (it) => {
       ),
     );
 
+    it.effect("findAvailablePort skips a port held on the requested loopback alias", (ctx) =>
+      Effect.gen(function* () {
+        const net = yield* NetService.NetService;
+        // macOS only routes 127.0.0.1 unless the alias is configured.
+        if (!(yield* net.canListenOnHost(0, "127.0.0.2"))) return ctx.skip();
+        yield* Effect.acquireUseRelease(
+          openServer("127.0.0.2"),
+          (holder) =>
+            Effect.gen(function* () {
+              const selected = yield* net.findAvailablePort(getPort(holder), "127.0.0.2");
+              assert.notEqual(selected, getPort(holder));
+              assert.equal(yield* net.canListenOnHost(selected, "127.0.0.2"), true);
+            }),
+          closeServer,
+        );
+      }),
+    );
+
+    it.effect("findAvailablePort accepts a bracketed IPv6 loopback host", (ctx) =>
+      Effect.gen(function* () {
+        const net = yield* NetService.NetService;
+        // canListenOnHost treats ::1 bind failures as available, so probe with a real bind.
+        const hasIpv6Loopback = yield* net.reserveLoopbackPort("::1").pipe(
+          Effect.as(true),
+          Effect.catchIf(isHostUnavailable, () => Effect.succeed(false)),
+        );
+        if (!hasIpv6Loopback) return ctx.skip();
+        const selected = yield* net.findAvailablePort(0, "[::1]");
+        assert.equal(yield* net.canListenOnHost(selected, "::1"), true);
+      }),
+    );
+
     for (const host of ["0.0.0.0", ""]) {
       it.effect.skipIf(ownIpv4 === undefined)(
-        `findAvailablePort skips a port a LAN listener holds for wildcard host "${host}"`,
+        `findAvailablePort checks wildcard host "${host}" on a port a LAN listener holds`,
         () =>
           Effect.acquireUseRelease(
             openServer(ownIpv4),
             (server) =>
               Effect.gen(function* () {
                 const net = yield* NetService.NetService;
-                const selected = yield* net.findAvailablePort(getPort(server), host);
-                assert.notEqual(selected, getPort(server));
-                assert.equal(yield* net.canListenOnHost(selected, "0.0.0.0"), true);
+                const preferred = getPort(server);
+                // macOS can allow a wildcard listener alongside a specific LAN bind.
+                const canSharePort = yield* Effect.acquireUseRelease(
+                  openServer(host, preferred),
+                  () => Effect.succeed(true),
+                  closeServer,
+                ).pipe(
+                  Effect.catchIf(
+                    (error) =>
+                      Predicate.hasProperty(error.cause, "code") &&
+                      error.cause.code === "EADDRINUSE",
+                    () => Effect.succeed(false),
+                  ),
+                );
+                const selected = yield* net.findAvailablePort(preferred, host);
+                assert.equal(selected === preferred, canSharePort);
+                yield* Effect.acquireUseRelease(
+                  openServer(host, selected),
+                  () => Effect.void,
+                  closeServer,
+                );
               }),
             closeServer,
           ),

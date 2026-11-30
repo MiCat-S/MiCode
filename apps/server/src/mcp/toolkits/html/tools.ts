@@ -39,7 +39,7 @@ export const HtmlPreviewTool = Tool.make("html_preview", {
     ),
     appearance: Schema.optional(
       Schema.Literals(["dark", "light"]).annotate({
-        description: "Default dark.",
+        description: "Override viewer mode.",
       }),
     ),
   }),

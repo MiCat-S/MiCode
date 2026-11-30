@@ -189,6 +189,7 @@ vi.mock("../state/entities", () => ({
 }));
 vi.mock("../state/peerLinks", () => ({ useLinkedEnvironments: () => new Map() }));
 vi.mock("../features/threads/useOpenThreadLink", () => ({ useOpenThreadLink: () => vi.fn() }));
+vi.mock("../features/threads/HandoffRequestCard", () => ({ HandoffRequestCard: () => null }));
 vi.mock("../state/use-thread-selection", () => ({
   useThreadSelection: () => ({ selectedThread: null }),
 }));
@@ -449,7 +450,8 @@ describe("ThreadInlineFilePreview playback", () => {
       const timestamp = "2026-10-20T00:00:00.000Z";
       const name = kind === "audio" ? "clip.mp3" : "clip.mp4";
       const mimeType = kind === "audio" ? "audio/mpeg" : "video/mp4";
-      const uri = `https://example.com/${name}`;
+      // A LAN host skips the remote media gate; this covers playback, not the gate.
+      const uri = `http://192.168.1.20/${name}`;
       const feed: ThreadFeedEntry[] = [
         {
           type: "message",
