@@ -10,7 +10,7 @@ You need at least one installed, authenticated coding agent (provider) before st
 
 ## Desktop app
 
-Releases include a macOS Apple Silicon package. It is signed with a self-signed certificate and is not notarized by Apple. For Windows or Linux, build a package with the [desktop packaging commands](../operations/00_development.md#desktop-artifacts). Desktop builds check MI Code Releases for updates; see [Updating MI Code](./updating.md).
+Releases include a macOS Apple Silicon package and, starting with 0.1.22, a Windows x64 installer. The macOS package is signed with a self-signed certificate and is not notarized by Apple. The Windows installer is not code-signed, so on first launch Windows may show "Windows protected your PC"; choose **More info → Run anyway**. For Linux, build a package with the [desktop packaging commands](../operations/00_development.md#desktop-artifacts). Desktop builds check MI Code Releases for updates; see [Updating MI Code](./updating.md).
 
 ## Mobile app
 
