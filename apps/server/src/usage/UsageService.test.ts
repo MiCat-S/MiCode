@@ -16,6 +16,7 @@ import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 import { mergeUsage } from "@t3tools/shared/usageMerge";
 import {
   EnvironmentId,
+  type ManagedPolicySummary,
   ProviderDriverKind,
   type ProviderInstanceConfig,
   ProviderInstanceId,
@@ -243,6 +244,7 @@ const layerService = (input: {
   readonly prefix: string;
   readonly home: string;
   readonly settings: Parameters<typeof ServerSettings.layerTest>[0];
+  readonly managedPolicy?: ManagedPolicySummary;
   readonly onRatesFetch?: (request: HttpClientRequest.HttpClientRequest) => void;
   readonly ratesDocument?: unknown;
   readonly ratesStatus?: () => number;
@@ -274,7 +276,10 @@ const layerService = (input: {
     Layer.provideMerge(Layer.succeed(HostProcess.Hostname, input.hostname ?? "usage-test-host")),
     Layer.provideMerge(Layer.succeed(HostProcess.HomeDirectory, input.home)),
     Layer.provideMerge(
-      ServerSettings.layerTest({ providerUsageEnabled: true, ...grantUsageAccess(input.settings) }),
+      ServerSettings.layerTest(
+        { providerUsageEnabled: true, ...grantUsageAccess(input.settings) },
+        input.managedPolicy,
+      ),
     ),
     Layer.provideMerge(
       Layer.succeed(
@@ -2828,135 +2833,159 @@ describe("UsageService", () => {
       }),
   );
 
-  it.effect("reads enabled accounts once across shared and aliased homes", () =>
-    Effect.gen(function* () {
-      const { transcript, settings, home } = yield* setup;
-      const codexHome = NodePath.join(home, "codex-account");
-      const alias = NodePath.join(home, "codex-alias");
-      const claudeHome = NodePath.join(home, "claude-account");
-      const grokHome = NodePath.join(home, "grok-account");
-      yield* Effect.promise(async () => {
-        await NodeFSP.writeFile(transcript, claudeLine(1, 5));
-        await NodeFSP.mkdir(NodePath.join(claudeHome, "projects"), { recursive: true });
-        await NodeFSP.writeFile(
-          NodePath.join(claudeHome, "projects", "session.jsonl"),
-          claudeLine(2, 7),
-        );
-        await NodeFSP.mkdir(NodePath.join(codexHome, "sessions"), { recursive: true });
-        await NodeFSP.symlink(codexHome, alias, "junction");
-        await NodeFSP.writeFile(
-          NodePath.join(codexHome, "sessions", "rollout.jsonl"),
-          [
-            { type: "session_meta", payload: { id: "codex-account-session" } },
-            { type: "turn_context", payload: { model: "gpt-5.6-sol" } },
-            ...[11, 12, 11].map((outputTokens) => ({
-              type: "event_msg",
-              timestamp: "2026-08-01T10:00:00Z",
-              payload: {
-                type: "token_count",
-                info: { last_token_usage: { input_tokens: 10, output_tokens: outputTokens } },
+  it.effect.each([
+    { allowed: true, tokens: 52, sources: 3 },
+    { allowed: false, tokens: 39, sources: 2 },
+  ])(
+    "reads allowed accounts once across shared and aliased homes (legacy Grok allowed: $allowed)",
+    ({ allowed, tokens, sources: expectedSources }) =>
+      Effect.gen(function* () {
+        const { transcript, settings, home } = yield* setup;
+        const codexHome = NodePath.join(home, "codex-account");
+        const alias = NodePath.join(home, "codex-alias");
+        const claudeHome = NodePath.join(home, "claude-account");
+        const grokHome = NodePath.join(home, "grok-account");
+        yield* Effect.promise(async () => {
+          await NodeFSP.writeFile(transcript, claudeLine(1, 5));
+          await NodeFSP.mkdir(NodePath.join(claudeHome, "projects"), { recursive: true });
+          await NodeFSP.writeFile(
+            NodePath.join(claudeHome, "projects", "session.jsonl"),
+            claudeLine(2, 7),
+          );
+          await NodeFSP.mkdir(NodePath.join(codexHome, "sessions"), { recursive: true });
+          await NodeFSP.symlink(codexHome, alias, "junction");
+          await NodeFSP.writeFile(
+            NodePath.join(codexHome, "sessions", "rollout.jsonl"),
+            [
+              { type: "session_meta", payload: { id: "codex-account-session" } },
+              { type: "turn_context", payload: { model: "gpt-5.6-sol" } },
+              ...[11, 12, 11].map((outputTokens) => ({
+                type: "event_msg",
+                timestamp: "2026-08-01T10:00:00Z",
+                payload: {
+                  type: "token_count",
+                  info: { last_token_usage: { input_tokens: 10, output_tokens: outputTokens } },
+                },
+              })),
+            ]
+              .map((line) => encodeUnknownJsonString(line))
+              .join("\n") + "\n",
+          );
+          await NodeFSP.mkdir(NodePath.join(grokHome, "sessions", "session"), { recursive: true });
+          await NodeFSP.writeFile(
+            NodePath.join(grokHome, "sessions", "session", "updates.jsonl"),
+            encodeUnknownJsonString({
+              timestamp: Date.parse("2026-08-01T10:00:00Z") / 1000,
+              method: "_x.ai/session/update",
+              params: {
+                sessionId: "grok-account-session",
+                update: {
+                  sessionUpdate: "turn_completed",
+                  prompt_id: "prompt-1",
+                  usage: { inputTokens: 10, outputTokens: 13 },
+                },
               },
-            })),
-          ]
-            .map((line) => encodeUnknownJsonString(line))
-            .join("\n") + "\n",
-        );
-        await NodeFSP.mkdir(NodePath.join(grokHome, "sessions", "session"), { recursive: true });
-        await NodeFSP.writeFile(
-          NodePath.join(grokHome, "sessions", "session", "updates.jsonl"),
-          encodeUnknownJsonString({
-            timestamp: Date.parse("2026-08-01T10:00:00Z") / 1000,
-            method: "_x.ai/session/update",
-            params: {
-              sessionId: "grok-account-session",
-              update: {
-                sessionUpdate: "turn_completed",
-                prompt_id: "prompt-1",
-                usage: { inputTokens: 10, outputTokens: 13 },
-              },
-            },
-          }) + "\n",
-        );
-      });
-      const service = yield* UsageService.make.pipe(
-        Effect.provide(
-          layerService({
-            prefix: "usage-service-accounts-test",
-            home,
-            settings: {
-              ...settings,
-              providerInstances: {
-                ...settings.providerInstances,
-                [ProviderInstanceId.make("claude-work")]: {
-                  driver: ProviderDriverKind.make("claudeAgent"),
-                  enabled: false,
-                  environment: [{ name: "CLAUDE_CONFIG_DIR", value: claudeHome, sensitive: false }],
-                },
-                [ProviderInstanceId.make("codex-work")]: {
-                  driver: ProviderDriverKind.make("codex"),
-                  config: { shadowHomePath: NodePath.join(home, "work-shadow") },
-                  environment: [{ name: "CODEX_HOME", value: codexHome, sensitive: false }],
-                },
-                [ProviderInstanceId.make("codex-alias")]: {
-                  driver: ProviderDriverKind.make("codex"),
-                  config: { homePath: alias },
-                },
-                [ProviderInstanceId.make("codex-shadow")]: {
-                  driver: ProviderDriverKind.make("codex"),
-                  config: { homePath: codexHome, shadowHomePath: NodePath.join(home, "shadow") },
-                  environment: [
-                    {
-                      name: "CODEX_HOME",
-                      value: NodePath.join(home, "ignored"),
-                      sensitive: false,
+            }) + "\n",
+          );
+        });
+        const service = yield* UsageService.make.pipe(
+          Effect.provide(
+            layerService({
+              prefix: "usage-service-accounts-test",
+              home,
+              ...(allowed
+                ? {}
+                : {
+                    managedPolicy: {
+                      organization: "Example",
+                      lockedSettings: [],
+                      limits: {
+                        providers: {
+                          allowedDrivers: [
+                            ProviderDriverKind.make("codex"),
+                            ProviderDriverKind.make("claudeAgent"),
+                          ],
+                        },
+                      },
                     },
-                  ],
-                },
-                [ProviderInstanceId.make("grok-work")]: {
-                  driver: ProviderDriverKind.make("grok"),
-                  enabled: true,
-                  config: { customModels: "not-a-list" },
-                  environment: [{ name: "GROK_HOME", value: grokHome, sensitive: false }],
+                  }),
+              settings: {
+                ...settings,
+                providerInstances: {
+                  ...settings.providerInstances,
+                  [ProviderInstanceId.make("claude-work")]: {
+                    driver: ProviderDriverKind.make("claudeAgent"),
+                    enabled: false,
+                    environment: [
+                      { name: "CLAUDE_CONFIG_DIR", value: claudeHome, sensitive: false },
+                    ],
+                  },
+                  [ProviderInstanceId.make("codex-work")]: {
+                    driver: ProviderDriverKind.make("codex"),
+                    config: { shadowHomePath: NodePath.join(home, "work-shadow") },
+                    environment: [{ name: "CODEX_HOME", value: codexHome, sensitive: false }],
+                  },
+                  [ProviderInstanceId.make("codex-alias")]: {
+                    driver: ProviderDriverKind.make("codex"),
+                    config: { homePath: alias },
+                  },
+                  [ProviderInstanceId.make("codex-shadow")]: {
+                    driver: ProviderDriverKind.make("codex"),
+                    config: { homePath: codexHome, shadowHomePath: NodePath.join(home, "shadow") },
+                    environment: [
+                      {
+                        name: "CODEX_HOME",
+                        value: NodePath.join(home, "ignored"),
+                        sensitive: false,
+                      },
+                    ],
+                  },
+                  [ProviderInstanceId.make("grok-work")]: {
+                    driver: ProviderDriverKind.make("grok"),
+                    enabled: true,
+                    config: { customModels: "not-a-list" },
+                    environment: [{ name: "GROK_HOME", value: grokHome, sensitive: false }],
+                  },
                 },
               },
-            },
-          }),
-        ),
-      );
-      const summary = yield* service.readSummary(WINDOW);
-      // claude-work is disabled, so its 7 tokens are neither read nor offered for access.
-      assert.strictEqual(totalOutputTokens(summary), 52);
-      assert.isFalse(
-        summary.sources.some(
-          (source) => source.fingerprint.resolvedHomePath === NodePath.join(claudeHome, "projects"),
-        ),
-      );
-      assert.deepStrictEqual(summary.accessRequests, []);
-      yield* Effect.promise(() =>
-        NodeFSP.rename(
-          NodePath.join(codexHome, "sessions", "rollout.jsonl"),
-          NodePath.join(codexHome, "sessions", "moved.jsonl"),
-        ),
-      );
-      const moved = yield* service.readSummary(WINDOW);
-      assert.deepStrictEqual(moved.buckets, summary.buckets);
-      yield* Effect.promise(() =>
-        NodeFSP.rm(NodePath.join(codexHome, "sessions"), { recursive: true }),
-      );
-      const removed = yield* service.readSummary(WINDOW);
-      assert.deepStrictEqual(removed.buckets, summary.buckets);
+            }),
+          ),
+        );
+        const summary = yield* service.readSummary(WINDOW);
+        // claude-work is disabled, so its 7 tokens are neither read nor offered for access.
+        assert.strictEqual(totalOutputTokens(summary), tokens);
+        assert.isFalse(
+          summary.sources.some(
+            (source) =>
+              source.fingerprint.resolvedHomePath === NodePath.join(claudeHome, "projects"),
+          ),
+        );
+        assert.deepStrictEqual(summary.accessRequests, []);
+        yield* Effect.promise(() =>
+          NodeFSP.rename(
+            NodePath.join(codexHome, "sessions", "rollout.jsonl"),
+            NodePath.join(codexHome, "sessions", "moved.jsonl"),
+          ),
+        );
+        const moved = yield* service.readSummary(WINDOW);
+        assert.deepStrictEqual(moved.buckets, summary.buckets);
+        yield* Effect.promise(() =>
+          NodeFSP.rm(NodePath.join(codexHome, "sessions"), { recursive: true }),
+        );
+        const removed = yield* service.readSummary(WINDOW);
+        assert.deepStrictEqual(removed.buckets, summary.buckets);
 
-      const sources = summary.sources.filter((source) => source.status === "ok");
-      assert.strictEqual(sources.length, 3);
-      assert.strictEqual(
-        sources.reduce((sum, source) => sum + source.scannedFiles, 0),
-        3,
-      );
-      assert.strictEqual(
-        sources.filter((source) => source.fingerprint.provider === "codex").length,
-        1,
-      );
-    }),
+        const sources = summary.sources.filter((source) => source.status === "ok");
+        assert.strictEqual(sources.length, expectedSources);
+        assert.strictEqual(
+          sources.reduce((sum, source) => sum + source.scannedFiles, 0),
+          expectedSources,
+        );
+        assert.strictEqual(
+          sources.filter((source) => source.fingerprint.provider === "codex").length,
+          1,
+        );
+      }),
   );
 
   it.effect("ignores default-home history after the default account moves to a custom home", () =>

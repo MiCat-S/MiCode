@@ -2,6 +2,7 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import { isRemoteMarkdownMediaUri } from "@t3tools/shared/markdownLinks";
 import { SOURCE_CONTROL_MEDIA_ASSET, type EnvironmentId } from "@t3tools/contracts";
 import type { FilePreviewItem } from "../../components/ui/FilePreviewModal.types";
+import type { AssetUrlState } from "../../state/asset-url-state";
 
 export interface PullRequestMediaLocation {
   readonly environmentId: EnvironmentId;
@@ -35,4 +36,23 @@ export function pullRequestImageSource(
 /** Forge media goes through the environment; anything else waits for the user to load it. */
 export function needsRemoteMediaConsent(url: string): boolean {
   return !sourceControlClients.mediaUrl(url)?.fetchUrl && isRemoteMarkdownMediaUri(url);
+}
+
+/**
+ * A connected server that refuses to sign the URL cannot fetch that host (an older release, or a
+ * host turned off), so load it directly as the web does: public media still shows.
+ */
+export function pullRequestMediaUri(
+  url: string,
+  proxied: boolean,
+  asset: AssetUrlState,
+): { readonly uri: string | null; readonly proxied: boolean; readonly unavailable: boolean } {
+  if (!proxied || (asset._tag === "Failure" && asset.reason === "failed")) {
+    return { uri: url, proxied: false, unavailable: false };
+  }
+  return {
+    uri: asset._tag === "Success" ? asset.url : null,
+    proxied: true,
+    unavailable: asset._tag === "Failure",
+  };
 }
