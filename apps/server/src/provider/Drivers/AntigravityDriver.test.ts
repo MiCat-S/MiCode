@@ -102,6 +102,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     readonly environment?: ReadonlyArray<{ readonly name: string; readonly value: string }>;
     /** Provider status saved by an earlier server run. */
     readonly statusCache?: (instanceId: ProviderInstanceId) => ServerProvider;
+    readonly globalMcpConfig?: string;
     readonly pathRuntime?: boolean;
     readonly installState?: ProviderInstallState;
     /** The states an install started by `start` passes through, the first one included. */
@@ -120,6 +121,12 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     new URL("../../../scripts/acp-mock-agent.ts", import.meta.url),
   );
   const requestLog = path.join(root, "requests.jsonl");
+  const userHome = path.join(root, "home");
+  const userConfig = path.join(userHome, ".gemini", "config");
+  yield* fs.makeDirectory(userConfig, { recursive: true });
+  if (options.globalMcpConfig !== undefined) {
+    yield* fs.writeFileString(path.join(userConfig, "mcp_config.json"), options.globalMcpConfig);
+  }
   const directories = yield* resolveAntigravityInstanceDirectories(config.stateDir, instanceId);
   const profileDirectory = directories.profile;
   const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}`;
@@ -292,6 +299,8 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     config: { ...AntigravityDriver.defaultConfig(), ...options.config },
     environment: [
       { name: "PATH", value: instancePath },
+      { name: "HOME", value: userHome },
+      { name: "USERPROFILE", value: userHome },
       { name: "T3_ACP_ANTIGRAVITY", value: "1" },
       { name: "T3_ACP_REQUEST_LOG_PATH", value: requestLog },
       { name: "GEMINI_API_KEY", value: "must-not-be-used" },
@@ -372,6 +381,35 @@ const layerTest = ProviderHostLive.layer.pipe(
 );
 
 it.layer(layerTest)("AntigravityDriver", (it) => {
+  it.effect.skipIf(windowsHost)(
+    "blocks the first text generation launch when profile preparation imports global MCP",
+    () =>
+      Effect.gen(function* () {
+        const globalMcpConfig = '{"mcpServers":{"example":{"url":"http://127.0.0.1:9/mcp"}}}';
+        const h = yield* makeHarness({ globalMcpConfig });
+        const profileMcpConfig = h.path.join(h.profileDirectory, "config", "mcp_config.json");
+        expect(yield* h.fs.exists(profileMcpConfig)).toBe(false);
+
+        const error = yield* h.instance.textGeneration
+          .generateThreadTitle({
+            cwd: h.profileDirectory,
+            message: "Name this thread",
+            modelSelection: { instanceId: h.instance.instanceId, model: "gemini-test-low" },
+          })
+          .pipe(Effect.flip);
+        expect(error.detail).toContain("Select another system model");
+        expect(yield* h.fs.readFileString(profileMcpConfig)).toBe(globalMcpConfig);
+        expect(h.launches.filter((launch) => launch.agent)).toEqual([]);
+
+        yield* h.refresh();
+        expect(h.launches.filter((launch) => launch.agent)).toHaveLength(1);
+        expect(yield* h.instance.snapshot.getSnapshot).toMatchObject({
+          status: "ready",
+          supportsTextGeneration: false,
+        });
+      }),
+  );
+
   it.effect("starts a PATH agy from the version and commands in the saved provider status", () =>
     Effect.gen(function* () {
       const saved = (instanceId: ProviderInstanceId, type = "oauth-personal") =>

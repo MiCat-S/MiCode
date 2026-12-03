@@ -16,11 +16,6 @@
   "ece7c59acc26a52f": "Deltas werden aufgelöst",
   "72ff7998c0bc5796": "Dateien werden ausgecheckt",
   "f999afca00c8768e": "Stockt",
-  "6dc683de2f8f2993": [["organization"], " verwaltet die Updates von MI Code."],
-  "2ed7e3b1af075bb3": [
-    ["organization"],
-    " verwaltet die Updates von MI Code. Nur stabile Versionen können installiert werden."
-  ],
   "78f24f0bffc911e5": [["organization"], " beschränkt Threads auf „Beaufsichtigt“."],
   "3d01047596ba4f86": [
     ["organization"],
@@ -61,7 +56,6 @@
   "173fdc5b4643db9d": "Auf diesem Rechner nicht installiert.",
   "844111bf06abda7b": "Benötigt Zugriff auf den Schlüsselbund, um die Cookies zu lesen.",
   "5200d1e06ba2b6af": "Kein Verschlüsselungsschlüssel in deinem Schlüsselbund. Melde dich einmal in diesem Browser an und versuche es dann erneut.",
-  "0a6bd53d9bfb2cd0": "Gib MI Code in Systemeinstellungen → Datenschutz & Sicherheit den Festplattenvollzugriff und versuche es dann erneut.",
   "0014fd338f658c7e": "Beende zuerst den Browser, damit seine Cookie-Datenbank gelesen werden kann.",
   "a9c9b92f663fa340": "Der Import aus diesem Browser ist auf dieser Plattform nicht möglich.",
   "d8429a8868b599d8": "Auf den System-Schlüsselbund konnte nicht zugegriffen werden. Stelle sicher, dass der Schlüsselbund deines Desktops läuft und entsperrt ist, und versuche es dann erneut.",
@@ -2627,27 +2621,15 @@
     ["host"],
     " zu verbinden."
   ],
-  "ac19b8f4f5053dba": [
-    "Dieser Client benötigt einen neueren Server. Aktualisiere MI Code auf ",
-    ["host"],
-    ", um dich zu verbinden."
-  ],
   "061db4286660c980": "Dieses Gerät ist offline",
   "7ada273df5553bca": "Dieses Gerät lädt noch seine T3-Connect-Anmeldung",
   "bc1e9f13486ec3a5": [["host"], " wartet darauf, dass jemand dieses Gerät genehmigt"],
-  "27c9c20e009f71f6": [["host"], " verwendet eine ältere MI Code-Version"],
   "1264a8595d7f54c0": "Die Uhr dieses Geräts geht falsch",
   "7f1fbbeca06af652": [["host"], " ist nicht mit deinem T3-Connect-Konto verknüpft"],
   "a74cb03733de05dd": "T3 Connect hat einen Fehler zurückgegeben",
   "9cb566bb725d2984": ["Der Tunnel von ", ["host"], " wird noch eingerichtet"],
   "57dea97fc7fb406f": ["T3 Connect ist für ", ["host"], " nicht aktiviert"],
   "ec84381209552a7a": ["Der Tunnel von ", ["host"], " ist offline"],
-  "0d53d4e1d8c62df6": [
-    "Der Tunnel funktioniert, aber MI Code auf ",
-    ["host"],
-    " hat nicht geantwortet"
-  ],
-  "df6bc079598d5ddd": ["MI Code auf ", ["host"], " hat eine unerwartete Antwort gesendet"],
   "1eaee247ae41504e": ["Die Tunneladresse von ", ["host"], " konnte nicht aufgelöst werden"],
   "e10f24b8aaffb6cc": ["Sichere Verbindung zum Tunnel von ", ["host"], " fehlgeschlagen"],
   "89afd6fd3f7e1da0": ["Der Tunnel von ", ["host"], " hat die Verbindung abgelehnt"],
@@ -2657,16 +2639,11 @@
   "c987a6d0235cc6c4": "Dieses Gerät kann T3 Connect nicht erreichen",
   "8f820ec6dbabefd2": ["Dieses Gerät kann den Tunnel von ", ["host"], " nicht erreichen"],
   "5ec39810fe974f5c": ["T3 Connect konnte den Tunnel von ", ["host"], " nicht erreichen"],
-  "5f3d3bbf34d8bdc2": ["MI Code auf ", ["host"], " hat dieses Gerät nicht akzeptiert"],
-  "7f3a3b42cbcf35c0": ["MI Code auf ", ["host"], " hat nicht geantwortet"],
   "bb54c41bcdcd711b": [
     "Prüfe auf ",
     ["host"],
     " Einstellungen > Freigabe & Zugriff oder führe `t3 connect status` aus."
   ],
-  "b700191753f867ea": "Verbinde dieses Gerät mit dem Internet. MI Code verbindet sich von selbst neu.",
-  "8eedc910c9695fef": "Warte einen Moment. MI Code versucht es von selbst erneut.",
-  "f6184e0e945b9efd": "Wenn es weiter wartet, lade MI Code auf diesem Gerät neu oder starte es neu.",
   "d8acbd125d2486c5": [
     "Öffne auf einem Gerät, das bereits mit ",
     ["host"],
@@ -2686,7 +2663,6 @@
     ["host"],
     " aus."
   ],
-  "b86be46ec6d7aa35": ["Aktualisiere MI Code auf ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Aktiviere automatisches Datum und Uhrzeit auf diesem Gerät und auf ",
     ["host"],
@@ -2698,18 +2674,13 @@
     ["host"],
     " Einstellungen > Freigabe & Zugriff und aktiviere T3 Connect."
   ],
-  "671b17dfc30a50fa": "Warte eine Minute. MI Code versucht es von selbst erneut.",
-  "7ac08330ff36c624": "Warte ein paar Minuten. MI Code versucht es von selbst erneut.",
   "e3f82d69d5f4af68": "Wenn es weiter fehlschlägt, kopiere die Diagnosedaten und melde den Fehler.",
-  "a0ac73188ad9ac1e": ["Stelle sicher, dass ", ["host"], " wach ist und MI Code darauf läuft."],
   "39eb7a38b5f05efa": [
     "Ein VPN oder Tailscale-Exit-Node auf ",
     ["host"],
     " kann den Tunnel blockieren (Port 7844). Deaktiviere ihn oder lass den Tunnel zu."
   ],
-  "5fbcaa146970f5e0": ["Öffne MI Code auf ", ["host"], " oder starte es neu."],
   "9bf7e48e6694d2cf": ["Stelle sicher, dass ", ["host"], " wach und online ist."],
-  "c5119fd9f05a1891": "Starte MI Code auf diesem Gerät neu.",
   "a06bdd94d9a766d7": [
     "Wenn es weiter fehlschlägt, entferne ",
     ["host"],
@@ -2727,11 +2698,9 @@
     ["host"],
     "."
   ],
-  "9d3028bdeae4b43e": ["Stelle sicher, dass MI Code auf ", ["host"], " läuft."],
   "908211dc25baaa25": "Versuche es erneut. Wenn es weiter fehlschlägt, kopiere die Diagnosedaten.",
   "d794ec1b0592d85a": "Dieses Gerät",
   "febd60fc49e52e52": ["Tunnel von ", ["host"]],
-  "58132b49b51f2c0e": ["MI Code auf ", ["host"]],
   "19525502f7f9d83d": "Ursache",
   "142615b813f083e3": "HTTP-Status",
   "5097e97ca9105f0b": "Versuche",
@@ -2745,13 +2714,6 @@
   "1a0b465bc6ae14a6": [["host"], " hat auf keiner gespeicherten Route geantwortet."],
   "f5ab5f07f6647836": ["Verbindungsprofil ", ["connectionId"], " ist nicht verfügbar."],
   "1b71a62f4551088c": ["Zugangsdaten der Verbindung ", ["connectionId"], " sind nicht verfügbar."],
-  "6c7d8f3cd522ac4d": [
-    "Unter dieser Adresse läuft jetzt eine andere MI Code-Installation (",
-    ["actual"],
-    ", nicht ",
-    ["expected"],
-    "). Entferne diese Verbindung und füge sie erneut hinzu."
-  ],
   "6a7eefcdebd51956": "Die Zugangsdaten der Umgebung sind ungültig.",
   "0a923bdf389555ac": "Die Zugangsdaten der Umgebung gewähren nicht den erforderlichen Zugriff.",
   "b554ce38015db36b": "Die Umgebung hat die Authentifizierungsanfrage abgelehnt.",
@@ -2773,7 +2735,6 @@
     ],
     ")."
   ],
-  "fe2001e5b981054a": ["MI Code auf ", ["host"], " war zu beschäftigt, um zu antworten."],
   "8abbb805af80b2a5": "Die Kopplungsdaten sind ungültig.",
   "f0d1a3ad1f6a872f": [
     "Diese Adresse führt zu ",
@@ -2784,15 +2745,6 @@
   "78b74c9039fcde9a": "Nur gespeicherte Bearer-Umgebungen können bearbeitet werden.",
   "3aebd53b885b54da": "Die gespeicherten Bearer-Zugangsdaten sind nicht verfügbar.",
   "91944040850cf263": "Die Bezeichnung der Umgebung darf nicht leer sein.",
-  "d9969d19ee1105dc": [
-    "Aktualisiere MI Code auf ",
-    ["host"],
-    " manuell; es kann sich nicht selbst aktualisieren."
-  ],
-  "765d9ce937f0fef3": [
-    ["host"],
-    " ist nicht mit einer kompatiblen MI Code-Version zurückgekommen."
-  ],
   "967e098b5f1cd486": "Verfügbar",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Verbinde...",
@@ -2950,7 +2902,6 @@
   "95690dfe04bff138": ["Im Relay ist ein interner Fehler aufgetreten (", ["reason"], ")."],
   "451052f59781a678": "Zeitüberschreitung des Relays vor Abschluss der Anfrage (HTTP 504). Versuche es in ein paar Minuten erneut. Wenn es weiter fehlschlägt, kopiere beim Melden die Trace-ID.",
   "cd1b7f7fe4209f60": ["Das Relay hat unerwartet HTTP ", ["status"], " zurückgegeben."],
-  "3999385528258280": "Eine Weile offline, daher wurde der T3-Connect-Tunnel entfernt. Starte MI Code auf diesem Computer und aktualisiere es auf die neueste Version, um die Verbindung wiederherzustellen.",
   "2047a3b7ca77f365": "Der DPoP-Nachweisschlüssel des Relays konnte nicht geladen werden.",
   "9516251633488486": "Zeitüberschreitung beim Austausch des DPoP-Zugriffstokens des Relays.",
   "1860144bdea16f13": "Zeitüberschreitung beim Auflisten der Relay-Umgebungen.",
@@ -3290,13 +3241,7 @@
     ]
   ],
   "12ebc88b678d7a97": "Issues dieses Hosts können noch nicht angezeigt werden.",
-  "7f0bd99882e1869d": "Nicht verbunden. Füge einen persönlichen API-Schlüssel hinzu, um die Issues aufzulisten.",
   "15054a99a0bf2e22": "Die gespeicherten Anmeldedaten wurden abgelehnt.",
-  "3e9c4e186d544972": [
-    "Verbunden als ",
-    ["account"],
-    " · noch keine Projekte verknüpft. Wähle für ein Projekt ein Team, um seine Issues aufzulisten."
-  ],
   "38eeb45ad3f80152": [
     [
       "count",
@@ -3339,12 +3284,9 @@
   "94e485621988ab44": ["Pfad: ", ["path"]],
   "ff56417bdb195448": ["Umgebung: ", ["environment"]],
   "d4c2ae84e841347e": ["Dadurch werden ", ["count"], " gruppierte Projekteinträge entfernt."],
-  "e7ac9bb94ba0c7b0": "Diese Threads und alle archivierten Threads werden aus MI Code gelöscht. Anbietersitzungen bleiben erhalten.",
-  "7ecffa21c09a70b7": "Alle archivierten Threads werden aus MI Code gelöscht. Anbietersitzungen bleiben erhalten.",
   "bebcd316dae945d9": "Dadurch werden nur die Projekteinträge entfernt, nicht die Dateien auf der Festplatte.",
   "35dbd4fa0d95b57e": "Andere Einträge in diesem gruppierten Projekt sind nicht betroffen.",
   "0e54bead1984a4c7": "Diese Aktion kann nicht rückgängig gemacht werden.",
-  "598879cf7a943eee": "Diese Umgebungssitzung ist nicht mehr gültig (invalid_credential). Lade die Seite neu oder beende MI Code und öffne es erneut.",
   "f35ed412353e4761": "Die Umgebung hat nicht auf die PR-Anfrage geantwortet.",
   "fbd8f6c6e68baa18": "Die Umgebung wurde entfernt.",
   "d08ccb18ce9f350f": "Die HTTP-Verbindung der Umgebung ist nicht bereit.",
@@ -3584,7 +3526,6 @@
   "86fd5e56fce46f08": "Konfigurierter Hook",
   "983f531acc51c3c2": "Warum werde ich das gefragt?",
   "2f74dfe54d8347e3": "Vollzugriff überspringt Genehmigungen, aber eine Nachfrageregel in den Einstellungen des Agenten trifft auf diese Aktion zu, daher fragt er trotzdem. Entferne diese Regel oder schränke sie ein, um diese Nachfragen zu beenden.",
-  "2035716a15bab23c": "Vollzugriff überspringt Genehmigungen, aber der Agent hält trotzdem für einige eigene Sicherheitsprüfungen an, die keine Einstellung überspringen kann, etwa beim Löschen eines Pfads, den er nicht prüfen kann. MI Code kann diese nicht abschalten. Prüfe also die Anfrage und genehmige sie, wenn sie deinen Erwartungen entspricht.",
   "1c7d050a23500052": [
     [
       "count",
@@ -5543,15 +5484,7 @@
   "b6696b946a92478c": [["name"], " (Setup, beim Erledigen)"],
   "28876a1af0f91aaf": [["name"], " (Setup)"],
   "88cabe9d3d76aa3c": [["name"], " (beim Erledigen)"],
-  "1d9b77884471168e": [
-    "Dieser Prompt ist länger als ",
-    ["maxLength"],
-    " Zeichen, daher hat MI Code ihn nicht geöffnet."
-  ],
-  "89c1152d49442145": "Dieser Prompt enthielt nur unsichtbare Zeichen und ist daher möglicherweise schädlich. MI Code hat ihn nicht geöffnet.",
-  "5be133d10bc9787d": "Dieser Link verweist auf einen Pull Request, den MI Code nicht lesen kann.",
   "7e2a2a42f64ae9aa": "Dieser Link enthält keinen Prompt.",
-  "9125e2aa8e74abef": "Dieser Link verweist auf ein Repository, das MI Code nicht lesen kann.",
   "f6dd82054d2c8b75": [
     "Wenn du stoppst, sendet ",
     ["environment"],
@@ -6039,7 +5972,6 @@
   "6d29eb163aa86dc7": ["Läuft in ", ["duration"], " ab"],
   "33097b99f6ffff3b": "Die Datei ist auf diesem Computer nicht verfügbar.",
   "5e082ee6394012c0": "Datei kann nicht gezogen werden",
-  "d7b6046d764d6842": "Versionskonflikt. Bringe Client und Server auf dieselbe MI Code-Version.",
   "5a9071da109c45cb": "Diese Design-Datei ist kein gültiges JSON.",
   "891e0ec4c7b45484": "VS-Code-Design",
   "a7bcc4ed3e4e3383": "Dieses VS-Code-Design hat keine Farbe „editor.background“, daher lässt sich keine Palette daraus erstellen.",
@@ -6114,13 +6046,6 @@
   "71ef516a6e88d519": "Der DPoP-Nachweisschlüssel konnte nicht geladen werden.",
   "3f9563182b529c14": "Der DPoP-Nachweis konnte nicht signiert werden.",
   "ff1dd4ea3170126c": "Die Verfügbarkeit des Relay-Clients konnte nicht geprüft werden.",
-  "04b8076818f54107": [
-    "MI Code kann den Relay-Client unter ",
-    ["platform"],
-    "-",
-    ["arch"],
-    " nicht automatisch installieren."
-  ],
   "d65253205c9f4a93": "Die Installation des Relay-Clients konnte nicht bestätigt werden.",
   "4a5bb477d80642f2": "Die Installation des Relay-Clients wurde abgebrochen.",
   "a5f4d16e788288fe": "Der Relay-Client konnte nicht installiert werden.",
@@ -6435,7 +6360,6 @@
   "a3bf0c85c10be78d": "Nebenchats können keine Nebenchats starten.",
   "809d0e3585ae77f9": "Subagenten-Threads können keine Nebenchats starten.",
   "2bf8fbd744403f7e": "Nebenchats sind noch nicht bereit. Versuche es gleich noch einmal.",
-  "43c146167dfde6bd": "Aktualisiere den MI Code-Server dieser Umgebung, um Nebenchats zu nutzen.",
   "04c97ae61f290b83": "Nebenchats sind nach der ersten Nachricht verfügbar.",
   "48b6684ebd5e0190": "Verfügbar, sobald der Worktree des Threads eingerichtet ist.",
   "f8abce94738017ae": "Kontext konnte nicht komprimiert werden.",
@@ -6450,7 +6374,6 @@
     ]
   ],
   "e45dcf348dd8213e": "Diese Verbindung kann keine Threads ändern.",
-  "4cf9f622f256004d": "Arbeitsordner fehlt",
   "4a57287a5c4bd4c6": "Rechner wird vorbereitet",
   "0d6d366bbbfd7ebe": "Unterhaltung wird zurückgespult",
   "5fe8a6634a3529f6": "Feedback wird gesendet",
@@ -6481,7 +6404,6 @@
   "aecd9dc9516169d2": "Dateiauswahl",
   "864582083b8105a8": "Projektinhalte durchsuchen",
   "80cd3498537b75c5": "Befehlspalette",
-  "566fe31723c192e8": "Schreib zuerst einen Prompt, der verbessert werden soll.",
   "302a342c960809a4": "Diese Verbindung kann keine Host-Ordner durchsuchen.",
   "49d1fea9aeb4b81f": "Lokaler Ordner",
   "ea32f6cc2405afb2": "Einen Ordner auf der Festplatte durchsuchen",
@@ -6502,10 +6424,8 @@
   "7ad1ff3a368cfe88": "Neuer Thread in...",
   "571ffaa4bc0b1432": "Neuer Thread ohne Projekt",
   "9a9813c9ac981d18": "Ein Issue einordnen",
-  "1aa728f632930d66": "Ein Agent untersucht ein Problem mit MI Code und hilft beim Erstellen eines Issues",
   "f6386ab1adfc0f0a": "Im aktuellen Thread suchen",
   "0a11016604287688": "Auf der Seite im Browser suchen",
-  "7f6f9b99a8c94ea4": "Prompt verbessern",
   "1e4799a24780496c": "Prompt-Link kopieren",
   "e7c030ee935e6eff": "Prompt-Link mit Repo und Modell kopieren",
   "39314babd17a059d": "PR-Link kopieren",
@@ -6521,7 +6441,6 @@
   "5e80a98bcdfca4b7": "WSL-Ordner öffnen",
   "62b66356b58cb841": "Pull Requests öffnen",
   "6e63446be265174c": "Issues öffnen",
-  "ab5a0f4a8f5cfed5": "MI Code in einer anderen App verwenden (MCP)",
   "c4a57796810f295b": "Workflows öffnen",
   "cb786d50180baabf": "Nutzung öffnen",
   "43bf8f748f083289": "Nächsten Arbeitsbereich fokussieren",
@@ -6537,9 +6456,6 @@
   "e4bcec8832791e02": "Projekt konnte nicht geöffnet werden",
   "2ec3448d40aa5a90": "Projekt kann nicht hinzugefügt werden",
   "5082405bb2a3d920": "Diese Verbindung kann keine Projekte hinzufügen.",
-  "fcd156036dc2d6e9": "Der Arbeitsordner konnte nicht geändert werden.",
-  "a4c53bf5d0a7ed47": "Projektordner aktualisiert",
-  "89b07083f1587c13": "Arbeitsordner des Threads aktualisiert",
   "e6aeb62f76f62ea7": "Repository-Name unvollständig",
   "981cff7e9d5799b3": "Repository-Suche fehlgeschlagen",
   "24f2dbfdf9fed41a": "Klonen nicht verfügbar",
@@ -6552,8 +6468,6 @@
   "ad9786acbc987855": "Privates Repository erstellen",
   "6e384a750c45e36f": ["Privates Repository auf ", ["host"], " erstellen"],
   "8fba2e6a4e322633": ["Dein ", ["host"], "-Konto"],
-  "e7bd97e7e42f893c": "Arbeitsordner auswählen",
-  "39db243430e8a76e": "Ordner verwenden",
   "afeb64b247fd2852": "Erstellen & klonen",
   "5af4328e261126f1": "Klonen",
   "81afb4e119ef782b": "Erstellen & hinzufügen",
@@ -6564,7 +6478,6 @@
   "e830dd7964291ac8": "Aktualisiere den Server, um sie zu aktivieren.",
   "e42d269c5e4530d6": "Befehl kann nicht ausgeführt werden",
   "e0e454ea066773e1": "Ein unerwarteter Fehler ist aufgetreten.",
-  "58dcadb35e8e5fce": "Wähle einen Ordner auf dem Rechner des Threads.",
   "cf90179b9f9ca510": "WSL-Projekt konnte nicht hinzugefügt werden",
   "8d2f1c8737f1706f": "Starte das passende WSL-Backend und wähle den Ordner dann erneut.",
   "8d74df14454ea6d5": "Wähle einen Ordner in der Umgebung, in die das Repository geklont wird.",
@@ -6572,7 +6485,6 @@
   "50438f6f8c6a1bfd": "Erstellen",
   "034129c5fe38c1ab": ["Erstellen (", ["shortcut"], ")"],
   "b3c32a92bdd14224": [["action"], " (Enter)"],
-  "3d7f0127e2fee356": "Wird gespeichert…",
   "3de978c3bdd21ee5": "Wird geklont",
   "a43f59dc4c63b58f": "Umschalten",
   "31b2ff2fd55d999b": "Auswählen",
@@ -6642,6 +6554,10 @@
   "32fc3d65c651252d": "Aktion bestätigen",
   "ba27d9c3929e12cb": "Diese Aktion erfordert deine Bestätigung.",
   "e74139c17fab1fa1": "Bestätigen",
+  "24cb27df6ff1c9fc": "Genehmigen",
+  "72291148e8383f9f": "Das Gerät konnte nicht genehmigt werden",
+  "1b724aa461039271": "Ablehnen",
+  "2d761e289538592f": "Das Gerät konnte nicht abgelehnt werden",
   "e1406cb6c1428090": "Wähle ein gültiges Datum und eine Uhrzeit in der Zukunft.",
   "578d93cf12c118e9": "Gib eine positive Dauer ein.",
   "a7e9f255bcf28417": "Zeitplantyp",
@@ -6798,7 +6714,6 @@
   "2c7dd1701c1e4878": "Der Anbieter hat Dateiinhalt ohne Diff aufgezeichnet.",
   "7af7238975f15a8f": "Code wird geladen...",
   "0b9f7b7a24d4faf3": ["Rechner, ", ["label"]],
-  "65d88a5c1f77295b": "MI Code-Umgebung",
   "6f06b922ea9c03e7": "Rechner nicht in dieser App",
   "ad68fc61081a248e": "Cloud-VM",
   "4d1054ac404cc03d": "Linux/WSL",
@@ -7124,11 +7039,11 @@
   "0bafdf01b3799538": "Committen",
   "2d786f6466f42ba1": "Abbrechen",
   "809d74fd98dd8b0f": "Feature-Branch auschecken & fortfahren",
+  "a9c009ddc444e832": "Verwerfen",
   "6df5a5badc04a75a": "Dieser Computer ist aus",
   "ae659281075cedc6": "Kein Computer verbunden",
   "3ad17519c118edf8": "Schalte ihn wieder ein oder verbinde einen anderen Computer.",
   "1fa714c0c7855545": "Deine Agenten laufen auf deinem Computer.",
-  "c4bb196398fb4f24": "Deine Agenten laufen auf deinem Computer. Starte dort zuerst MI Code.",
   "0e2f68b7c6915c72": "Umgebungen öffnen",
   "6b4bbecf3df324fa": "Anmeldung wiederholen",
   "83be7aade7ff6360": "Angemeldet",
@@ -7202,7 +7117,6 @@
   "b811b5f23bd8c714": ["Die Berechtigungen für ", ["label"], " haben sich geändert"],
   "84e3d9146dd3e79f": "Diese Verbindung verwendet noch die alten Berechtigungen, daher sind einige Aktionen möglicherweise nicht mehr verfügbar. Kopple erneut über einen neuen Link mit den benötigten Berechtigungen.",
   "0456cc6a5159b7f9": "Freigabe & Zugriff öffnen",
-  "a9c009ddc444e832": "Verwerfen",
   "5f1f54e42cd5b57a": "Vorheriger Worktree",
   "68b22e747355ffc4": [["name"], " wird geklont"],
   "744985ab3a0d1e4e": "Abbrechen",
@@ -7470,7 +7384,6 @@
   "d71dae2d1974f886": ["Drücke ", ["shortcut"], " erneut zum Beenden"],
   "95edd468c7119d8f": "Ansicht konnte nicht wieder geöffnet werden",
   "158a785cabe10dda": "Arbeitsbereichspanel",
-  "b2b5b3a4d0234eec": "Browservorschauen sind nur in der MI Code-Desktop-App verfügbar.",
   "0391227db64b87f9": "Terminals sind nur aus einem Projekt-Thread verfügbar.",
   "102c7f0fb471514a": "Dateien sind nur verfügbar, wenn ein Projekt geöffnet ist.",
   "f50dec606ae09c8d": "Diffs sind nur für Server-Threads in Git-Repositorys verfügbar.",
@@ -7585,11 +7498,6 @@
   "a44c52a5872e5f6a": "Der Update-Befehl konnte nicht in die Zwischenablage kopiert werden.",
   "d301890d58e8e79d": "Die Zwischenablage-API ist beim Kopieren des Neustart-Befehls nicht verfügbar.",
   "2bf4d5fc40e2f0fa": "Der Neustart-Befehl konnte nicht in die Zwischenablage kopiert werden.",
-  "a23b4ae35b2a2b37": [
-    "Die MI Code-Desktop-Apps auf ",
-    ["servers"],
-    " aktualisieren? Sie werden auf diesen Rechnern geschlossen und neu gestartet."
-  ],
   "4b615738deb70c94": "Alle aktualisieren",
   "fcd997c4fbc229c5": "Update-Befehl kopiert",
   "8b21f11b7c0996f8": "Neustart-Befehl kopiert",
@@ -7608,11 +7516,6 @@
     "` und demselben Unterbefehl und denselben Optionen neu. Ein installierter t3-Befehl wird dadurch nicht aktualisiert."
   ],
   "bb3c0629dd10fa7b": "Update-Befehl konnte nicht kopiert werden",
-  "a013221fab61c0e6": [
-    "Die MI Code-Desktop-App aktualisieren, auf der ",
-    ["serverLabel"],
-    " läuft? Sie wird auf diesem Rechner geschlossen und neu gestartet."
-  ],
   "791034d8f578b489": "Update-Befehl kopieren",
   "e57d9acafee56822": "Neustart-Befehl kopieren",
   "bbcecf4812943489": "Aktualisieren",
@@ -8238,9 +8141,6 @@
   "d8b012879dd4aea8": ["Bildanhang, ", ["name"], ", ", ["size"]],
   "c8cd74c7315ff2e9": ["Nicht verfügbarer Kontext, ", ["label"]],
   "37f1cbba3275d771": "Diese Installation verwendet die richtige Architektur.",
-  "6c4db996a2cdad3f": "Dieser Mac hat Apple Silicon, aber MI Code läuft noch als Intel-Build unter Rosetta. Lade das verfügbare Update herunter, um zum nativen Apple-Silicon-Build zu wechseln.",
-  "decc9a5693dd4282": "Dieser Mac hat Apple Silicon, aber MI Code läuft noch als Intel-Build unter Rosetta. Starte neu, um den heruntergeladenen Apple-Silicon-Build zu installieren.",
-  "c10209cc93fc8044": "Dieser Mac hat Apple Silicon, aber MI Code läuft noch als Intel-Build unter Rosetta. Das nächste App-Update ersetzt ihn durch den nativen Apple-Silicon-Build.",
   "58403ab5a809153d": [
     "Update ",
     ["version"],
@@ -8275,12 +8175,6 @@
     "-Releases. Prüfe den Update-Kanal in den Einstellungen, um den Wechsel abzuschließen."
   ],
   "da7dbb06eb0521bc": "Auf dem neuesten Stand",
-  "de9b4770bababe10": [
-    "Update ",
-    ["version"],
-    " installieren und MI Code neu starten?\n\nLaufende Aufgaben werden unterbrochen. Stelle sicher, dass du bereit bist, bevor du fortfährst."
-  ],
-  "0d9cde75e574835a": "Update installieren und MI Code neu starten?\n\nLaufende Aufgaben werden unterbrochen. Stelle sicher, dass du bereit bist, bevor du fortfährst.",
   "592fa6b64e637926": "Automatische Updates sind in diesem Build nicht verfügbar.",
   "21f3082feec7a4a3": "Updates nicht verfügbar",
   "785d723afe13e35d": "Nach Updates suchen",
@@ -8361,7 +8255,6 @@
   "3c857a9759c68dc6": "Wird neu erzeugt…",
   "a63790d180d14271": "Titel neu erzeugen",
   "9d28d58651b90271": "Als ungelesen markieren",
-  "37217296b2d03faf": "In ein Projekt verschieben…",
   "73b1134b02efda15": "Auf einem anderen Rechner fortsetzen…",
   "c3f232dde5df8094": "Alle Projekte anzeigen",
   "67e4f470a455ad23": ["Nach ", ["project"], " filtern"],
@@ -8412,19 +8305,6 @@
     ["label"],
     ", einen anderen Rechner. Füge ihn stattdessen als eigene Umgebung hinzu."
   ],
-  "c6129cf8413f385e": [
-    ["label"],
-    " verwendet MI Code ",
-    ["serverVersion"],
-    ", dieser Desktop aber ",
-    ["appVersion"],
-    ", und der Server konnte die Kopplung nicht annehmen. Starte den T3-Server auf ",
-    ["label"],
-    " neu, damit er ",
-    ["appVersion"],
-    " verwendet, und versuche es dann erneut."
-  ],
-  "1b1ecf828e17191e": "Kopple diese Umgebung erneut über eine direkte Adresse.",
   "584160a2f4e6cbc8": [
     "Die primären Anmeldedaten des Desktops konnten nicht geladen werden: ",
     ["cause"]
@@ -8617,7 +8497,6 @@
     ["error"],
     " Es erscheint in der Seitenleiste, sobald dieser Client aufgeholt hat."
   ],
-  "1c1c6f1c12fa573e": "MI Code konnte das Projekt nicht hinzufügen.",
   "fb68ae7ea4686b5e": "Verbinde die ausgewählte Umgebung und versuche es erneut.",
   "12c17fc60b42a941": ["Verbinde ", ["environment"], " und versuche es erneut."],
   "03a98c96b3759e56": [["title"], " in der aktuellen Umgebung"],
@@ -8656,7 +8535,6 @@
     ["command"],
     " in einem Terminal auf diesem Rechner aus."
   ],
-  "d8679bf1bf388877": "MI Code konnte keinen neuen Thread öffnen.",
   "6e01e12de3f3f856": "Dieser Rechner kann keine Threads ohne Projekt starten.",
   "2154e532c4f5d9e7": "Einordnung wird gestartet…",
   "73a5d7d37a9886ae": "Thread-Aktionen nicht verfügbar",
@@ -8884,7 +8762,6 @@
     " neu, um die Einstellungen zu ändern."
   ],
   "886648d451e3a22e": "Vorschau nur auf dem Desktop",
-  "bc250eed30405436": "Öffne MI Code in der Desktop-App, um die App-Vorschau zu nutzen.",
   "ea57f4b5a0a6b25f": [
     [
       "mode",
@@ -8957,10 +8834,11 @@
   "516ba3b741c07f77": "Ungültige Eingabe zum Starten des Terminals",
   "49413c094f376c9d": "Diese Umgebung konnte keine Nutzung melden.",
   "78a3c5c5e2ef4710": "Diese Verbindung kann keine Threads oder Projekte ändern.",
+  "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
+  "8083855caa76e0e9": "Agenten-Anmeldung",
   "cbb0ab0547a749c5": "Nur lesen",
   "9240bd2df689ab30": "Projekte und Threads lesen. Kann nichts starten, keine Nachrichten senden und nichts ändern.",
   "a6a09f42e0a46d4c": "Die Umgebung hat eine Adresse zurückgegeben, die diese Seite nicht öffnet.",
-  "6299380f954608f7": "Diese Umgebung ist nicht erreichbar. Versuche es erneut.",
   "c869b4b20ebcd982": "Die Anmeldung konnte nicht fortgesetzt werden.",
   "3a3b74e78a9cdfbb": "Anmeldeanfrage wird geprüft",
   "bf6cf9f06276433c": "Einen Moment, diese Umgebung prüft die Anfrage des Agenten.",
@@ -8971,8 +8849,6 @@
   "ff2be1207818c3c8": "Wähle, was es tun darf",
   "0c4ec0d50bf9f420": [["level"], " genehmigen"],
   "64a47e3d433dc74c": "Wird abgelehnt…",
-  "1b724aa461039271": "Ablehnen",
-  "8083855caa76e0e9": "Agenten-Anmeldung",
   "1017e5f07acb58b8": "Schließe diese Seite und starte die Anmeldung erneut über deinen Agenten.",
   "dfcb681be96b3254": [
     "Dieser Agent möchte die Threads in allen Projekten auf",
@@ -9044,16 +8920,6 @@
   ],
   "c54cc9c75db9dc58": "Genehmige nur eine Anmeldung, die du gerade selbst gestartet hast.",
   "e9f4b93c4ec30453": "Anmeldecode",
-  "e503087701cb0c4a": [
-    "Hol dir einen über „MI Code in einer anderen App verwenden (MCP)“, Einstellungen → Freigabe & Zugriff oder",
-    " ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "t3 auth pairing create"
-    },
-    " auf diesem Rechner."
-  ],
   "49e3cf16b3ac3e5f": "Zugriff",
   "9699d255b374e215": "Was es tun darf",
   "86f5769278f5fa4d": "Über das reine Lesen hinaus kann es Threads starten, Nachrichten senden und Threads stoppen, und keiner davon kann mit mehr als dem gewählten Modus laufen.",
@@ -9244,9 +9110,6 @@
   "83d23a73a0803165": "Audio nicht verfügbar",
   "7695b309fcb3dad0": "Video nicht verfügbar",
   "e97a2d246812a23c": "Bild nicht verfügbar",
-  "81f15fa88ee982b4": ["Video von ", ["host"], " laden"],
-  "99def76550b3ab55": ["Audio von ", ["host"], " laden"],
-  "30cebab9e1d6b59e": ["Bild von ", ["host"], " laden"],
   "8ad0c5cca6bc8209": "Bild wird geladen",
   "b0869ddd3f0cf8c2": "Diese Verbindung kann keine Dateien des Hosts lesen. Kopple erneut mit einem neuen Link, um sie anzuzeigen.",
   "1651eb07eccaf7ce": [
@@ -9347,8 +9210,6 @@
   "c073826b4a985c97": "Kein passender Befehl.",
   "4d6e99a8f2d89906": "Anbietereinstellungen öffnen",
   "4a2910e1cc245da8": "Kein Anbieter verfügbar",
-  "c09cc2e14db563aa": "Prompt-Verbesserung abbrechen",
-  "771e4319c65c16e4": "Prompt-Verbesserung rückgängig machen",
   "bfe31dadc9126bc6": "Die Zwischenablage-API ist beim Kopieren der Codex-Feedback-Thread-ID nicht verfügbar.",
   "d76cb55304e8b30c": "Die Codex-Feedback-Thread-ID konnte nicht in die Zwischenablage kopiert werden.",
   "868c5460ca1ae356": "Thread-ID konnte nicht kopiert werden",
@@ -9583,6 +9444,7 @@
       }
     ]
   ],
+  "ec5e89ce54bc1048": "Link erstellen",
   "e2b5f170e6809236": [["guestName"], " ist Gast"],
   "012e3236dca5e881": "Gastlink aktiv",
   "46215f972e430c49": "Gast",
@@ -10111,13 +9973,10 @@
   "0a390286be34ef82": "Wird gespeichert",
   "aa48b4d278b7fae5": "Wird im Eingabefeld bearbeitet",
   "49414ffb9aed57ab": "Aus der Warteschlange entfernen",
-  "34f1cf92ec1380a9": "Von MI Code gesendet",
   "ded43a280aed9f20": "Thread öffnen",
   "7635dd64bbbe10ec": "Automatisierung öffnen",
   "6f0e108a57a89d78": "Pull Requests nicht verfügbar",
-  "b75b91b67214c63e": "Aktualisiere den MI Code-Server dieser Umgebung, um Pull Requests zu durchsuchen.",
   "9d4dd7d1d3c2c1bf": "Issues nicht verfügbar",
-  "2f72afc9b6666eb7": "Aktualisiere den MI Code-Server dieser Umgebung, um Issues zu durchsuchen.",
   "d11234c744676a1e": [["label"], " anzeigen"],
   "993dcd04611f9571": "Sicher speichern",
   "c4e024a0269050de": ["Nebenchat „", ["title"], "“ löschen?"],
@@ -10293,7 +10152,6 @@
   "2a38ecc77815d9a8": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt.",
   "b4d3e3d43fd03323": "Festplatte",
   "76e2fbdd0af19a6b": [["free"], " frei"],
-  "bc04e3d6c496999c": "Wo MI Code seine Daten und Worktrees speichert",
   "8ab1235557b08956": "Wähle, was angezeigt wird",
   "f3e7ef7251a8e6f4": "Zum Eingabefeld hinzugefügt",
   "14f9582ca9470f21": "Die Aufgabe steht im Eingabefeld. Lies sie durch und sende sie dann.",
@@ -10664,20 +10522,6 @@
   ],
   "92347683e33e9f02": "An diesen Rechner weiterleiten, für jede App hier",
   "3c7763243445b28d": "Server stoppen",
-  "98221e86b713e652": "Wird geprüft…",
-  "82bae19370780d87": "Erneut prüfen",
-  "16a8dea865f34121": "Zielprojekt",
-  "0ee67c40e79362f8": "Arbeitsordner fehlt",
-  "32cfc1bf9dd250a7": "Projektordner ändern",
-  "23e7449cfd05fb45": "Ordner auswählen",
-  "9f7c800f44d9f94c": "Ohne Projekt fortfahren",
-  "8c9cb890056dbc1b": "Thread in ein Projekt verschieben",
-  "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
-  "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
-  "6837963e9a802a65": "Aktueller Ordner",
-  "cf13d3cec58613fb": "Kein Projekt",
-  "7ac4455553fe632a": "Weiter",
-  "dbdefddd97dbdbac": "Thread verschieben",
   "2eb5dc55455e0d27": "(leere Antwort)",
   "afe99176d9110617": "Ab dieser Antwort forken",
   "11fc20f20336b19a": "Auf diese Antwort antworten",
@@ -10874,7 +10718,6 @@
   "75cdbffdefbbae3a": "Ultrafast-Modus an",
   "79c3a186139f8c86": "Fast-Modus an",
   "a772b49a38a3db40": "Was ist schiefgelaufen?",
-  "a0f6d89723fe14fe": "Der Agent liest hier die Logs und den Quellcode von MI Code und fragt nach, bevor er eine Korrektur anwendet oder etwas veröffentlicht.",
   "b29e1856c4aab31f": "Dieser Rechner",
   "275a97b4af3c6482": "Befehl für ein Terminal kopieren",
   "e7588632064e0364": "Kopiert",
@@ -10970,7 +10813,6 @@
   "a3edb5a4f8bb2dce": "Fehler der Spracheingabe schließen",
   "991e292dfcee7568": ["Schließen (", ["shortcut"], ")"],
   "670c758e070f7814": "Mikrofone konnten nicht aufgelistet werden. Der Systemstandard funktioniert weiterhin.",
-  "f6d97f9b7f3d8ace": "Ausgewähltes Mikrofon (nicht verfügbar)",
   "2d305326dda2e5da": "Systemstandard",
   "0dc5834118cf4447": "Spracheingabe einrichten",
   "578735bb1c0efe74": "Spracheingabe ist bereit",
@@ -11003,8 +10845,6 @@
   "98ed8f506364a87f": "Transkriptionsmodelle werden geladen…",
   "a4e595301b3341ed": "Mikrofon",
   "81c5624fe6591187": "Systemstandard",
-  "c0324e108c6974ad": "Ausgewähltes Mikrofon (nicht verfügbar)",
-  "0b52e7b44f85c726": "Dieses Mikrofon ist nicht angeschlossen. Wähle ein anderes.",
   "afe1cc07ca4f38b9": "Laden der Modelle wiederholen",
   "877cb42d60a049ac": "Download abbrechen",
   "664e063ad59d3538": "Spracheinstellungen",
@@ -11403,7 +11243,6 @@
   "ba23dd67ab86b83e": ["Aktion „", ["name"], "“ gelöscht"],
   "a2a2f8a1295648e2": "Unbekannt",
   "5fb57d41f6b19fc6": "Aktion konnte nicht gelöscht werden",
-  "eee59c009691d3b9": "Prompt konnte nicht verbessert werden",
   "05b14f6bb2f60a86": "Für diesen Pull Request ist kein aktives Projekt verfügbar.",
   "cdb30c93e57d9abc": "Der Entwurf hat sich während der Vorbereitung dieser Nachricht geändert. Prüfe ihn und speichere erneut.",
   "dd96264098d16c6e": "Die bearbeitete Nachricht in der Warteschlange konnte nicht gespeichert werden.",
@@ -11430,7 +11269,6 @@
   "491887c4084c9d9a": "Server konnte nicht getrennt werden",
   "edf6969e56e3b571": "Trennen fehlgeschlagen.",
   "bc57fdef2cf44507": ["Server ", ["environment"]],
-  "a7b6836f4c770487": "Server",
   "d64269d2c1506700": "Threads dieses Servers ausblenden. Schalte ihn unter Umgebungen wieder ein.",
   "b06850d51cab5711": [["environment"], " wartet darauf, dieses Gerät zu genehmigen"],
   "a6528cf818473317": [["environment"], " verbindet sich neu"],
@@ -11479,7 +11317,6 @@
   "5f22769ea6e0ca23": "Mobile Clients",
   "e3fdf96d0915cc82": "Mobilgeräte, die Benachrichtigungen von deinen Umgebungen erhalten.",
   "fe4e834cd36123fe": "Keine mobilen Clients",
-  "f5a51a6744fd0b0d": "Installiere MI Code auf deinem Smartphone und melde dich bei T3 Connect an, um Push-Benachrichtigungen und Live-Aktivitäten zu erhalten.",
   "de111af2fe5653a6": "Mobile Clients konnten nicht geladen werden",
   "789f6d23627d33da": "T3-Connect-Einstellungen",
   "095fd3460c161958": "Es ist nicht mehr in deinem T3-Connect-Konto.",
@@ -11624,11 +11461,21 @@
   "0ed43d49be8a8631": "Relay-Status nicht verfügbar",
   "2972f2817ea47c52": "Verbinde…",
   "8ac7383058617d75": "Verfügbar",
+  "98221e86b713e652": "Wird geprüft…",
   "4e2581faaf504db5": "Relay-Status wird geprüft",
   "26f1c8878ff5e122": "Wird hinzugefügt…",
   "b7839c9072cf0aa7": "Route hinzufügen",
   "b807c0ec8ad11835": "Hinzufügen",
   "c246e33dafd359cc": "Hinzufügen",
+  "550072068803281e": "Diese Umgebung ist über T3 Connect für deine anderen Geräte verfügbar.",
+  "383fb443fa6bb964": "Diese Umgebung veröffentlicht Agentenaktivität an deine mobilen Clients.",
+  "0dfb79192e603a95": "T3 Connect einrichten",
+  "087be4f220cd9c0d": "Wird aktiviert…",
+  "f2b1b2f5a90c10f5": "Diese Umgebung über T3 Connect für deine anderen Geräte verfügbar machen.",
+  "33a5b339776a29de": "Agentenaktivität veröffentlichen",
+  "597e777d938cc3f1": "Genehmigung für neue Geräte verlangen",
+  "24cb12984b89efcc": "Geräte, die sich bei deinem T3-Connect-Konto anmelden, warten, bis jemand, der hier bereits verbunden ist, sie genehmigt.",
+  "fb4516dffeebe159": "Fertig",
   "07aba5247a9f1d38": [
     "Verknüpfe T3 Chat Pro für bis zu ",
     ["pro"],
@@ -11672,20 +11519,8 @@
   "be40f211fbbc30c2": "SSH-Verifizierungsabfrage fehlgeschlagen.",
   "525b4957642458df": "Diese SSH-Verifizierungsabfrage ist abgelaufen. Versuche erneut, dich zu verbinden.",
   "f76ea65218a25f9f": "SSH-Verifizierung erforderlich",
-  "8bba3884b636bb4a": [
-    "Gib das Passwort oder den Verifizierungscode ein, den",
-    " ",
-    {
-      "c": {
-        "i": 2,
-        "v": "v"
-      },
-      "i": 1,
-      "t": "code"
-    },
-    " verlangt. MI Code gibt deine Antwort an den lokalen SSH-Prozess weiter und hält sie im Arbeitsspeicher, um sie für diesen Host wiederzuverwenden. MI Code schreibt sie nicht auf die Festplatte."
-  ],
   "1c26f62937f27d39": "SSH-Schlüssel können ein Passwort ersetzen, aber dein Server kann trotzdem einen Verifizierungscode verlangen.",
+  "7ac4455553fe632a": "Weiter",
   "542ef10ed251b050": "Zeitüberschreitung beim Faltbefehl.",
   "f3e4e502366e1243": "Faltzustand konnte nicht geändert werden.",
   "0529864c1b04faee": "Android-Faltsteuerung",
@@ -11813,11 +11648,13 @@
   "fe07417ad744e88c": "Agentenzugriff",
   "aef0117743a4cfda": "Geräte-Hub aktivieren",
   "3e49cb6102c735e1": "Agenten die Steuerung von Geräten erlauben",
+  "3d7f0127e2fee356": "Wird gespeichert…",
   "bb13948928f4ce11": "Wird installiert…",
   "f2a8281b4b9a0ea7": "Geräte-Hub wird installiert…",
   "6167b12a3a0fa3de": "Geräte-Hub wird gestartet…",
   "ddca2d2d63ab2f5e": "Geräte-Hub wird aktualisiert…",
   "c56f3a08b145b57d": "Der Geräte-Hub ist bereit.",
+  "82bae19370780d87": "Erneut prüfen",
   "991c8c9cf2049469": "Agenten-Tools werden installiert…",
   "d29cec697cb73237": "Agenten-Tools werden gestartet…",
   "ac676312546f0910": "Agentenzugriff wird aktualisiert…",
@@ -12615,7 +12452,6 @@
     " diese Adresse. Jede App braucht trotzdem deine Genehmigung."
   ],
   "0433d09e488ada99": ["Verbinde dich zuerst mit ", ["environment"], "."],
-  "abc234bbb6243732": ["MI Code auf ", ["environment"], " aktualisieren"],
   "77270e69fabec88c": [
     "Dieses Gerät braucht die Berechtigung „Relay anzeigen“ auf ",
     ["environment"],
@@ -12658,18 +12494,9 @@
   "dc6557ee6c13281b": ["Läuft ", ["time"], " ab · einmalig"],
   "a25aa3b0fd78e5ae": [["label"], " kopieren"],
   "af036929f69c9eca": ["Verknüpft: ", ["environments"]],
-  "fb4516dffeebe159": "Fertig",
   "9ec433045537acfc": "Erneut prüfen",
   "88f60e3d23ebcdd8": "T3 Connect wird geprüft…",
   "5492129175e04f8d": "Dein T3-Connect-Konto hat keine Tunnel mehr.",
-  "291f16f8c841fe99": [
-    "Starte MI Code auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " neu."
-  ],
   "82b53d699f86a160": "Welche App?",
   "9df5ffc1581d2291": "Etwas anderes…",
   "075d29f5f2849178": "Apps, die eine eigene Client-ID verlangen, können sich nicht verbinden.",
@@ -12757,7 +12584,6 @@
   "4c55f95d7bf70897": "Einstellungen konnten nicht gelesen werden",
   "a88b5d1676f9a308": "Verbindung wird noch hergestellt",
   "a57764994115b134": "Deine gespeicherten Einstellungen konnten nicht geladen werden.",
-  "b4886e85e5ee4f18": "MI Code konnte diesen Arbeitsbereich nicht bestätigen.",
   "cc423ba542c74378": "Neu laden",
   "d3552539c76d387a": "Suchlimit erreicht. Einige Projekte oder Unterhaltungen fehlen möglicherweise.",
   "27e2c59b9e59f246": "Diese Verbindung kann keine Projekte oder Thread-Verläufe importieren.",
@@ -12840,11 +12666,9 @@
   ],
   "7f07dbeb56cf7789": ["Projekte konnten nicht erneut geprüft werden. ", ["error"]],
   "37594e7aadec2c39": "Smartphone",
-  "031b71c3315f08b0": "MI Code-App für iPhone und Android",
   "d555ef79e7e50037": "T3 Connect prüfen",
   "13cf23e550bff7c3": "T3 Connect ist aktiv, aber die App kann diesen Computer nicht erreichen.",
   "2a87380f9cfca8b4": "Angemeldet. Gib diesen Computer frei, damit die App ihn erreichen kann.",
-  "0dfb79192e603a95": "T3 Connect einrichten",
   "1f756cddcf5cbbd2": "Codex-Einrichtung konnte nicht gespeichert werden",
   "cbd74fb932556cd7": "Prüfe den Befehl und drücke dann Enter, um ihn auszuführen.",
   "e0d076c5eb27f9e9": "Das Einrichtungsterminal konnte nicht geöffnet werden.",
@@ -12898,7 +12722,6 @@
     ]
   ],
   "e91952ce5869d80c": "jetzt",
-  "a6995905992b5e60": "Willkommen bei MI Code",
   "85e54785ad23f0a9": [
     {
       "t": "span",
@@ -12912,8 +12735,6 @@
   ],
   "216ab7514aea1d61": "Ohne Agenten starten",
   "501ce2d99da8bfd1": "Richte einen Agenten ein, um zu starten.",
-  "f25b94f6ead32b7f": "MI Code sendet Nutzungsdaten nur, wenn du das einschaltest.",
-  "22b99825e8a1eb24": "Mehr erfahren",
   "f77d000c0710f066": "Aktivieren",
   "4ed27bf946e504db": "Einrichten",
   "d45aa3e45e1f98e3": [
@@ -12926,14 +12747,6 @@
   "41c978af6006ea19": "Weitere Agenten in der ACP Registry",
   "2e2db5059c528f47": "Durchsuchen",
   "53d6f3510e1d2505": "Bring deine Projekte mit",
-  "b503cba086155aeb": [
-    "MI Code kann deinen ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " Sitzungsverlauf lesen, um die Ordner zu finden, in denen du gearbeitet hast, und ihre Git-Remotes."
-  ],
   "f38cfff76578bff1": "Meine Projekte finden",
   "1c90379ba4454864": "Auch meine Nutzungsstatistiken dieser Agents anzeigen, wofür ihre Anmeldung gelesen werden kann, um Limits abzufragen",
   "2b05cda909713662": [
@@ -12952,7 +12765,6 @@
     },
     "-Verlauf"
   ],
-  "ccd481e532e1759b": "MI Code auf dem Smartphone nutzen",
   "37c66042ce1906da": "Scanne mit deinem Smartphone, um die App zu holen.",
   "1b4364ef89b07f35": "T3 Connect konnte nicht geprüft werden.",
   "7b10d40dd15938e5": "Dein Smartphone kann diesen Computer erreichen. Melde dich in der App mit demselben Konto an.",
@@ -13057,7 +12869,6 @@
   ],
   "ea8745cfdf25286d": "Cookies löschen",
   "2f7b5572591cd41e": "Cache leeren",
-  "37017a8f2bef782c": "Die Vorschau ist nur in der MI Code-Desktop-App verfügbar.",
   "4c3c081c81a78125": "Kopple diesen Client erneut mit Vorschauzugriff, um Browservorschauen zu steuern.",
   "62b5ae473fdf126c": [["url"], " aus dem Verlauf entfernen"],
   "88520f583bd9918c": "Details ausblenden",
@@ -13126,7 +12937,6 @@
   "b0a1af4e89b4e8f3": "Das ausgewählte Element konnte nicht erfasst werden",
   "41ac21fdaa637d6d": "Die Anmerkung wurde ohne Screenshot behalten.",
   "9549a160004549ab": "Die Seite wurde nicht geladen. Auswählen ist erst möglich, wenn die Seite gerendert ist",
-  "6cc990969a6d534a": "Dieser Tab ist in der MI Code-Desktop-App geöffnet.",
   "f106196e1bc1a00a": "Vorschau kann nicht ausgelagert werden",
   "0e3e43dd1a4b9723": "Schwebende Browservorschau",
   "8e68e7854bab1b9f": "Ausgelagerte Vorschau schließen",
@@ -13157,34 +12967,14 @@
   "38227f5b6b4c543f": "Diesen Prompt öffnen",
   "167cf684e9d85641": "Er öffnet sich als Entwurf. Nichts läuft, bevor du auf Senden drückst.",
   "7c0f0bd5e505a698": "Diesen Thread öffnen",
-  "2affa84d2d9d22ef": "Er öffnet sich in MI Code, wenn du mit dem Rechner verbunden bist, auf dem er läuft.",
   "cbc73ea0c2e9b6cb": "Öffnet einen deiner Threads.",
   "368639f5fb5b6e49": ["Pull Request ", ["pullRequest"]],
   "b70691c3397cbb6f": ["Repository ", ["repository"]],
   "cd186c9e57ca07aa": ["Modell ", ["model"]],
-  "3b327c2a4f81859a": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          "MI Code hat ",
-          ["count"],
-          " verstecktes Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
-        ],
-        "other": [
-          "MI Code hat ",
-          ["count"],
-          " versteckte Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
-        ]
-      }
-    ]
-  ],
   "0dbc4480080a386e": "In der App öffnen",
   "60abb7032bfcfda5": "In der Desktop-App öffnen",
   "74da45ffb53c3ab1": "Dieser Prompt enthielt versteckte Zeichen und ist möglicherweise bösartig",
   "2053d7c11214c657": "Hier fortfahren",
-  "5af280d383bf3875": "MI Code holen",
   "d2e48075c05360e5": "Meine Auswahl merken",
   "f3498c9e655a4498": [
     "Der Link verlangte ",
@@ -13199,7 +12989,6 @@
     " hier nicht anbietet, daher wird dessen Standardmodell verwendet."
   ],
   "4b20f4873b1cf837": "Keiner deiner Rechner kann gerade einen Thread ohne Projekt starten.",
-  "6c48b340473e3ef8": "Dieser Rechner kann nicht über einen Link klonen. Aktualisiere MI Code darauf oder klone das Repository über die Befehlspalette.",
   "d15324f768b3e25e": "Das Klonen wurde gestartet, aber das Projekt ist nicht erschienen.",
   "59be9c259fa76f57": [["repository"], " wird geklont"],
   "1fe57bd1a1dcff23": "Öffne diesen Link erneut, wenn das Klonen abgeschlossen ist.",
@@ -14801,7 +14590,6 @@
   "a29603c0eaad2794": "Pull Requests durchsuchen oder label:bug",
   "15ee8bc75c1646fe": "Wähle zuerst einen Pull Request",
   "73b5306b70c02abc": "Pull Requests werden geladen…",
-  "8ddcfd2d0f5a8de3": "Aktualisiere deine MI Code-Server, um Pull Requests zu durchsuchen.",
   "afacf4f25b6a2a2a": [["error"], " Die zuletzt geladenen Pull Requests werden angezeigt."],
   "0dbb6316a2cd3f42": "Pull Requests werden aktualisiert",
   "46980a32845968e2": "Weitere werden geladen",
@@ -15434,7 +15222,6 @@
   "b9a29a7513949379": "Terminalbefehle können Dateien im Rahmen der Berechtigungen des Serverkontos lesen oder ändern.",
   "cd904b1454c70227": "Dieser Client kann ändern, wer Kopplungsdaten ausstellen darf.",
   "83415d81aad5dbb9": "Wird erstellt…",
-  "ec5e89ce54bc1048": "Link erstellen",
   "d15bc134303f23f2": "Standard",
   "814f90c6276141ed": "Einrichten",
   "deac3ea8d60804a3": "Deaktivieren",
@@ -15540,8 +15327,6 @@
   "cd5e05a529847cb4": "Systemeinstellungen konnten nicht geöffnet werden. Versuche „Erlauben“ erneut.",
   "47fc369e9a4a7dd4": "Festplattenvollzugriff",
   "a7d90441942c4c42": ["Cookies von ", ["browser"], " für diesen Import lesen."],
-  "b7864fe5fcfe1153": "Der Zugriff ist weiterhin erforderlich. Beende MI Code und öffne es erneut, falls du ihn gerade erlaubt hast, und wiederhole dann den Import.",
-  "06f28e81c635fc12": "Falls der Zugriff nach dem Erlauben nicht übernommen wird, beende MI Code, öffne es erneut und wiederhole dann den Import.",
   "e4955b221bd7c8ed": "Du hast das Profillimit erreicht. Wähle ein vorhandenes Profil für den Import.",
   "85ad4f28189b521f": "Von",
   "d61bde17529b8cf1": "Nach",
@@ -15617,22 +15402,6 @@
     " ist geöffnet, daher können seine Cookies noch nicht gelesen werden. Beende es und fahre dann fort."
   ],
   "33e46d95a6e43975": "Ich habe es beendet",
-  "0bd6367095409658": [
-    "MI Code die Cookies von ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " lesen lassen"
-  ],
-  "748886c0c04d44da": [
-    "Um Cookies aus ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " zu importieren, braucht MI Code Festplattenvollzugriff. Aktiviere ihn in den Systemeinstellungen und kehre dann zurück, um den Import abzuschließen. Nach dem Import kannst du ihn wieder entziehen."
-  ],
   "defcbc970d66a405": [
     "Aus ",
     {
@@ -15688,7 +15457,6 @@
   "23c1cb8450787fa4": "Änderungen werden vorbereitet…",
   "e5303c69b96c06dc": "Änderungen prüfen",
   "c2ab637b0bf64772": "Verbindung mit deinem Desktop…",
-  "e5cba7c7578e0b0c": "Starte MI Code neu, um die Einrichtung des Tastenkürzels abzuschließen.",
   "85474a0da7454f91": "Verwende die Tastenkürzel-Einstellungsdatei deines Desktops. Ein eigenes --config oder NIRI_CONFIG kann ihren Ort ändern.",
   "b62fb1454a000d47": "Verwende die Tastenkürzel-Einstellungsdatei deines Desktops. Unter Omarchy verwende deine eigene Bindings-Datei, nicht die Standarddatei.",
   "1fea9b88e86bfcea": ["Sicherung: ", ["path"]],
@@ -15702,10 +15470,8 @@
   "256a718904049152": "Tastenkürzel",
   "8e69f303e7e62311": "Drücke dein Tastenkürzel. Esc bricht ab.",
   "8ab8ef3dc5c9ccbe": "Nur diese Änderungen werden gespeichert. Wir behalten eine Sicherung.",
-  "b9a0b31914014688": "Erlaube MI Code, deine Desktop-Einstellungen zu lesen. Du prüfst alle Änderungen hier, bevor sie gespeichert werden.",
   "0f3ce8b38a3b806f": "Fehlerbehebung",
   "b472a7b2482b54bf": "Einstellungsdatei",
-  "498c79e4725f31d8": "MI Code liest auch alle Dateien, die diese Datei einbindet.",
   "527020f2ae8b43af": [
     "Verknüpft mit ",
     {
@@ -15718,15 +15484,6 @@
   "e1fcc4b74faaae02": "Tastenkürzel entfernen…",
   "efa55bbb1d3aa45e": "Änderungen prüfen",
   "3e02b74615e20d82": "Manuelle Einrichtung",
-  "99d0fee80389a79e": [
-    "Deaktiviere die Aufnahme in MI Code, um sie zu beenden. Entferne das Tastenkürzel aus ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", ",
-    "um die Tasten freizugeben."
-  ],
   "4bf700ad94c0c486": "Ich habe das Tastenkürzel hinzugefügt",
   "cfbbe439fd61d6dd": "Zu verbindendes ChatGPT-Konto",
   "b0f535667fb1e651": "ChatGPT neu verbinden",
@@ -15735,7 +15492,6 @@
   "647aa17e2ff223b1": "Verbindung entfernen",
   "182883a609f139c2": "Mit ChatGPT fortfahren",
   "6b9b6ebc5d641bc1": "Dein ChatGPT-Abo ist verbunden",
-  "b639a212765e7fba": "Berechtigte Nutzung in MI Code läuft über dein ChatGPT-Abo. Verwalte deine geteilte Nutzung und Guthabeneinstellungen in ChatGPT.",
   "9fab133b45263f32": [
     {
       "i": 1,
@@ -15750,12 +15506,6 @@
   "e2965944edd98775": "t3 konnte nicht installiert werden",
   "53d25c6a8148e181": "t3 konnte nicht entfernt werden",
   "c5e4d388ae5d901d": "t3 konnte nicht zu PATH hinzugefügt werden",
-  "7788b3429e60024a": [
-    "Ein anderes t3 unter ",
-    ["path"],
-    " wird in einem neuen Terminal zuerst ausgeführt. Entferne es, um das von MI Code zu verwenden."
-  ],
-  "b61f4e08a5b286af": "Die CLI von MI Code als `t3` in jedem Terminal ausführen.",
   "497204e7b2dfae2d": [
     "Installiert unter ",
     ["path"],
@@ -15881,10 +15631,7 @@
   "73e395d4cb08ad28": "Codex wird installiert.",
   "2d911c334e9f2a0d": "Codex wird geprüft.",
   "cbbe7293960a5d6f": ["Verwendet dein installiertes Codex · v", ["version"], "."],
-  "32274adaff580c6c": ["Verwaltet von MI Code · v", ["version"], "."],
   "ce84e0c74d921247": "Verwendet dein installiertes Codex.",
-  "55e03f00e3c2650b": "Verwaltet von MI Code.",
-  "4027799d6b0e8261": "MI Code lädt Codex für dich herunter und verwaltet es.",
   "66f98835467ce801": "Anmeldung wird abgeschlossen...",
   "222f13f4adfb81ed": ["Fahre bei OpenAI als ", ["email"], " fort."],
   "ba40572040ee5f0f": "Schließe die Anmeldung in deinem Browser ab.",
@@ -15904,7 +15651,6 @@
   "9556324c52e143d4": "Codex-Einrichtung",
   "564d9e9e3de4ea8d": "Der Einrichtungsstatus von Codex konnte nicht gelesen werden. Verbinde dich neu und versuche es erneut.",
   "9a12ec418f919ea5": "Programmpfad",
-  "de1fb5f7a7a706db": "Von MI Code ausgewählt.",
   "5154ad8f04662671": "Codex-Programmpfad",
   "3dade534f028d632": "Laufzeitpfad konnte nicht gelesen werden",
   "9fe8ab688d5a67b8": "CODEX_HOME-Pfad",
@@ -15930,7 +15676,6 @@
   "71adc93e24141120": "Wird geprüft...",
   "adb02e7b08c65a4a": "Mit ChatGPT fortfahren",
   "ad6392ce4488c5dc": "Vorhandene CLI verwenden",
-  "a28fdb7efb194a62": "Wenn die Anmeldung nicht zu MI Code zurückkehrt, füge die URL der letzten localhost-Seite ein.",
   "90f46dbf8782cfde": "Verbinden",
   "2c2103f711ffceb5": "Anmeldung im Browser versuchen",
   "f2400365e53495c3": "Andere Verbindungswege",
@@ -15939,9 +15684,6 @@
   "c4e68ca143d1cb28": "Konto wechseln",
   "d356add77d113720": "Trennen",
   "a7c971fa72a5be93": "T3-Connect-Geräte",
-  "2d761e289538592f": "Das Gerät konnte nicht abgelehnt werden",
-  "72291148e8383f9f": "Das Gerät konnte nicht genehmigt werden",
-  "24cb27df6ff1c9fc": "Genehmigen",
   "9cadf972da80c2d7": [["name"], " widerrufen?"],
   "495adccdce09ec07": "Das Gerät konnte nicht widerrufen werden",
   "485d8d60c22f0aaa": [
@@ -16076,7 +15818,6 @@
   "4b3ae2362abf9fda": "WSL-Backend",
   "40054beb65cb31c5": "(Standard)",
   "d239ed7c6e542da6": "Nur WSL",
-  "873ded465f643fa5": "Nur das WSL-Backend ausführen. MI Code startet neu, wenn sich dies ändert.",
   "ba3bf51fa2a6ae22": "Nur WSL ausführen",
   "6a8d63ab52d247dd": "Tailscale Serve verwenden, um dieses Backend über eine MagicDNS-HTTPS-URL freizugeben.",
   "98d6a6eacdf5ff2b": "Tailscale HTTPS aktivieren",
@@ -16103,8 +15844,6 @@
   "a353886ba6693ab7": "Autorisierte Clients",
   "320abbac2c297ca3": "Netzwerkzugriff aktivieren?",
   "e3f8e8aa11137a18": "Netzwerkzugriff deaktivieren?",
-  "559bd1fff00f8ff8": "Lass deine anderen Geräte sich über das Netzwerk mit MI Code verbinden. Kopple Geräte, um ihnen Zugriff zu geben. MI Code wird neu gestartet.",
-  "d5a17c9ec7280d29": "Über dein lokales Netzwerk verbundene Geräte werden getrennt. Bestehende Tunnel wie T3 Connect oder Tailscale HTTPS funktionieren weiter. MI Code wird neu gestartet.",
   "cbe80eca0e698d0a": "Neu starten und aktivieren",
   "2628614d596fcd69": "Neu starten und deaktivieren",
   "a2d5eb6f5a1d67ea": "WSL deaktivieren und zu Windows zurückwechseln?",
@@ -16113,12 +15852,7 @@
   "25514bc3306419ab": "WSL-Backend starten",
   "05274816cd0b8669": "Nur das WSL-Backend ausführen?",
   "c3e67c8230a47a12": "Windows-Backend wieder aktivieren?",
-  "1c346a080d242864": "MI Code startet mit dem Windows-Backend neu. Threads und Projekte, die in WSL geöffnet wurden, bleiben sicher in der Distribution und sind wieder verfügbar, wenn du WSL erneut aktivierst.",
-  "988a342197656be6": "Das WSL-Backend wird gestoppt. Threads und Projekte, die in WSL geöffnet wurden, bleiben sicher in der Distribution, sind in MI Code aber nicht verfügbar, bis du WSL erneut aktivierst.",
-  "9e7de10329f48419": "MI Code startet das WSL-Backend mit der neuen Distribution neu. Sitzungen, die noch in der aktuellen Distribution laufen, werden unterbrochen.",
   "bf5ef5a44a36a059": "Das WSL-Backend neben dem Windows-Backend ausführen oder das Windows-Backend stoppen und nur WSL verwenden? Du kannst das später in den Einstellungen ändern.",
-  "7896ffe867ee2417": "MI Code startet neu und startet nur das WSL-Backend. Deine Projekte auf der Windows-Seite sind nicht zugänglich, bis du dies wieder ausschaltest.",
-  "164137b4843e5190": "MI Code startet neu und bringt das Windows-Backend neben WSL wieder hoch.",
   "033c5775e5fb5b00": "Nur WSL verwenden",
   "c920939b5c6dd8af": "Beide Backends ausführen",
   "81c78109f4ae0e38": "Zu Windows wechseln",
@@ -16147,10 +15881,8 @@
   "5efa21c55ba2ac54": "Diese Verbindung kann Zugriffslinks erstellen, aber keine autorisierten Clients anzeigen.",
   "40335d08877bc746": "Wird angewendet…",
   "84fc63fcbcce915e": "Tailscale HTTPS deaktivieren?",
-  "ec57d3779c8afcf5": "MI Code startet das lokale Backend ohne Tailscale Serve neu.",
   "336b538d6e55ed78": "Wird neu gestartet…",
   "cd7ad8d91a063d09": "Tailscale HTTPS einrichten?",
-  "5d27b758c1d64a53": "MI Code startet das lokale Backend mit aktiviertem Tailscale Serve neu und bittet Tailscale, HTTPS-Verkehr an dieses Backend weiterzuleiten.",
   "2a0148ea9068a814": "HTTPS-Port",
   "7f4f2ba57d3d1c76": "Gib einen Port von 1 bis 65535 ein.",
   "82af9c66caf2f40c": "HTTPS-Endpunkt",
@@ -16182,13 +15914,7 @@
   "60edca873aeab5aa": "Diese Datenbanken belegen noch Speicher, der durch die Verlaufsbereinigung frei wurde. Führe den Befehl auf jedem Rechner aus, um ihn zurückzugewinnen. Dabei wird der Hintergrunddienst neu gestartet. Beende zuerst die Desktop-App, falls sie die Umgebung hostet.",
   "63e94f9165c2d8be": [["amount"], " auf ", ["environment"]],
   "5e566004b35a229c": [["amount"], " auf ", ["environment"], " wird zurückgewonnen"],
-  "130471c4e6400d23": [
-    "MI Code wird dort neu gestartet und ist in etwa ",
-    ["minutes"],
-    " Min. wieder da."
-  ],
   "891e6a0042a5823d": ["Speicher auf ", ["environment"], " konnte nicht zurückgewonnen werden"],
-  "254526b7cf02a258": ["Startet MI Code dort neu. Es ist etwa ", ["minutes"], " Min. offline."],
   "127d03b4d22e1c7e": ["Der letzte Versuch ist fehlgeschlagen: ", ["reason"]],
   "2b083cdcf213ce2f": "Zurückgewinnen",
   "32441d85d8403ba4": "Befehl kopieren",
@@ -16204,22 +15930,7 @@
     },
     " zurückgewinnen?"
   ],
-  "44f419a20c74f6f7": [
-    "MI Code auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " wird beendet, baut seine Datenbank neu auf und startet erneut. Es ist etwa ",
-    {
-      "i": 2,
-      "v": "v"
-    },
-    " Min. offline. Laufende Agenten werden beim Neustart beendet."
-  ],
   "c56b618d212bf018": "Neu starten und zurückgewinnen",
-  "c893707203cb6aee": "Verbinde zuerst eine Umgebung.",
-  "5fe5a45199fa9c07": "Keine Anbieter für Textgenerierung verfügbar.",
   "2f712bd044f73b7d": "Umgebungen werden geprüft…",
   "3da1c6c4ef6f1238": [["failed"], " von ", ["total"], " fehlgeschlagen"],
   "9687446be04c134d": "Verbindungsprüfungen erfolgreich",
@@ -16466,7 +16177,6 @@
   "191fa21f1cfda1ef": "Der Host hat die Anmeldung dieses Geräts abgelehnt. Kopple diese Adresse erneut über „Route hinzufügen“.",
   "219bc3612d646a01": "Route entfernen",
   "e2095f820dbc3072": ["über ", ["route"]],
-  "77929c6405997716": "Veraltete Relay-Route",
   "b6c07ff58fac32f9": "Dieser Browser",
   "8d7e603e04935522": "Umschalt-Klick oder Umschalt-Ziehen wählt mehrere aus",
   "fd4641ee78daf931": "Einen Rechner auf der Karte finden",
@@ -16781,11 +16491,6 @@
   "6a328224de0502b9": "Standard",
   "3a6db4ed8fb7bb53": "Schriften suchen…",
   "ea08337bcadd35b4": "Keine Schriften gefunden.",
-  "224309c25abc89f2": "Beendet fortsetzbare Agentensitzungen nach so vielen Minuten Leerlauf. Gilt, sobald eine Sitzung das nächste Mal in den Leerlauf geht.",
-  "4f4a7ade4e43026e": "Aktualisiere die ausgewählten Umgebungen, um diese Einstellung zu nutzen.",
-  "7fcc52640bfa3633": "Leerlauf-Timeout auf Standard zurücksetzen",
-  "bb45f1f3e73b1a88": "Gemischt",
-  "3e14c5836990da1f": "Leerlauf-Timeout für Sitzungen in Minuten",
   "552e844450a93349": "Es sind keine Browser-Profildaten zum Löschen verfügbar.",
   "80015361e96c9fa9": "System",
   "a5e20701f9d2dcdd": "Hell",
@@ -16824,9 +16529,6 @@
   "82af8a0e0d14fc69": "Benutzerdefinierte Such-URL",
   "31d7676b713825e4": "Setze %s an die Stelle der Suchbegriffe.",
   "a34a786b38317a5a": "Gib eine http- oder https-URL mit %s ein. Bis dahin wird DuckDuckGo verwendet.",
-  "591c03727d42c896": "Ein Klick auf einen Pull-Request-Link öffnet ihn in MI Code. Schalte das aus, um Pull-Request-Links wie andere Links bei deinem Git-Host zu öffnen.",
-  "e7a66fb7da8e8ff8": "Pull Requests in MI Code öffnen auf Standard zurücksetzen",
-  "4304f1b59e728837": "Pull Requests in MI Code öffnen",
   "62017ef7b25bf4cd": "Geräteeinstellungen nicht in allen Umgebungen gespeichert",
   "1fa14cc049b3d8bc": [["environments"], " konnte nicht aktualisiert werden."],
   "b54d5742ca89d371": "Aktualisieren",
@@ -16936,7 +16638,6 @@
   "e576e5296c0e150a": "Eingabefeld: Im Hintergrund starten",
   "306462f7543ee037": "Eingabefeld: Senden und neuen Thread starten",
   "b5bff551bd7a6858": "Eingabefeld: Diktat starten oder beenden",
-  "64d5065c3858de65": "Eingabefeld: Prompt verbessern",
   "2f33fd4ba878579a": "Warteschlange: Erste eingereihte Nachricht senden",
   "f86dc7ceaa1160a9": "Warteschlange: Letzte eingereihte Nachricht bearbeiten",
   "e0d3d1518b158237": "Pull Request: Link oder Thread kopieren",
@@ -17047,7 +16748,6 @@
   "0d1271defa812dae": "keybindings.json öffnen",
   "ba861fd9cbf4595e": "Verbinde eine Umgebung, um Tastenkürzel zu ändern.",
   "d2579ef5c9a5da83": "Diese Verbindung kann Tastenkürzel anzeigen, aber nicht ändern.",
-  "39dd9719ae840c25": "MI Code erkennt diese Bedingung noch nicht. Sie kann trotzdem gespeichert werden, greift aber möglicherweise nicht, sofern die Laufzeit sie nicht bereitstellt.",
   "be1f3ea0fa490562": "Wenn beide Bedingungen zutreffen können, gewinnt die zuletzt passende Zuweisung.",
   "bc73d7a0c9ccc021": "Korrigiere den Ausdruck oben, um visuell weiterzubearbeiten.",
   "7189314b73d9fe61": "Nicht zugewiesen",
@@ -17059,8 +16759,6 @@
   "67b629d0f2dcabdb": "Wenn ich darum bitte",
   "7649181bd2173f19": "Automatisch",
   "a0027242afc82925": "Agenten senden kein Feedback an das T3-Team.",
-  "2f27cfb742720c1b": "Wenn du darum bittest, zeigen Agenten dir einen kurzen Bericht über MI Code und senden ihn mit deiner Zustimmung an das T3-Team.",
-  "0943e042e068dbe3": "Agenten melden auch selbstständig Probleme mit MI Code, auf die sie stoßen, etwa ein fehlgeschlagenes T3-Tool.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Threads in der Seitenleiste in Projektordnern gruppieren. Angeheftete Threads bleiben oben, Zurückgestellte und Erledigte bleiben unter den Ordnern.",
   "ccc1e5c173b087a2": "Schlichte Seitenleiste (nach Projekt gruppieren)",
@@ -17074,6 +16772,7 @@
   "1740c3938dd7faa9": "Wie viele übersprungene Läufe jeder Workflow in seinem Verlauf behält. Ältere übersprungene Läufe werden gelöscht; Läufe, die etwas getan haben, bleiben immer erhalten.",
   "a8db80235fa5f820": "Behaltene übersprungene Läufe auf Standard zurücksetzen",
   "b02798098387a77e": "Behaltene übersprungene Läufe",
+  "bb45f1f3e73b1a88": "Gemischt",
   "1fdf38562bbcf86e": "Nach einer Claude- oder Codex-Runde eine vorhergesagte nächste Nachricht im leeren Eingabefeld anzeigen. Tab übernimmt sie. Jede ist eine zusätzliche gecachte Anfrage in deinem Tarif. Erfordert Codex 0.165+. Claude-Threads werden nach einem Neustart aktualisiert.",
   "ab8c13ed56c1c28b": "Nächsten Prompt vorschlagen",
   "a9a30551ce8c448f": "Simlock-Geräte-Hosts",
@@ -17100,24 +16799,6 @@
       "c": "Verbindungen"
     },
     ". Solange es aus ist, startet nichts Neues über eine Verknüpfung; laufende Aufgaben werden beendet."
-  ],
-  "8dc3c6c6a0d1eaed": [
-    "Lass den Gerätebereich Simulatoren und Emulatoren aus deinem eigenen",
-    " ",
-    {
-      "t": "a",
-      "i": 1,
-      "c": "Simlock"
-    },
-    "-",
-    "Pool leihen, hinzugefügt unter",
-    " ",
-    {
-      "t": "Link",
-      "i": 2,
-      "c": "Geräte"
-    },
-    ". Eine Alpha-Version, die sich ändern oder kaputtgehen kann. MI Code installiert Simlock nie."
   ],
   "3836976622328d61": "Was Agenten von hier dort tun dürfen",
   "b20c269e7ad96f42": "Ein Agent bekommt dort nie mehr Zugriff als sein eigener Modus hier. Unterhalb von Vollzugriff kann er nur Threads ändern, die diese Verknüpfung gestartet hat, nicht die eigenen Threads, Projekte oder Einstellungen dieses Rechners.",
@@ -17204,7 +16885,6 @@
   "03860d65c4052ab5": "Es wird geprüft, welche Rechner bereits verknüpft sind…",
   "6ae265d3fb660da8": "Verknüpfte Umgebungen konnten nicht geladen werden",
   "0b6c86f601844b68": "Keine verknüpften Umgebungen",
-  "8cad755c9b611729": "Verknüpfe einen anderen Rechner mit MI Code, etwa einen VPS, damit Agenten hier dort Threads starten und steuern können.",
   "193ef0f7d070bed2": [["via"], " konnte keinen Kopplungscode von ", ["target"], " abrufen"],
   "bd3cdefd7c725f7f": "Gib stattdessen die Adresse und einen Kopplungscode von dort ein.",
   "0e731b3862330fb5": "Umgebung konnte nicht verknüpft werden",
@@ -17234,11 +16914,6 @@
     " endet ebenfalls, wenn es antwortet."
   ],
   "0c2beb684fd0c722": [["label"], " hat nicht geantwortet"],
-  "1da1758f1acc92ba": [
-    "Widerrufe „MI Code · …“ unter „Freigabe & Zugriff“ auf ",
-    ["label"],
-    ", um die Sitzung auch dort zu beenden."
-  ],
   "135dc50eb50cd920": "Verknüpfung konnte nicht vergessen werden",
   "130e51beb6cf5aad": "Umgebung verknüpfen",
   "122c3e355699e69d": "Agenten hier können dort dann Threads starten, ihnen Nachrichten senden und auf sie warten. Sie erscheint unter „Autorisierte Clients“ in „Freigabe & Zugriff“ dieser Umgebung und kann dort widerrufen werden.",
@@ -17255,13 +16930,10 @@
   "0437f14dc850d81d": ["Lastpräferenz für ", ["environment"]],
   "a49a651079f9664d": "Neue Threads in gemeinsamen Projekten starten auf dem Rechner mit der meisten freien CPU und dem meisten freien Speicher, gewichtet nach der Präferenz jedes Rechners.",
   "eee9cceb562f819c": "Diese Einstellung konnte nicht geändert werden.",
-  "0b93c5b7acd1858a": "Agenten auf diesem Computer ausführen. Ausschalten, um MI Code nur mit Remote-Umgebungen zu nutzen.",
   "6dae9abc78e31699": "Ausgeschaltet. Agenten laufen nur in Remote-Umgebungen.",
   "c876a52d35e9bda6": "Lokale Umgebung",
   "98f22d2462790e6b": "Lokale Umgebung ausschalten?",
   "b0923967c1b81c03": "Lokale Umgebung einschalten?",
-  "712f9e8f62cfa6cb": "MI Code startet neu, ohne einen Server auf diesem Computer auszuführen. Hier laufende Agenten und Terminals werden beendet, und andere Geräte können sich nicht mehr mit diesem Computer verbinden. Deine Projekte, dein Verlauf und deine Remote-Umgebungen sind nicht betroffen.",
-  "f4285319cfdfe099": "MI Code startet neu und führt wieder einen Server auf diesem Computer aus.",
   "ad4c0dc7cb149010": "Neu starten und ausschalten",
   "6cf55bab5d92fa90": "Neu starten und einschalten",
   "cf6dd5eb5d624b4b": "Mikrofone, bevorzugte zuerst",
@@ -17289,24 +16961,7 @@
   "7dbd7e8943e8931f": "Mikrofon wird geöffnet…",
   "efa31f38b611e912": "Diese Aufnahme konnte nicht abgespielt werden. Versuch erneut aufzunehmen.",
   "9c44d877725e13a7": "Verbinde dich von deinem Smartphone oder Tablet mit deinem Server.",
-  "bff944189ba9c100": "Herunterladen",
   "cdcdc54a444a3636": "Mit der Kamera deines Smartphones scannen.",
-  "c253a7f16191336a": "Releases öffnen",
-  "6a0d98603008ed1b": [
-    "Wir raten davon ab, mehrere ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "-Konten in MI Code zu verwalten.",
-    " ",
-    {
-      "c": "Mehr Infos",
-      "i": 2,
-      "t": "a"
-    }
-  ],
-  "0b1c8e2186cd699e": "Systembenachrichtigungen, wenn ein Thread fertig ist, fehlschlägt oder auf Eingabe oder Genehmigung wartet. Gilt für dieses Gerät, solange MI Code geöffnet ist.",
   "8f3543ce0f2efc8f": "Benachrichtigungen erfordern einen unterstützten Browser über HTTPS oder die Desktop-App. Nur Ton ist weiterhin verfügbar.",
   "ef17f1556922239b": "Benachrichtigungen sind in diesem Browser nicht verfügbar. Nur Ton ist weiterhin verfügbar.",
   "9ee6f063bf6f5ed6": "Erlaube Benachrichtigungen in deinen Browser- oder Systemeinstellungen und wähle diese Option dann erneut. Nur Ton ist weiterhin verfügbar.",
@@ -17539,21 +17194,6 @@
   "8e312c92e9aaa529": "Wähle ein Projekt, um Name, Symbol, Checkouts und Aktionen zu verwalten.",
   "067beea7d8f6e2c9": "Alle Umgebungen anzeigen",
   "eb576a5feda7b535": "Öffnen",
-  "0071dff346dc77ca": "Prompt-Verbesserung",
-  "0e41d5b23fff4d46": "Anweisungen",
-  "3b72f5a56cbf0f42": "Die ausgewählten Ziele verwenden unterschiedliche Anweisungen.",
-  "e186257a69ce4a28": "Deine eigenen Anweisungen zum Umschreiben von Entwürfen.",
-  "0de7fd0571805ca7": "Schreibt den Entwurf in einen klareren, direkteren Prompt um und behält Sprache, Bedeutung und Anforderungen bei.",
-  "92f6bcf59a6b9666": "Anweisungen zur Prompt-Verbesserung",
-  "7d8ffe2859155d11": "Benutzerdefiniert",
-  "cd726016f1362d1f": "Integriert",
-  "6ac652a73b0dac01": "Eigene Anweisungen zur Prompt-Verbesserung",
-  "84934e6aeb9c04e9": "Verbesserungsmodell",
-  "623a3950aa72cb83": "Modell, das Entwürfe umschreibt, etwa ein schnelleres. Wenn deaktiviert, wird das für diese Umgebung konfigurierte Textgenerierungsmodell verwendet.",
-  "da6201be61f960c7": "Separates Verbesserungsmodell verwenden",
-  "f4c36486b12536b8": "Verbesserungsmodell nicht gespeichert",
-  "e69e34d4f44d4136": "Integriert",
-  "d292627e33bc2cc2": "Benutzerdefiniert",
   "e134599f9e75ef5e": "Farbton der Akzentfarbe",
   "340fc68974240080": "Eigene Akzentfarbe als Hex-Wert",
   "85d7a63aefd8fb99": ["Akzentfarbe für ", ["provider"], " ändern"],
@@ -17782,7 +17422,6 @@
   "49c842ce00271970": "Pfad zur Kiro-CLI-Binärdatei.",
   "8c50f508a32ef536": "Pfad zur Muse-Code-Binärdatei in dieser Umgebung. Melde dich auf diesem Host mit muse login an.",
   "55c5e772a15a272b": "Pfad zur OpenCode-Binärdatei.",
-  "8eb7ed304902732f": "Leer lassen, damit MI Code den Server bei Bedarf startet.",
   "85ed7d87f9d82e97": "Wird separat auf dem Host gespeichert.",
   "05100e67460b0231": "Pfad zur Binärdatei des Pi-Coding-Agenten.",
   "0cd1d572e8d4d0de": "Zusätzliche CLI-Argumente, die beim Sitzungsstart an pi --mode rpc übergeben werden.",
@@ -18124,7 +17763,6 @@
   "6268eb400821094a": "Diese Umgebung ist nicht mehr über T3 Connect verfügbar.",
   "5039c51daa949346": "Agentenaktivität aktiviert",
   "bb7518996f4e5b4a": "Agentenaktivität deaktiviert",
-  "383fb443fa6bb964": "Diese Umgebung veröffentlicht Agentenaktivität an deine mobilen Clients.",
   "1dd3bbf9648270cd": "Diese Umgebung veröffentlicht keine Agentenaktivität mehr.",
   "9e1e1979787e6e67": "Webhooks werden offline zurückgehalten",
   "2cab47bc07d1607d": "Webhooks werden nicht mehr zurückgehalten",
@@ -18133,18 +17771,14 @@
   "edb54d5ea6d50d9e": "Melde dich an, um diese Umgebung über T3 Connect für deine anderen Geräte verfügbar zu machen.",
   "4f96b56e5ee2e4dc": "Diese Umgebung wurde aus T3 Connect entfernt. Schalte es ein, um sie erneut zu verknüpfen.",
   "ab9e1df2e5b6ad0b": "T3 Connect ist aktiv, aber andere Geräte erreichen diese Umgebung nicht.",
-  "550072068803281e": "Diese Umgebung ist über T3 Connect für deine anderen Geräte verfügbar.",
   "62af7bbbac72b205": "T3 Connect ist aktiv. Die Erreichbarkeit wurde noch nicht geprüft.",
   "fecead165d17a845": "T3 Connect ist nicht synchron. Diese Umgebung ist nur zum Veröffentlichen der Agentenaktivität verknüpft, daher können sich andere Geräte nicht verbinden. Schalte T3 Connect ein, um das zu reparieren.",
-  "f2b1b2f5a90c10f5": "Diese Umgebung über T3 Connect für deine anderen Geräte verfügbar machen.",
   "96c9afd98d0a44c0": "Diese Umgebung wurde aus T3 Connect entfernt. Führe `t3 connect link` auf dem Host aus, um sie erneut zu verknüpfen.",
-  "a3e857c21c6c4048": "Führe `t3 connect link` auf dem Host aus und starte MI Code dort neu.",
   "6e2e0ba1e1976ebf": "Melde dich an, um Aktivität an mobile Benachrichtigungen und Live-Aktivitäten zu senden.",
   "ca17332d83eb1bd3": "Aktivität ohne T3 Connect an mobile Benachrichtigungen und Live-Aktivitäten senden.",
   "d7034d415686736e": "Agentenaktivität an mobile Clients veröffentlichen",
   "27a7289166eacd48": "Webhook-Anfragen bis zu 24 Stunden zurückhalten, solange diese Umgebung offline ist, und sie dann zustellen. Aus: T3 Connect leitet Anfragen nur weiter und speichert nichts.",
   "5f669fd5872b89f4": "Webhook-Anfragen zurückhalten, solange diese Umgebung offline ist",
-  "24cb12984b89efcc": "Geräte, die sich bei deinem T3-Connect-Konto anmelden, warten, bis jemand, der hier bereits verbunden ist, sie genehmigt.",
   "3d1d92c9a884cd2a": "Genehmigung für neue T3-Connect-Geräte verlangen",
   "3bcb3fc1a1c35db7": "Deine Sitzung hat keine Berechtigung, den Zugriff zu verwalten.",
   "02e1b594e2acb6ed": "T3 Connect",
@@ -18248,7 +17882,6 @@
   "4f24fa4f183c947d": "Ungültiges Intervall",
   "20ff7cde5d7004c3": "Gib ein Intervall von mindestens einer Minute ein.",
   "5e234c337a1af33b": "„Einmal“ ist hier nicht verfügbar",
-  "3bec474508716041": "Diese Umgebung verwendet eine ältere Version von MI Code. Aktualisiere sie, um eine einmalige Aufgabe zu planen, oder wähle einen anderen Zeitplan.",
   "99799e968e7056d2": "Checkout-Pfad ist erforderlich",
   "cab08d42617e77cc": "Gib den Pfad des Checkouts ein, in dem die Aufgabe laufen soll.",
   "e9cb2528597b7ea5": "Geplante Aufgabe konnte nicht gespeichert werden",
@@ -18392,14 +18025,6 @@
   "64f4418aeb64d5dc": "Füge ein 1Password-Konto hinzu und wähle es dann als Quelle einer Anbietervariable.",
   "89f807b5e63060fe": "Kontosichtbarkeit umschalten",
   "c65abbd37077ac5b": ["Nicht unterstützter Anbieter (", ["kind"], ")"],
-  "e1d5bab4a31f3f54": [
-    "Aktualisiere MI Code auf ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ", um seine Geheimnisanbieter zu verwalten."
-  ],
   "13d4f258e93f1dc1": "Verbinde eine Umgebung, um die Geheimnisanbieter zu verwalten, aus denen ihre Anbietervariablen lesen.",
   "88466f5a03be2419": "Umgebungsweite Einstellung. Wähle eine Umgebung, um sie zu ändern.",
   "086f5a6d6476d383": [
@@ -18516,10 +18141,6 @@
   "f3941fb9826ff5bc": "Status und Nachrichten",
   "a6256e93c82bea1a": "Alles",
   "44f0287ad13c4ac1": "Nie",
-  "31ce37a640711c53": "Automatische Update-Suche konnte nicht geändert werden",
-  "c9782e611e6194cd": "Die Einstellung wurde nicht gespeichert.",
-  "b7ce0dca6532a399": "Sucht im Hintergrund nach neuen Versionen und meldet sich, sobald eine verfügbar ist. Wann heruntergeladen und installiert wird, entscheidest du weiterhin selbst.",
-  "7675af089a1ff471": "Automatisch nach Updates suchen",
   "2fcaef7c15ea7ab2": "Update konnte nicht bestätigt werden",
   "a03f1edc7c67a30c": "Bestätigung des Updates fehlgeschlagen.",
   "d37284be709c98cf": "Update konnte nicht installiert werden",
@@ -18568,7 +18189,6 @@
   "d5110e041bd41b25": "Optionen zum Zurückstellen",
   "ce4c1599719b5fd0": "Zeilenumbruch",
   "50ae4184e50fc9f0": "Kontext im Eingabefeld",
-  "5b0e2687bc15a535": "Thread-Zeilen der Seitenleiste",
   "7ab7e47220db2448": "Standardzustand von Diff-Dateien",
   "705185649eb930eb": "Leerzeichenänderungen im Diff",
   "462923364881e9ec": "Pull-Request- und Änderungs-Panels proaktiv öffnen",
@@ -18693,8 +18313,6 @@
   "54eb3ed5fa2972b7": "Klone landen unter github.com/owner/repo im Ordner oben, wie bei ghq.",
   "87925bc70e6eb4fb": "In Host-Ordner klonen auf Standard zurücksetzen",
   "487cb8e319034ca3": "Zurückstellen",
-  "316a8b64884a162e": "Nutzungslimits und den lokalen Aktivitätsverlauf aktivierter Anbieter lesen.",
-  "4f1798a5f0be7450": "Anbieternutzung abfragen",
   "537b13fd9a0e132a": "Threads automatisch fortsetzen, wenn ihre Nutzungslimits zurückgesetzt werden. Du kannst das automatische Fortsetzen in jedem Thread abbrechen.",
   "a2311e0445c5d648": "Threads zurückstellen, bis ihre Nutzungslimits zurückgesetzt werden. Aktiviere automatisches Fortsetzen, damit der Agent nach dem Zurücksetzen weiterarbeitet.",
   "c3f360650bc87130": "Automatisch erledigen",
@@ -18731,8 +18349,6 @@
   "f21837892a7c1322": "Sieh deine Agenten, importiere Projekte und richte dein Smartphone ein.",
   "4caaafb5bd6e5556": "Rechtliches",
   "839480a750be0623": ["Wie wir mit deinen Daten umgehen. ", ["telemetryOff"]],
-  "94ffe74b2774355d": "MI Code sendet Nutzungsdaten nur, wenn du das einschaltest.",
-  "6f39042ec98198b4": "Hinweise zu Abhängigkeiten, Assets und optionalen Tools, die MI Code verwendet.",
   "e39a57514be028e9": "Review",
   "7c0512387c3a42ea": "Stable",
   "3476687eaa175b32": "Nightly",
@@ -18757,6 +18373,7 @@
   "b1d7c1ea891b7db5": "Ausgeklappt",
   "6dcf585837a9d861": "Eingeklappt",
   "126a28a1ad4b2d57": "Verbinde eine Umgebung, um ihr Modell für Textgenerierung zu wählen.",
+  "5fe5a45199fa9c07": "Keine Anbieter für Textgenerierung verfügbar.",
   "99ceba64591c9257": "Diagnose anzeigen",
   "66647e8c8123a51f": "Richtlinie anzeigen",
   "6d59e1e516e53d17": "Lizenzen anzeigen",
@@ -19083,7 +18700,6 @@
   "7c4ba57761477cff": "Textaufnahme aus Apps konnte nicht erlaubt werden",
   "f39eb68f8fe1edc6": "Dieses Tastenkürzel konnte nicht geprüft werden.",
   "33de3826e1268c6a": "Drücke dein Tastenkürzel. Esc bricht ab.",
-  "8d97597f8c0aac28": ["MI Code verwendet das bereits für „", ["command"], "“."],
   "eb34ce091b425e55": "Tastenkürzel wird geprüft…",
   "8babdbdd84de9c84": "Bereit zum Speichern.",
   "3f6cbae9912730a2": "Versuch ein Tastenkürzel wie Ctrl+Shift+2.",
@@ -19122,7 +18738,6 @@
   "2d192f49e02b8859": "Zugriff",
   "17c269657b2c23a1": "Tastenkürzel",
   "1815b62081d354ef": "Erweiterung installieren",
-  "ef0f883f321b94cb": "Mit der GNOME-Erweiterung von MI Code kannst du andere Fenster aufnehmen und in deinen Entwurf übernehmen. Melde dich nach der Installation einmal ab.",
   "08a52827eb121ee5": "Erweiterung installiert",
   "82803d4b15897dd5": "Speichere deine Arbeit und melde dich dann ab und wieder an. Deine Einrichtung wartet hier auf dich.",
   "7fa9827113b721e0": "Erweiterung aktualisieren",
@@ -19130,13 +18745,11 @@
   "c0b46f14d6e28750": "GNOME-Erweiterungen erlauben",
   "18d968335ebca0e2": "Öffne GNOME-Erweiterungen, schalte Erweiterungen ein und prüfe dann erneut.",
   "9f3f07294dea7d56": "Erweiterung aktivieren",
-  "6fa9c902ec009d2f": "Aktiviere MI Code SnapShots, um Fenster aufzunehmen.",
   "a89203266254bb69": "Aufnahme ist bereit",
   "f9e09253d998c3a3": "Wähle als Nächstes dein Tastenkürzel.",
   "76a265aaea458a65": "Automatische Aufnahme ist nicht verfügbar",
   "a34017c7bb90d72b": "Verwende „Snapshot aufnehmen“ in der Befehlspalette, um ein Fenster zu wählen.",
   "9368ba432b822921": "Erweiterung konnte nicht eingerichtet werden",
-  "3c93819e30a2cd3c": "Prüfe MI Code SnapShots in GNOME-Erweiterungen und versuch es dann erneut.",
   "b330a212b79494e3": "Versuchen wir es noch einmal",
   "b2ade4e31e35e148": "Snapshots konnten nicht geprüft werden. Versuch es erneut, um fortzufahren.",
   "40ad1b4baf743921": "Aufnahmezugriff prüfen",
@@ -19145,7 +18758,6 @@
   "0cc7fef8947a1735": "Installiere das Aufnahme-Hilfsprogramm neu und prüfe dann erneut.",
   "09b4a36d585552d2": "Aufnahme-Hilfsprogramm aktualisieren",
   "b360e6afc4560223": "Snapshots erlauben",
-  "ee5e55ff83a50b14": "Mit dem Aufnahme-Hilfsprogramm von MI Code kannst du andere Apps aufnehmen und zu deinem Entwurf zurückkehren. Es ist in MI Code enthalten.",
   "1c17416799e52ded": "Jedes Mal ein Fenster wählen",
   "83c414f0c86928ae": "Dein Desktop unterstützt keine automatische Aufnahme. Du wählst stattdessen das aufzunehmende Fenster.",
   "f23678ed61f02362": "Dein Desktop fragt bei der ersten Aufnahme möglicherweise nach einer Berechtigung.",
@@ -19166,7 +18778,6 @@
   "4411516c61edff34": "Später abschließen",
   "9d6000103f37b142": "Hilfsprogramm aktualisieren",
   "acd359d081f9b33f": "Hilfsprogramm installieren",
-  "087be4f220cd9c0d": "Wird aktiviert…",
   "cb1660ea32c16e1b": "Wird ausgeführt…",
   "ce52da61e7bb0e7f": "Erweiterung aktualisieren",
   "1a0d358aa1047145": "Erweiterung installieren",
@@ -19177,7 +18788,6 @@
   "065d4e8c98bf7fd1": "Hilfsprogramm neu installieren",
   "96f626130ea0ccc5": "Aufnahme erfordert Aufmerksamkeit. Geh zurück, um den Zugriff zu prüfen.",
   "435b1ca4e061c17d": "Dieser Schritt konnte nicht abgeschlossen werden. Versuch es erneut oder sieh unter „Erweitert“ nach Hilfe.",
-  "5474e082a2e6057c": "In MI Code enthalten. Kein Download nötig.",
   "e67452f247cc5272": "Erweiterung deaktivieren",
   "199401965e68b97b": "Aufnahme-Hilfsprogramm entfernen",
   "1da20f6040c60f86": [
@@ -19667,6 +19277,7 @@
   "a086e2c3cf2cb8b4": "Die Worktrees dieses Projekts behalten, bis du sie manuell löschst.",
   "aefb897336d83a00": "Diese Regeln für dieses Projekt verwenden.",
   "4b79ca149209a529": "Die Worktree-Bereinigungseinstellungen jedes Rechners verwenden.",
+  "7d8ffe2859155d11": "Benutzerdefiniert",
   "152b32038c047f5d": "Worktrees gelöschter Threads löschen",
   "b56e53355a6f79d5": "Ungenutzte Worktrees entfernen, wenn aktive oder archivierte Threads gelöscht werden. Worktrees mit lokalen Änderungen bleiben erhalten.",
   "cc60f718e80871cf": "Gemergte Worktrees löschen",
@@ -19698,6 +19309,7 @@
     ": Nichts musste bereinigt werden."
   ],
   "9e2be427e443b069": "Übernehmen",
+  "d292627e33bc2cc2": "Benutzerdefiniert",
   "a899361f5deb3476": "Beliebige lokale Dateien",
   "8c92f29a2b29adb5": "Nicht committete Änderungen",
   "deb572d6e83f3818": "Bearbeitete versionierte Dateien",
@@ -19995,7 +19607,6 @@
   "2d5c2ae988aab0e2": "Diese Design-Datei ist ungültig.",
   "e0dba26c06830eb7": "Dateien auswählen",
   "7a0519cb192a9918": "Wird gelesen…",
-  "4fee90d9f6bf1d05": "MI Code- oder VS-Code-.json-Dateien hier ablegen",
   "d9b33fc9ec6e71e5": "Design hinzufügen",
   "bd980445dcea2bc1": "oder eine Datei importieren",
   "00980f2deaad3a4c": "Design-JSON",
@@ -20185,7 +19796,6 @@
   ],
   "203b0c7de6b8a59b": ["Zu ", ["label"], " wechseln?"],
   "b12bea69716ccd10": "Updates dieser App sind hier deaktiviert, daher musst du sie selbst neu installieren, um zu wechseln.",
-  "fecc024327bd2131": "Falls sich MI Code nach dem Neustart nicht wieder öffnet, öffne es erneut.",
   "af1ffbe630449b72": ["Zu ", ["label"], " wechseln"],
   "3f2a49a89d19f97d": [
     "Zu ",
@@ -20255,10 +19865,10 @@
   "7fe127faedc0decb": "Wird von allen verwendet, die in dieser Umgebung diktieren.",
   "f7f02a74c7e47854": "Projektwörterbuch",
   "d2ab60edcbe5bf62": "gemeinsames Wörterbuch",
+  "a723a1d6aaf921e4": "Bereinigungsmodell nicht gespeichert",
   "cd9b1c1e88f7f0e7": "Bereinigungsmodell",
   "d3b8e536205dde84": "Modell für die Bereinigung von Transkripten, etwa ein günstigeres oder schnelleres. Wenn deaktiviert, wird das für diese Umgebung konfigurierte Modell für Textgenerierung verwendet.",
   "cb68cc443bde7c35": "Separates Bereinigungsmodell verwenden",
-  "a723a1d6aaf921e4": "Bereinigungsmodell nicht gespeichert",
   "75449ad90d0c0de2": "Transkriptionsmodelle konnten nicht geladen werden",
   "ab732b0fa2fbcd09": "Streaming-Transkription",
   "ee06631d954671d1": "Während der Aufnahme transkribieren. Ausschalten, um nach dem Stoppen zu transkribieren; das kann helfen, wenn die Live-Transkription hinterherhinkt.",
@@ -20336,9 +19946,11 @@
   "4aff6a945816a99f": "Namen und Begriffe in deiner Schreibweise, auf diesem Gerät gespeichert.",
   "745975a3581da25c": "Transkripte bereinigen",
   "5d9225bd1bc83965": "Standardmäßig aus. Sendet das Transkript und angrenzenden Entwurfstext, nie Audio, an das Bereinigungsmodell.",
+  "0e41d5b23fff4d46": "Anweisungen",
   "ce53e96e7b145637": "Deine eigenen Anweisungen für die Bereinigung.",
   "0c21176a74dca79a": "Zeichensetzung, Zahlen, Listen und gesprochene Korrekturen beheben.",
   "4ce02140c8e4c830": "Bereinigungsanweisungen",
+  "cd726016f1362d1f": "Integriert",
   "c0669001abafbec7": "Eigene Bereinigungsanweisungen",
   "aee29150e98ad30c": "Korrektursignal",
   "a828c1aab4c856c6": "Die Phrase, die du sagst, um einen Fehler zu korrigieren, etwa „streich das“.",
@@ -20350,9 +19962,11 @@
     },
     " wird verwendet"
   ],
+  "bff944189ba9c100": "Herunterladen",
   "b3976c9787134fd1": "Ausgewählt",
   "f4c5cba0cd5dbb68": "Modell verwenden",
   "38b344bfa7d50343": "Alias",
+  "c893707203cb6aee": "Verbinde zuerst eine Umgebung.",
   "a4f43ec3d6dbdef6": "Automatisch",
   "dc4980666a27677e": "Alle Sprachen",
   "111dbc8f88feacff": "Keine passenden Sprachen.",
@@ -20372,6 +19986,7 @@
     }
   ],
   "625f25278bc683ba": "Gewählte Umgebung (nicht verfügbar)",
+  "e69e34d4f44d4136": "Integriert",
   "cddc988a3dec56bf": "Verwendet den neuesten Commit des verfolgten Remote-Branches des Basis-Branches, auch wenn der Name abweicht. Andernfalls den gleichnamigen Branch auf origin. Fehlt dieser Remote-Branch, wird dein lokaler Branch verwendet.",
   "16c4d5f3c37666d0": "Neue Worktrees starten vom Remote auf Standard zurücksetzen",
   "d013fecdabd3c75f": "Neue Worktrees standardmäßig vom Remote starten",
@@ -20435,7 +20050,6 @@
   "d0e96f3fe761fab8": "Eigener API-Endpunkt",
   "8666717172688da8": "Anbieterstatus wird geprüft",
   "e855a298a345f695": "Warte darauf, dass der Server Installations- und Authentifizierungsdetails meldet.",
-  "65a869aaf23fe23e": "Dieser Anbieter ist installiert, aber in MI Code für neue Sitzungen deaktiviert.",
   "0e32cc7d63961210": "Nicht gefunden",
   "f07b905ec4f8c3cb": "CLI nicht im PATH gefunden.",
   "08edaeb8f59af541": ["Nicht authentifiziert · ", ["method"]],
@@ -20488,7 +20102,6 @@
   "12036a935185b94f": "Verbinde eine Umgebung, um diese Einstellung zu speichern.",
   "a13bf104e9658b64": "Verbinde die ausgewählten Checkouts oder aktualisiere ihre Umgebungen, um diese Überschreibung zurückzusetzen.",
   "ccbf9b85953438d9": "Verbinde die Umgebungen, um diese Überschreibungen zurückzusetzen.",
-  "30753d178c6b9e2d": "Diese Umgebung unterstützt diese Einstellung nicht. Aktualisiere MI Code dort.",
   "bb07d11abf370eed": "Details zur Hintergrundrichtlinie",
   "0a8e9faa011e7f80": [["title"], " auf Standard zurücksetzen"],
   "c0b6755ebd063022": "Überschreibung auf Standard zurücksetzen",
@@ -20553,6 +20166,7 @@
   "a85e5014889a9732": "breit volle breite spalte layout nachrichten eingabefeld monitor",
   "43641551d79f7e37": "breit volle breite inline seite rendern diagramm dashboard artefakt zentriert",
   "817c75fd131771b6": "anpassen anzeigen ausblenden panel karte umgebung editor skripte branch pull request git änderungen server automatisierungen herkunft nutzung limits 5 stunden wöchentlich kontingent tokens kontextfenster",
+  "5b0e2687bc15a535": "Thread-Zeilen der Seitenleiste",
   "b5c67211f1634ede": "anpassen layout seitenleiste thread zeile karte branch worktree umgebung rechner projekt pull request issues terminals agenten ausblenden verschieben",
   "a9c3ac6e1ee4a822": "reasoning aufwand denken balken grafik wort bezeichnung stufe eingabefeld",
   "d588ba32a73e7116": "latex tex katex gleichungen formeln markdown",
@@ -20622,8 +20236,6 @@
   "638e14382e89a758": "subagent nebenchat verknüpfter thread klick rechte leiste seitenleiste hauptansicht befehl strg mittelklick",
   "dc537c6650e2c7b3": "installierte cli versionen neuer verfügbar codex claude cursor grok fx kiro opencode",
   "e53f6cbec5550e10": "fortsetzen laufende aktive unterbrochene arbeit neustart rechner absturz desktop update automatisch",
-  "79e17a8e8848e369": "Leerlauf-Timeout für Sitzungen",
-  "28e2bd3977bea2bf": "Leerlauf Minuten Agent Anbieter schließen Prozess fortsetzen Sitzung",
   "613eaeb9848690c9": "caffeinate ruhezustand verhindern wach bleiben energie laptop deckel inhibit",
   "97da9f198299a802": "ausgewogen leistung akku sparen erweitert git fetch anbieter zustand aktualisieren host energie überwachen inaktiv richtlinie",
   "2daed4667c7dad3b": "standard arbeitsbereich modus entwurf lokal worktree",
@@ -20639,11 +20251,8 @@
   "897996e9c77ad677": "vorher fragen thread chatverlauf",
   "d5a157cc8a5c372f": "bestätigung desktop app beenden direkt halten doppelklick zweimal drücken",
   "2446344cc0192553": "generierte thread-titel versionskontrolle inhalt standard anbieter",
-  "5020487903ea6d4d": "verbessern umschreiben überarbeiten optimieren prompt entwurf eingabefeld anweisungen enhance",
-  "a4529fe2d2bbfa67": "verbessern umschreiben überarbeiten prompt entwurf anbieter modell enhance",
   "d503b7b5c884e329": "generierte thread-titel prompt benutzerdefiniert stil benennung umbenennen neu generieren",
   "4a586e2689f2d497": "info nach updates suchen herunterladen installieren upgrade version",
-  "11f26275e41123d3": "automatisch Update Hintergrund neue Version Benachrichtigung auto update",
   "44d8a71d6a8af6ff": "release-kanal stabil latest nightly vorabversion",
   "57e546f4a6e5972e": "t3-Befehl",
   "53950e7deed2d40e": "cli terminal shell pfad installieren kommandozeile",
@@ -20715,11 +20324,9 @@
   "8e35418e7d8df684": "verwalteter tunnel cloud andere geräte remote tunnel limit t3 chat",
   "cbd886a9eb4918dc": "MCP-URL",
   "7d0153532b939385": "externe Agenten chatgpt claude codex gehostet Bot oauth Server Adresse kopieren",
-  "597e777d938cc3f1": "Genehmigung für neue Geräte verlangen",
   "837fdf5088c8882a": "t3 connect geräte genehmigen ablehnen vertrauen widerrufen kopplungscode sicherheit konto",
   "8ff171e5aaff7018": "Webhooks offline zurückhalten",
   "60669bf712200346": "webhook automatisierungen offline warteschlange postfach t3 connect",
-  "33a5b339776a29de": "Agentenaktivität veröffentlichen",
   "2871d7ead7da3488": "mobil push-benachrichtigungen live-aktivitäten cloud tunnel",
   "918229b38ab2c831": "Vorschau-Tunnel",
   "f3ad6fb1c4a347e5": "localhost loopback portweiterleitung auf diesem gerät öffnen browser tabs streamen sicherheit port forwarding",
@@ -20815,7 +20422,6 @@
   "5d79960ab601b701": "Tastenkürzel wählen",
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
-  "90190cf75041abbd": "MI Code-Startseite",
   "b1b6544a2908aef6": "Issues",
   "883cb1fd1467ce6f": "Nutzung",
   "aba2fe3ecdb4e1ed": [
@@ -20835,7 +20441,6 @@
   "559c03ba240f117f": "Der Server dieses Computers ist noch nicht verbunden",
   "4f9941ad8ed5c541": "Versuch es erneut, wenn er verbunden ist.",
   "9a31dcf7a4717ebd": ["„", ["name"], "“ konnte nicht hinzugefügt werden"],
-  "e0c2b99e098ad9d4": "MI Code konnte den Pfad des Ordners nicht lesen.",
   "975137f883225ea8": "Nur Ordner können als Projekte hinzugefügt werden",
   "b1334089f58d4000": "Lege Dateien auf einem Thread ab, um sie anzuhängen.",
   "ba96aa0a018ba351": "Ordner ablegen, um Projekte hinzuzufügen",
@@ -20853,11 +20458,6 @@
   "20de429f218cecde": [["name"], " ist überlastet"],
   "cc68f10e6c5a1150": "Agents warten immer wieder, während das System Arbeitsspeicher freigibt, und reagieren eventuell nicht mehr. Den größten Agent zu stoppen hilft den übrigen.",
   "86bfd4007360f1b2": "Agents schlagen fehl, sobald die Festplatte voll ist. Entferne Worktrees, die du nicht mehr brauchst.",
-  "c648075f2a888ec1": [
-    "Noch ",
-    ["free"],
-    " frei, wo MI Code seine Daten und Worktrees speichert. Agents schlagen fehl, sobald der Speicher voll ist. Entferne Worktrees, die du nicht mehr brauchst."
-  ],
   "79c1175191d93fb9": "Die Arbeit wartet die meiste Zeit auf eine freie CPU, daher laufen Agents und Builds langsam.",
   "a6932d527b6e3772": "Die Arbeit wartet die meiste Zeit auf Lese- und Schreibzugriffe der Festplatte, daher laufen Agents langsam.",
   "3bcac46e6636e88c": [
@@ -21053,7 +20653,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Update bereit zum Herunterladen",
   "bf9b64067962d8fa": "Was ist neu",
   "bfb881c6040ecffa": [
     "Änderungen in ",
@@ -21135,7 +20734,6 @@
   "3d9a2f6b9c114039": "Anbieter",
   "f4baf8deafbb227d": "Übersprungen",
   "f938bb483eb3d189": "startet zuletzt neu",
-  "daf92a857be5fc58": "MI Code auf diesem Rechner aktualisieren",
   "4a537961b4c9ed6d": "nicht verbunden",
   "b65827a0bb2842d9": "erfordert manuelles Update",
   "034c3b83bc55849a": ["im Kanal ", ["channel"]],
@@ -21391,13 +20989,6 @@
   "ef55990f7990c126": [["machine"], ": ", ["failure"]],
   "a7be9c004ebea0fa": ["Nach ", ["minutes"], " Minuten nicht zurück"],
   "2d7f09fb99b5c4a9": "Update wurde nicht angewendet",
-  "6d34ba79c0ebf1fe": [
-    "MI Code ist noch auf ",
-    ["current"],
-    ". Installiere ",
-    ["version"],
-    " erneut über die Update-Schaltfläche."
-  ],
   "9e415f0ae5ad30e1": "Anbieter-Update unterbrochen",
   "aed147971ae54e39": "Kopieren fehlgeschlagen",
   "6f1987ad33d55517": ["Sättigung und Helligkeit von ", ["label"]],
@@ -21424,13 +21015,11 @@
   "e7bc1ae8c3cc7ad1": [["step"], ", Schritt ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", Schritt ", ["number"]],
   "8d802467f2a7f93b": "Agenten-Nutzung anzeigen?",
-  "eb63c3973537b1d1": "MI Code liest das systemweit von jedem Agenten. Wähle, welche Agenten du erlaubst.",
   "d0eb90f0a42166b7": "Nicht erlauben",
   "c23c1f8ee3808edb": "Erlauben",
   "bdce0ad68690fdc1": "Liest den Sitzungsverlauf und die Anmeldung, um Limits deinem Konto zuzuordnen und bei Anthropic deine Reset-Guthaben abzufragen.",
   "693a46777fff9c2c": "Liest die Nutzungsdatenbank und den Go-Schlüssel, um bei OpenCode deine Go-Limits abzufragen.",
   "53e3445f40979e50": "Liest den Gesprächsverlauf.",
-  "5a7bad575c8a7dc4": "Fragt bei Grok Build die Nutzung deines Kontos ab, mit dem API-Schlüssel, den du MI Code gegeben hast.",
   "dd05e52097323d6a": "Liest den Sitzungsverlauf.",
   "7c9ec5cf59c9dbda": "Über dem Tempo: Verbrauch schneller als das Zeitfenster vergeht",
   "5c8b7faca2aff2b3": "Im Tempo des Zeitfensters",
@@ -21771,6 +21360,7 @@
   "e9fa2a9e07bc739a": "Auf eigener Seite öffnen",
   "8d190462c2dd9550": "Bereich schließen",
   "c39d3d15fe08b066": "Diese Ausführung führt es nicht mehr auf.",
+  "cfb5a6c51e948b3f": "Dieser Link nennt nicht die Ausführung, aus der das stammt.",
   "115c69de3202f664": "Öffnen",
   "a7cada74ffde72c4": [
     [
@@ -22036,7 +21626,6 @@
   "16f1a3f1b6ae2035": "Diesen Thread gibt es nicht mehr.",
   "4963c6955bddfb92": "Thread wird geladen…",
   "11dd359b78813cb2": "Workflows-Breadcrumb",
-  "1892a03cab501a7e": "Umgebung",
   "aef880ea5764d8c4": "Wähle zuerst einen Lauf aus",
   "97c2f81dfd3f97c7": "Workflows sind aus",
   "6b3d4937bd201f1a": "Keine Umgebung verbunden",
@@ -22217,5 +21806,427 @@
   "8a7fde7c3ead39fc": "Review-Leitfaden bereit",
   "6d7f7e9d1c304fbf": "Review-Leitfaden fehlgeschlagen",
   "3c0251c48f1b09b1": "Leitfaden öffnen",
-  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden"
+  "f105ebba00bd4f07": "Review-Leitfaden konnte nicht gestartet werden",
+  "4cf9f622f256004d": "Arbeitsordner fehlt",
+  "fcd156036dc2d6e9": "Der Arbeitsordner konnte nicht geändert werden.",
+  "a4c53bf5d0a7ed47": "Projektordner aktualisiert",
+  "89b07083f1587c13": "Arbeitsordner des Threads aktualisiert",
+  "e7bd97e7e42f893c": "Arbeitsordner auswählen",
+  "39db243430e8a76e": "Ordner verwenden",
+  "58dcadb35e8e5fce": "Wähle einen Ordner auf dem Rechner des Threads.",
+  "37217296b2d03faf": "In ein Projekt verschieben…",
+  "16a8dea865f34121": "Zielprojekt",
+  "0ee67c40e79362f8": "Arbeitsordner fehlt",
+  "32cfc1bf9dd250a7": "Projektordner ändern",
+  "23e7449cfd05fb45": "Ordner auswählen",
+  "9f7c800f44d9f94c": "Ohne Projekt fortfahren",
+  "8c9cb890056dbc1b": "Thread in ein Projekt verschieben",
+  "2df76011417604dd": "Dieser Thread wird in einem leeren Ordner fortgesetzt. Der Gesprächsverlauf bleibt erhalten.",
+  "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
+  "6837963e9a802a65": "Aktueller Ordner",
+  "cf13d3cec58613fb": "Kein Projekt",
+  "dbdefddd97dbdbac": "Thread verschieben",
+  "1d45e88138b4a837": "Update bereit zum Herunterladen",
+  "f44a122983fb1952": "Update bereit zum Installieren",
+  "c8bac68c57d8335f": [
+    "Server auf",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "6dc683de2f8f2993": [["organization"], " verwaltet die Updates von MI Code."],
+  "2ed7e3b1af075bb3": [
+    ["organization"],
+    " verwaltet die Updates von MI Code. Nur stabile Versionen können installiert werden."
+  ],
+  "0a6bd53d9bfb2cd0": "Gib MI Code in Systemeinstellungen → Datenschutz & Sicherheit den Festplattenvollzugriff und versuche es dann erneut.",
+  "ac19b8f4f5053dba": [
+    "Dieser Client benötigt einen neueren Server. Aktualisiere MI Code auf ",
+    ["host"],
+    ", um dich zu verbinden."
+  ],
+  "27c9c20e009f71f6": [["host"], " verwendet eine ältere MI Code-Version"],
+  "0d53d4e1d8c62df6": [
+    "Der Tunnel funktioniert, aber MI Code auf ",
+    ["host"],
+    " hat nicht geantwortet"
+  ],
+  "df6bc079598d5ddd": ["MI Code auf ", ["host"], " hat eine unerwartete Antwort gesendet"],
+  "5f3d3bbf34d8bdc2": ["MI Code auf ", ["host"], " hat dieses Gerät nicht akzeptiert"],
+  "7f3a3b42cbcf35c0": ["MI Code auf ", ["host"], " hat nicht geantwortet"],
+  "b700191753f867ea": "Verbinde dieses Gerät mit dem Internet. MI Code verbindet sich von selbst neu.",
+  "8eedc910c9695fef": "Warte einen Moment. MI Code versucht es von selbst erneut.",
+  "f6184e0e945b9efd": "Wenn es weiter wartet, lade MI Code auf diesem Gerät neu oder starte es neu.",
+  "b86be46ec6d7aa35": ["Aktualisiere MI Code auf ", ["host"], "."],
+  "671b17dfc30a50fa": "Warte eine Minute. MI Code versucht es von selbst erneut.",
+  "7ac08330ff36c624": "Warte ein paar Minuten. MI Code versucht es von selbst erneut.",
+  "a0ac73188ad9ac1e": ["Stelle sicher, dass ", ["host"], " wach ist und MI Code darauf läuft."],
+  "5fbcaa146970f5e0": ["Öffne MI Code auf ", ["host"], " oder starte es neu."],
+  "c5119fd9f05a1891": "Starte MI Code auf diesem Gerät neu.",
+  "9d3028bdeae4b43e": ["Stelle sicher, dass MI Code auf ", ["host"], " läuft."],
+  "58132b49b51f2c0e": ["MI Code auf ", ["host"]],
+  "6c7d8f3cd522ac4d": [
+    "Unter dieser Adresse läuft jetzt eine andere MI Code-Installation (",
+    ["actual"],
+    ", nicht ",
+    ["expected"],
+    "). Entferne diese Verbindung und füge sie erneut hinzu."
+  ],
+  "fe2001e5b981054a": ["MI Code auf ", ["host"], " war zu beschäftigt, um zu antworten."],
+  "d9969d19ee1105dc": [
+    "Aktualisiere MI Code auf ",
+    ["host"],
+    " manuell; es kann sich nicht selbst aktualisieren."
+  ],
+  "765d9ce937f0fef3": [
+    ["host"],
+    " ist nicht mit einer kompatiblen MI Code-Version zurückgekommen."
+  ],
+  "3999385528258280": "Eine Weile offline, daher wurde der T3-Connect-Tunnel entfernt. Starte MI Code auf diesem Computer und aktualisiere es auf die neueste Version, um die Verbindung wiederherzustellen.",
+  "7f0bd99882e1869d": "Nicht verbunden. Füge einen persönlichen API-Schlüssel hinzu, um die Issues aufzulisten.",
+  "3e9c4e186d544972": [
+    "Verbunden als ",
+    ["account"],
+    " · noch keine Projekte verknüpft. Wähle für ein Projekt ein Team, um seine Issues aufzulisten."
+  ],
+  "e7ac9bb94ba0c7b0": "Diese Threads und alle archivierten Threads werden aus MI Code gelöscht. Anbietersitzungen bleiben erhalten.",
+  "7ecffa21c09a70b7": "Alle archivierten Threads werden aus MI Code gelöscht. Anbietersitzungen bleiben erhalten.",
+  "598879cf7a943eee": "Diese Umgebungssitzung ist nicht mehr gültig (invalid_credential). Lade die Seite neu oder beende MI Code und öffne es erneut.",
+  "2035716a15bab23c": "Vollzugriff überspringt Genehmigungen, aber der Agent hält trotzdem für einige eigene Sicherheitsprüfungen an, die keine Einstellung überspringen kann, etwa beim Löschen eines Pfads, den er nicht prüfen kann. MI Code kann diese nicht abschalten. Prüfe also die Anfrage und genehmige sie, wenn sie deinen Erwartungen entspricht.",
+  "1d9b77884471168e": [
+    "Dieser Prompt ist länger als ",
+    ["maxLength"],
+    " Zeichen, daher hat MI Code ihn nicht geöffnet."
+  ],
+  "89c1152d49442145": "Dieser Prompt enthielt nur unsichtbare Zeichen und ist daher möglicherweise schädlich. MI Code hat ihn nicht geöffnet.",
+  "5be133d10bc9787d": "Dieser Link verweist auf einen Pull Request, den MI Code nicht lesen kann.",
+  "9125e2aa8e74abef": "Dieser Link verweist auf ein Repository, das MI Code nicht lesen kann.",
+  "d7b6046d764d6842": "Versionskonflikt. Bringe Client und Server auf dieselbe MI Code-Version.",
+  "04b8076818f54107": [
+    "MI Code kann den Relay-Client unter ",
+    ["platform"],
+    "-",
+    ["arch"],
+    " nicht automatisch installieren."
+  ],
+  "43c146167dfde6bd": "Aktualisiere den MI Code-Server dieser Umgebung, um Nebenchats zu nutzen.",
+  "566fe31723c192e8": "Schreib zuerst einen Prompt, der verbessert werden soll.",
+  "1aa728f632930d66": "Ein Agent untersucht ein Problem mit MI Code und hilft beim Erstellen eines Issues",
+  "7f6f9b99a8c94ea4": "Prompt verbessern",
+  "ab5a0f4a8f5cfed5": "MI Code in einer anderen App verwenden (MCP)",
+  "65d88a5c1f77295b": "MI Code-Umgebung",
+  "c4bb196398fb4f24": "Deine Agenten laufen auf deinem Computer. Starte dort zuerst MI Code.",
+  "b2b5b3a4d0234eec": "Browservorschauen sind nur in der MI Code-Desktop-App verfügbar.",
+  "a23b4ae35b2a2b37": [
+    "Die MI Code-Desktop-Apps auf ",
+    ["servers"],
+    " aktualisieren? Sie werden auf diesen Rechnern geschlossen und neu gestartet."
+  ],
+  "a013221fab61c0e6": [
+    "Die MI Code-Desktop-App aktualisieren, auf der ",
+    ["serverLabel"],
+    " läuft? Sie wird auf diesem Rechner geschlossen und neu gestartet."
+  ],
+  "6c4db996a2cdad3f": "Dieser Mac hat Apple Silicon, aber MI Code läuft noch als Intel-Build unter Rosetta. Lade das verfügbare Update herunter, um zum nativen Apple-Silicon-Build zu wechseln.",
+  "decc9a5693dd4282": "Dieser Mac hat Apple Silicon, aber MI Code läuft noch als Intel-Build unter Rosetta. Starte neu, um den heruntergeladenen Apple-Silicon-Build zu installieren.",
+  "c10209cc93fc8044": "Dieser Mac hat Apple Silicon, aber MI Code läuft noch als Intel-Build unter Rosetta. Das nächste App-Update ersetzt ihn durch den nativen Apple-Silicon-Build.",
+  "de9b4770bababe10": [
+    "Update ",
+    ["version"],
+    " installieren und MI Code neu starten?\n\nLaufende Aufgaben werden unterbrochen. Stelle sicher, dass du bereit bist, bevor du fortfährst."
+  ],
+  "0d9cde75e574835a": "Update installieren und MI Code neu starten?\n\nLaufende Aufgaben werden unterbrochen. Stelle sicher, dass du bereit bist, bevor du fortfährst.",
+  "c6129cf8413f385e": [
+    ["label"],
+    " verwendet MI Code ",
+    ["serverVersion"],
+    ", dieser Desktop aber ",
+    ["appVersion"],
+    ", und der Server konnte die Kopplung nicht annehmen. Starte den T3-Server auf ",
+    ["label"],
+    " neu, damit er ",
+    ["appVersion"],
+    " verwendet, und versuche es dann erneut."
+  ],
+  "1b1ecf828e17191e": "Kopple diese Umgebung erneut über eine direkte Adresse.",
+  "1c1c6f1c12fa573e": "MI Code konnte das Projekt nicht hinzufügen.",
+  "d8679bf1bf388877": "MI Code konnte keinen neuen Thread öffnen.",
+  "bc250eed30405436": "Öffne MI Code in der Desktop-App, um die App-Vorschau zu nutzen.",
+  "e503087701cb0c4a": [
+    "Hol dir einen über „MI Code in einer anderen App verwenden (MCP)“, Einstellungen → Freigabe & Zugriff oder",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "t3 auth pairing create"
+    },
+    " auf diesem Rechner."
+  ],
+  "81f15fa88ee982b4": ["Video von ", ["host"], " laden"],
+  "99def76550b3ab55": ["Audio von ", ["host"], " laden"],
+  "30cebab9e1d6b59e": ["Bild von ", ["host"], " laden"],
+  "c09cc2e14db563aa": "Prompt-Verbesserung abbrechen",
+  "771e4319c65c16e4": "Prompt-Verbesserung rückgängig machen",
+  "34f1cf92ec1380a9": "Von MI Code gesendet",
+  "b75b91b67214c63e": "Aktualisiere den MI Code-Server dieser Umgebung, um Pull Requests zu durchsuchen.",
+  "2f72afc9b6666eb7": "Aktualisiere den MI Code-Server dieser Umgebung, um Issues zu durchsuchen.",
+  "bc04e3d6c496999c": "Wo MI Code seine Daten und Worktrees speichert",
+  "a0f6d89723fe14fe": "Der Agent liest hier die Logs und den Quellcode von MI Code und fragt nach, bevor er eine Korrektur anwendet oder etwas veröffentlicht.",
+  "eee59c009691d3b9": "Prompt konnte nicht verbessert werden",
+  "a7b6836f4c770487": "Server",
+  "f5a51a6744fd0b0d": "Installiere MI Code auf deinem Smartphone und melde dich bei T3 Connect an, um Push-Benachrichtigungen und Live-Aktivitäten zu erhalten.",
+  "8bba3884b636bb4a": [
+    "Gib das Passwort oder den Verifizierungscode ein, den",
+    " ",
+    {
+      "c": {
+        "i": 2,
+        "v": "v"
+      },
+      "i": 1,
+      "t": "code"
+    },
+    " verlangt. MI Code gibt deine Antwort an den lokalen SSH-Prozess weiter und hält sie im Arbeitsspeicher, um sie für diesen Host wiederzuverwenden. MI Code schreibt sie nicht auf die Festplatte."
+  ],
+  "abc234bbb6243732": ["MI Code auf ", ["environment"], " aktualisieren"],
+  "291f16f8c841fe99": [
+    "Starte MI Code auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " neu."
+  ],
+  "b4886e85e5ee4f18": "MI Code konnte diesen Arbeitsbereich nicht bestätigen.",
+  "031b71c3315f08b0": "MI Code-App für iPhone und Android",
+  "a6995905992b5e60": "Willkommen bei MI Code",
+  "f25b94f6ead32b7f": "MI Code sendet Nutzungsdaten nur, wenn du das einschaltest.",
+  "22b99825e8a1eb24": "Mehr erfahren",
+  "b503cba086155aeb": [
+    "MI Code kann deinen ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Sitzungsverlauf lesen, um die Ordner zu finden, in denen du gearbeitet hast, und ihre Git-Remotes."
+  ],
+  "ccd481e532e1759b": "MI Code auf dem Smartphone nutzen",
+  "37017a8f2bef782c": "Die Vorschau ist nur in der MI Code-Desktop-App verfügbar.",
+  "6cc990969a6d534a": "Dieser Tab ist in der MI Code-Desktop-App geöffnet.",
+  "2affa84d2d9d22ef": "Er öffnet sich in MI Code, wenn du mit dem Rechner verbunden bist, auf dem er läuft.",
+  "3b327c2a4f81859a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "MI Code hat ",
+          ["count"],
+          " verstecktes Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
+        ],
+        "other": [
+          "MI Code hat ",
+          ["count"],
+          " versteckte Zeichen entfernt. Lies den Prompt, bevor du ihn sendest."
+        ]
+      }
+    ]
+  ],
+  "5af280d383bf3875": "MI Code holen",
+  "6c48b340473e3ef8": "Dieser Rechner kann nicht über einen Link klonen. Aktualisiere MI Code darauf oder klone das Repository über die Befehlspalette.",
+  "8ddcfd2d0f5a8de3": "Aktualisiere deine MI Code-Server, um Pull Requests zu durchsuchen.",
+  "b7864fe5fcfe1153": "Der Zugriff ist weiterhin erforderlich. Beende MI Code und öffne es erneut, falls du ihn gerade erlaubt hast, und wiederhole dann den Import.",
+  "06f28e81c635fc12": "Falls der Zugriff nach dem Erlauben nicht übernommen wird, beende MI Code, öffne es erneut und wiederhole dann den Import.",
+  "0bd6367095409658": [
+    "MI Code die Cookies von ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " lesen lassen"
+  ],
+  "748886c0c04d44da": [
+    "Um Cookies aus ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " zu importieren, braucht MI Code Festplattenvollzugriff. Aktiviere ihn in den Systemeinstellungen und kehre dann zurück, um den Import abzuschließen. Nach dem Import kannst du ihn wieder entziehen."
+  ],
+  "e5cba7c7578e0b0c": "Starte MI Code neu, um die Einrichtung des Tastenkürzels abzuschließen.",
+  "b9a0b31914014688": "Erlaube MI Code, deine Desktop-Einstellungen zu lesen. Du prüfst alle Änderungen hier, bevor sie gespeichert werden.",
+  "498c79e4725f31d8": "MI Code liest auch alle Dateien, die diese Datei einbindet.",
+  "99d0fee80389a79e": [
+    "Deaktiviere die Aufnahme in MI Code, um sie zu beenden. Entferne das Tastenkürzel aus ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", ",
+    "um die Tasten freizugeben."
+  ],
+  "b639a212765e7fba": "Berechtigte Nutzung in MI Code läuft über dein ChatGPT-Abo. Verwalte deine geteilte Nutzung und Guthabeneinstellungen in ChatGPT.",
+  "7788b3429e60024a": [
+    "Ein anderes t3 unter ",
+    ["path"],
+    " wird in einem neuen Terminal zuerst ausgeführt. Entferne es, um das von MI Code zu verwenden."
+  ],
+  "b61f4e08a5b286af": "Die CLI von MI Code als `t3` in jedem Terminal ausführen.",
+  "32274adaff580c6c": ["Verwaltet von MI Code · v", ["version"], "."],
+  "55e03f00e3c2650b": "Verwaltet von MI Code.",
+  "4027799d6b0e8261": "MI Code lädt Codex für dich herunter und verwaltet es.",
+  "de1fb5f7a7a706db": "Von MI Code ausgewählt.",
+  "a28fdb7efb194a62": "Wenn die Anmeldung nicht zu MI Code zurückkehrt, füge die URL der letzten localhost-Seite ein.",
+  "873ded465f643fa5": "Nur das WSL-Backend ausführen. MI Code startet neu, wenn sich dies ändert.",
+  "559bd1fff00f8ff8": "Lass deine anderen Geräte sich über das Netzwerk mit MI Code verbinden. Kopple Geräte, um ihnen Zugriff zu geben. MI Code wird neu gestartet.",
+  "d5a17c9ec7280d29": "Über dein lokales Netzwerk verbundene Geräte werden getrennt. Bestehende Tunnel wie T3 Connect oder Tailscale HTTPS funktionieren weiter. MI Code wird neu gestartet.",
+  "1c346a080d242864": "MI Code startet mit dem Windows-Backend neu. Threads und Projekte, die in WSL geöffnet wurden, bleiben sicher in der Distribution und sind wieder verfügbar, wenn du WSL erneut aktivierst.",
+  "988a342197656be6": "Das WSL-Backend wird gestoppt. Threads und Projekte, die in WSL geöffnet wurden, bleiben sicher in der Distribution, sind in MI Code aber nicht verfügbar, bis du WSL erneut aktivierst.",
+  "9e7de10329f48419": "MI Code startet das WSL-Backend mit der neuen Distribution neu. Sitzungen, die noch in der aktuellen Distribution laufen, werden unterbrochen.",
+  "7896ffe867ee2417": "MI Code startet neu und startet nur das WSL-Backend. Deine Projekte auf der Windows-Seite sind nicht zugänglich, bis du dies wieder ausschaltest.",
+  "164137b4843e5190": "MI Code startet neu und bringt das Windows-Backend neben WSL wieder hoch.",
+  "ec57d3779c8afcf5": "MI Code startet das lokale Backend ohne Tailscale Serve neu.",
+  "5d27b758c1d64a53": "MI Code startet das lokale Backend mit aktiviertem Tailscale Serve neu und bittet Tailscale, HTTPS-Verkehr an dieses Backend weiterzuleiten.",
+  "130471c4e6400d23": [
+    "MI Code wird dort neu gestartet und ist in etwa ",
+    ["minutes"],
+    " Min. wieder da."
+  ],
+  "254526b7cf02a258": ["Startet MI Code dort neu. Es ist etwa ", ["minutes"], " Min. offline."],
+  "44f419a20c74f6f7": [
+    "MI Code auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wird beendet, baut seine Datenbank neu auf und startet erneut. Es ist etwa ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " Min. offline. Laufende Agenten werden beim Neustart beendet."
+  ],
+  "77929c6405997716": "Veraltete Relay-Route",
+  "224309c25abc89f2": "Beendet fortsetzbare Agentensitzungen nach so vielen Minuten Leerlauf. Gilt, sobald eine Sitzung das nächste Mal in den Leerlauf geht.",
+  "4f4a7ade4e43026e": "Aktualisiere die ausgewählten Umgebungen, um diese Einstellung zu nutzen.",
+  "7fcc52640bfa3633": "Leerlauf-Timeout auf Standard zurücksetzen",
+  "3e14c5836990da1f": "Leerlauf-Timeout für Sitzungen in Minuten",
+  "591c03727d42c896": "Ein Klick auf einen Pull-Request-Link öffnet ihn in MI Code. Schalte das aus, um Pull-Request-Links wie andere Links bei deinem Git-Host zu öffnen.",
+  "e7a66fb7da8e8ff8": "Pull Requests in MI Code öffnen auf Standard zurücksetzen",
+  "4304f1b59e728837": "Pull Requests in MI Code öffnen",
+  "64d5065c3858de65": "Eingabefeld: Prompt verbessern",
+  "39dd9719ae840c25": "MI Code erkennt diese Bedingung noch nicht. Sie kann trotzdem gespeichert werden, greift aber möglicherweise nicht, sofern die Laufzeit sie nicht bereitstellt.",
+  "2f27cfb742720c1b": "Wenn du darum bittest, zeigen Agenten dir einen kurzen Bericht über MI Code und senden ihn mit deiner Zustimmung an das T3-Team.",
+  "0943e042e068dbe3": "Agenten melden auch selbstständig Probleme mit MI Code, auf die sie stoßen, etwa ein fehlgeschlagenes T3-Tool.",
+  "8dc3c6c6a0d1eaed": [
+    "Lass den Gerätebereich Simulatoren und Emulatoren aus deinem eigenen",
+    " ",
+    {
+      "t": "a",
+      "i": 1,
+      "c": "Simlock"
+    },
+    "-",
+    "Pool leihen, hinzugefügt unter",
+    " ",
+    {
+      "t": "Link",
+      "i": 2,
+      "c": "Geräte"
+    },
+    ". Eine Alpha-Version, die sich ändern oder kaputtgehen kann. MI Code installiert Simlock nie."
+  ],
+  "8cad755c9b611729": "Verknüpfe einen anderen Rechner mit MI Code, etwa einen VPS, damit Agenten hier dort Threads starten und steuern können.",
+  "1da1758f1acc92ba": [
+    "Widerrufe „MI Code · …“ unter „Freigabe & Zugriff“ auf ",
+    ["label"],
+    ", um die Sitzung auch dort zu beenden."
+  ],
+  "0b93c5b7acd1858a": "Agenten auf diesem Computer ausführen. Ausschalten, um MI Code nur mit Remote-Umgebungen zu nutzen.",
+  "712f9e8f62cfa6cb": "MI Code startet neu, ohne einen Server auf diesem Computer auszuführen. Hier laufende Agenten und Terminals werden beendet, und andere Geräte können sich nicht mehr mit diesem Computer verbinden. Deine Projekte, dein Verlauf und deine Remote-Umgebungen sind nicht betroffen.",
+  "f4285319cfdfe099": "MI Code startet neu und führt wieder einen Server auf diesem Computer aus.",
+  "c253a7f16191336a": "Releases öffnen",
+  "6a0d98603008ed1b": [
+    "Wir raten davon ab, mehrere ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "-Konten in MI Code zu verwalten.",
+    " ",
+    {
+      "c": "Mehr Infos",
+      "i": 2,
+      "t": "a"
+    }
+  ],
+  "0b1c8e2186cd699e": "Systembenachrichtigungen, wenn ein Thread fertig ist, fehlschlägt oder auf Eingabe oder Genehmigung wartet. Gilt für dieses Gerät, solange MI Code geöffnet ist.",
+  "0071dff346dc77ca": "Prompt-Verbesserung",
+  "3b72f5a56cbf0f42": "Die ausgewählten Ziele verwenden unterschiedliche Anweisungen.",
+  "e186257a69ce4a28": "Deine eigenen Anweisungen zum Umschreiben von Entwürfen.",
+  "0de7fd0571805ca7": "Schreibt den Entwurf in einen klareren, direkteren Prompt um und behält Sprache, Bedeutung und Anforderungen bei.",
+  "92f6bcf59a6b9666": "Anweisungen zur Prompt-Verbesserung",
+  "6ac652a73b0dac01": "Eigene Anweisungen zur Prompt-Verbesserung",
+  "84934e6aeb9c04e9": "Verbesserungsmodell",
+  "623a3950aa72cb83": "Modell, das Entwürfe umschreibt, etwa ein schnelleres. Wenn deaktiviert, wird das für diese Umgebung konfigurierte Textgenerierungsmodell verwendet.",
+  "da6201be61f960c7": "Separates Verbesserungsmodell verwenden",
+  "f4c36486b12536b8": "Verbesserungsmodell nicht gespeichert",
+  "8eb7ed304902732f": "Leer lassen, damit MI Code den Server bei Bedarf startet.",
+  "a3e857c21c6c4048": "Führe `t3 connect link` auf dem Host aus und starte MI Code dort neu.",
+  "3bec474508716041": "Diese Umgebung verwendet eine ältere Version von MI Code. Aktualisiere sie, um eine einmalige Aufgabe zu planen, oder wähle einen anderen Zeitplan.",
+  "e1d5bab4a31f3f54": [
+    "Aktualisiere MI Code auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", um seine Geheimnisanbieter zu verwalten."
+  ],
+  "31ce37a640711c53": "Automatische Update-Suche konnte nicht geändert werden",
+  "c9782e611e6194cd": "Die Einstellung wurde nicht gespeichert.",
+  "b7ce0dca6532a399": "Sucht im Hintergrund nach neuen Versionen und meldet sich, sobald eine verfügbar ist. Wann heruntergeladen und installiert wird, entscheidest du weiterhin selbst.",
+  "7675af089a1ff471": "Automatisch nach Updates suchen",
+  "316a8b64884a162e": "Nutzungslimits und den lokalen Aktivitätsverlauf aktivierter Anbieter lesen.",
+  "4f1798a5f0be7450": "Anbieternutzung abfragen",
+  "94ffe74b2774355d": "MI Code sendet Nutzungsdaten nur, wenn du das einschaltest.",
+  "6f39042ec98198b4": "Hinweise zu Abhängigkeiten, Assets und optionalen Tools, die MI Code verwendet.",
+  "8d97597f8c0aac28": ["MI Code verwendet das bereits für „", ["command"], "“."],
+  "ef0f883f321b94cb": "Mit der GNOME-Erweiterung von MI Code kannst du andere Fenster aufnehmen und in deinen Entwurf übernehmen. Melde dich nach der Installation einmal ab.",
+  "6fa9c902ec009d2f": "Aktiviere MI Code SnapShots, um Fenster aufzunehmen.",
+  "3c93819e30a2cd3c": "Prüfe MI Code SnapShots in GNOME-Erweiterungen und versuch es dann erneut.",
+  "ee5e55ff83a50b14": "Mit dem Aufnahme-Hilfsprogramm von MI Code kannst du andere Apps aufnehmen und zu deinem Entwurf zurückkehren. Es ist in MI Code enthalten.",
+  "5474e082a2e6057c": "In MI Code enthalten. Kein Download nötig.",
+  "4fee90d9f6bf1d05": "MI Code- oder VS-Code-.json-Dateien hier ablegen",
+  "fecc024327bd2131": "Falls sich MI Code nach dem Neustart nicht wieder öffnet, öffne es erneut.",
+  "65a869aaf23fe23e": "Dieser Anbieter ist installiert, aber in MI Code für neue Sitzungen deaktiviert.",
+  "30753d178c6b9e2d": "Diese Umgebung unterstützt diese Einstellung nicht. Aktualisiere MI Code dort.",
+  "79e17a8e8848e369": "Leerlauf-Timeout für Sitzungen",
+  "28e2bd3977bea2bf": "Leerlauf Minuten Agent Anbieter schließen Prozess fortsetzen Sitzung",
+  "5020487903ea6d4d": "verbessern umschreiben überarbeiten optimieren prompt entwurf eingabefeld anweisungen enhance",
+  "a4529fe2d2bbfa67": "verbessern umschreiben überarbeiten prompt entwurf anbieter modell enhance",
+  "11f26275e41123d3": "automatisch Update Hintergrund neue Version Benachrichtigung auto update",
+  "90190cf75041abbd": "MI Code-Startseite",
+  "e0c2b99e098ad9d4": "MI Code konnte den Pfad des Ordners nicht lesen.",
+  "c648075f2a888ec1": [
+    "Noch ",
+    ["free"],
+    " frei, wo MI Code seine Daten und Worktrees speichert. Agents schlagen fehl, sobald der Speicher voll ist. Entferne Worktrees, die du nicht mehr brauchst."
+  ],
+  "daf92a857be5fc58": "MI Code auf diesem Rechner aktualisieren",
+  "6d34ba79c0ebf1fe": [
+    "MI Code ist noch auf ",
+    ["current"],
+    ". Installiere ",
+    ["version"],
+    " erneut über die Update-Schaltfläche."
+  ],
+  "eb63c3973537b1d1": "MI Code liest das systemweit von jedem Agenten. Wähle, welche Agenten du erlaubst.",
+  "5a7bad575c8a7dc4": "Fragt bei Grok Build die Nutzung deines Kontos ab, mit dem API-Schlüssel, den du MI Code gegeben hast.",
+  "1892a03cab501a7e": "Umgebung"
 }

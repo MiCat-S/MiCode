@@ -157,6 +157,7 @@ it.each(["blocked", "refusedLater"] as const)(
     await expect.element(comment).toHaveFocus();
     await userEvent.keyboard("{Control>}{Enter}{/Control}");
     await expect.element(comment).not.toBeInTheDocument();
+    await expect.element(page.getByTestId("composer-editor")).toHaveFocus();
     await userEvent.keyboard("x");
 
     await expect
@@ -208,6 +209,7 @@ it("keeps the following word whole when typing after a citation saved mid-text",
   await expect.element(comment).toHaveFocus();
   await userEvent.keyboard("note{Enter}");
   await expect.element(comment).not.toBeInTheDocument();
+  await expect.element(page.getByTestId("composer-editor")).toHaveFocus();
   await userEvent.keyboard("x");
 
   await expect
@@ -279,4 +281,19 @@ it("copies a quote from the composer without the unseen words around it", async 
   expect(clipboardData.getData("text/plain")).toBe(
     `See ${serializeAssistantCitation({ ...withContext, prefix: "", suffix: "" })} now`,
   );
+});
+
+it("focuses the citation comment button on Shift+Tab after saving a citation comment", async () => {
+  const editorRef = createRef<ComposerPromptEditorHandle>();
+  await using screen = await render(<Composer question={false} editorRef={editorRef} />);
+  const comment = page.getByLabelText("Comment on selected text");
+
+  await screen.getByRole("button", { name: "Add comment to citation" }).click();
+  await expect.element(comment).toHaveFocus();
+  await userEvent.keyboard("check{Enter}");
+  await expect.element(comment).not.toBeInTheDocument();
+  await expect.element(screen.getByTestId("composer-editor")).toHaveFocus();
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+
+  await expect.element(screen.getByRole("button", { name: "Edit citation comment" })).toHaveFocus();
 });

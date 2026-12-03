@@ -457,8 +457,15 @@ export const AntigravityDriver: ProviderDriver<
       | { readonly identity: ExternalExecutableIdentity; readonly version: string }
       | undefined;
 
+    const supportsTextGeneration = isAntigravityTextGenerationAvailable(profileDirectory).pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(Path.Path, path),
+      Effect.orElseSucceed(() => false),
+    );
+
     const makeRuntime = Effect.fn("AntigravityDriver.makeRuntime")(function* (
       input: AntigravityAdapterV2RuntimeInput,
+      purpose?: "text-generation",
     ): Effect.fn.Return<
       AcpSessionRuntime.AcpSessionRuntime["Service"],
       AcpErrors.AcpError | ProviderSetupError,
@@ -473,6 +480,15 @@ export const AntigravityDriver: ProviderDriver<
           ? processEnvironment
           : { ...processEnvironment, ...threadEnvironment },
       );
+      // Profile preparation can import global MCP configuration on this very launch.
+      if (purpose === "text-generation" && !(yield* supportsTextGeneration)) {
+        return yield* new ProviderSetupError({
+          instanceId,
+          operation: "start",
+          detail:
+            "Antigravity text generation is unavailable for profiles with global hooks or MCP configuration. Select another system model.",
+        });
+      }
       const runtime = yield* makeAntigravityAcpRuntime({
         ...runtimeInput,
         authMethod: auth.authMethod,
@@ -816,11 +832,7 @@ export const AntigravityDriver: ProviderDriver<
           Effect.catch(() => Effect.logWarning("Could not save Antigravity permission modes.")),
         ),
       ...(rememberedMetadata ? { rememberedMetadata } : {}),
-      supportsTextGeneration: isAntigravityTextGenerationAvailable(profileDirectory).pipe(
-        Effect.provideService(FileSystem.FileSystem, fileSystem),
-        Effect.provideService(Path.Path, path),
-        Effect.orElseSucceed(() => false),
-      ),
+      supportsTextGeneration,
     }).pipe(
       Effect.mapError(
         (cause) =>
@@ -869,11 +881,7 @@ export const AntigravityDriver: ProviderDriver<
       profileDirectory,
       defaultModel,
       withProcess: authFlow.withProcess,
-      makeRuntime: (cwd) =>
-        makeRuntime({
-          cwd,
-          mcpServers: [],
-        }),
+      makeRuntime: (cwd) => makeRuntime({ cwd, mcpServers: [] }, "text-generation"),
     });
 
     const refreshModels = Effect.fn("AntigravityDriver.refreshModels")(

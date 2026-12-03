@@ -272,7 +272,7 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
-  it.effect("checks shortly after startup and then every four hours", () => {
+  it.effect("checks shortly after startup, every hour, and after a wake", () => {
     const harness = makeHarness();
 
     return Effect.scoped(
@@ -284,14 +284,68 @@ describe("DesktopUpdates", () => {
         yield* TestClock.adjust("15 seconds");
         assert.equal(harness.checkCount(), 1);
 
-        yield* TestClock.adjust("3 hours");
+        yield* TestClock.adjust("59 minutes");
         assert.equal(harness.checkCount(), 1);
 
-        yield* TestClock.adjust("1 hour");
+        yield* TestClock.adjust("1 minute");
         assert.equal(harness.checkCount(), 2);
+
+        harness.emit("resume");
+        yield* TestClock.adjust("15 seconds");
+        assert.equal(harness.checkCount(), 3);
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
+
+  it.effect.each([
+    { retry: "retries once", disableWhileWaiting: false, checks: 2 },
+    { retry: "honors a disabled preference before retrying", disableWhileWaiting: true, checks: 1 },
+  ])(
+    "keeps an offered update after a failed poll and $retry",
+    ({ disableWhileWaiting, checks }) => {
+      let online = true;
+      const harness = makeHarness({
+        checkForUpdates: Effect.suspend(() =>
+          online
+            ? Effect.void
+            : Effect.fail(
+                new ElectronUpdater.ElectronUpdaterCheckForUpdatesError({
+                  channel: null,
+                  cause: new Error("net::ERR_INTERNET_DISCONNECTED"),
+                }),
+              ),
+        ),
+      });
+
+      return Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          harness.emit("update-available", {
+            version: "1.2.4",
+            releaseNotes: "## What's changed\n- fix: queued update",
+          });
+          yield* flushCallbacks;
+
+          online = false;
+          yield* TestClock.adjust("15 seconds");
+          assert.equal(harness.checkCount(), 1);
+          const state = yield* updates.getState;
+          assert.equal(state.status, "available");
+          assert.equal(state.availableVersion, "1.2.4");
+          assert.isNull(state.message);
+          assert.lengthOf(state.releaseNotes, 1);
+
+          online = true;
+          if (disableWhileWaiting) yield* updates.setAutomaticUpdateChecksEnabled(false);
+          yield* TestClock.adjust("2 minutes");
+          assert.equal(harness.checkCount(), checks);
+          yield* TestClock.adjust("2 minutes");
+          assert.equal(harness.checkCount(), checks);
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    },
+  );
 
   it.effect("turns off scheduled checks without turning off manual updates", () => {
     const harness = makeHarness();
@@ -306,7 +360,9 @@ describe("DesktopUpdates", () => {
         assert.isFalse(off.automaticUpdateChecksEnabled);
         assert.isFalse(harness.sentStates.at(-1)?.automaticUpdateChecksEnabled);
 
-        yield* TestClock.adjust("4 hours");
+        yield* TestClock.adjust("1 hour");
+        harness.emit("resume");
+        yield* TestClock.adjust("15 seconds");
         assert.equal(harness.checkCount(), 0);
         const manual = yield* updates.check("manual");
         assert.isTrue(manual.checked);
@@ -315,7 +371,7 @@ describe("DesktopUpdates", () => {
         assert.isTrue(
           (yield* updates.setAutomaticUpdateChecksEnabled(true)).automaticUpdateChecksEnabled,
         );
-        yield* TestClock.adjust("4 hours");
+        yield* TestClock.adjust("1 hour");
         assert.equal(harness.checkCount(), 2);
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));

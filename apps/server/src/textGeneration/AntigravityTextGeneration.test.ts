@@ -621,19 +621,13 @@ it.layer(NodeServices.layer)("AntigravityTextGeneration", (it) => {
     { name: "hooks.json", value: '{"hooks":{}}', available: true },
     { name: "mcp_config.json", value: '{"mcpServers":{}}', available: true },
     { name: "mcp_config.json", value: "", available: true },
-  ])("checks $name before starting a helper, available=$available", ({ name, value, available }) =>
+  ])("reads text generation availability from $name ($available)", ({ name, value, available }) =>
     Effect.gen(function* () {
       const fixture = yield* makeFixture();
       const configDirectory = fixture.path.join(fixture.profileDirectory, "config");
       yield* fixture.fs.makeDirectory(configDirectory, { recursive: true });
       yield* fixture.fs.writeFileString(fixture.path.join(configDirectory, name), value);
       expect(yield* isAntigravityTextGenerationAvailable(fixture.profileDirectory)).toBe(available);
-      const result = yield* fixture.textGeneration
-        .generateThreadTitle(fixture.titleInput)
-        .pipe(Effect.exit);
-      expect(Exit.isSuccess(result)).toBe(available);
-      expect(fixture.state.workspaces.length).toBe(available ? 1 : 0);
-      yield* fixture.assertCleaned;
     }),
   );
 
