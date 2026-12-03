@@ -10,6 +10,7 @@ import type { EnvironmentId, IssueRef } from "@t3tools/contracts";
 import { msg, useGT } from "gt-react";
 import { ArrowUpIcon } from "lucide-react";
 import { useContext, useRef } from "react";
+import { flushSync } from "react-dom";
 
 import { m } from "~/i18n/messages";
 import { TextFieldSpeechControls, useTextFieldSpeech } from "~/speech/useTextFieldSpeech";
@@ -56,8 +57,13 @@ export function IssueCommentComposer({
     if (blocked !== null) return;
     const pending = beginIssueCommentPost(registry, draftAtom, text);
     if (pending === null) return;
+    const form = textareaRef.current?.form;
+    if (form?.contains(document.activeElement)) form.focus({ preventScroll: true });
     const result = await comment({ environmentId, input: { ...reference, body: pending.body } });
-    finishIssueCommentPost(registry, draftAtom, pending, result._tag === "Success");
+    flushSync(() =>
+      finishIssueCommentPost(registry, draftAtom, pending, result._tag === "Success"),
+    );
+    if (document.activeElement === form) textareaRef.current?.focus({ preventScroll: true });
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
@@ -78,7 +84,8 @@ export function IssueCommentComposer({
       <ComposerSurface.Shell className="pointer-events-auto">
         <ComposerSurface.Host>
           <form
-            className="relative z-10 flex flex-col"
+            tabIndex={-1}
+            className="relative z-10 flex flex-col outline-none"
             onSubmit={(event) => {
               event.preventDefault();
               submitAfterDictation();
@@ -88,8 +95,8 @@ export function IssueCommentComposer({
               ref={textareaRef}
               rows={2}
               className="field-sizing-content max-h-64 min-h-[2lh] w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-base text-foreground outline-none wrap-anywhere placeholder:text-muted-foreground/70 disabled:opacity-64 sm:text-sm"
-              aria-label={gt("Add a comment")}
-              placeholder={blocked ?? gt("Leave a comment")}
+              aria-label={gt`Add a comment`}
+              placeholder={blocked ?? gt`Leave a comment`}
               value={body}
               // Lock while posting because success clears the draft.
               disabled={locked}
@@ -111,8 +118,8 @@ export function IssueCommentComposer({
                 disabled={submitDisabled}
                 aria-label={
                   submitting
-                    ? gt("Posting comment")
-                    : gt("Comment", { $context: "verb, posts the comment" })
+                    ? gt`Posting comment`
+                    : gt({ context: "verb, posts the comment" })`Comment`
                 }
               >
                 {submitting ? (

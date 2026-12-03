@@ -28,20 +28,18 @@ export function PromptEnhancementSettingsSection() {
   const scopeKey = targets.map((target) => `${target.environmentId}:${target.projectId}`).join(",");
 
   return (
-    <SettingsSection id="prompt-enhancement" title={gt("Prompt enhancement")}>
+    <SettingsSection id="prompt-enhancement" title={gt`Prompt enhancement`}>
       <SettingsRow
         serverScoped
         settingKeys={["promptEnhancementPrompt"]}
         {...setting("prompt-enhancement-instructions")}
-        title={gt("Instructions")}
+        title={gt`Instructions`}
         description={
           mixed
-            ? gt("The selected targets use different instructions.")
+            ? gt`The selected targets use different instructions.`
             : prompt.mode === "custom"
-              ? gt("Your own instructions for rewriting drafts.")
-              : gt(
-                  "Rewrites the draft into a clearer, more direct prompt, keeping its language, meaning, and requirements.",
-                )
+              ? gt`Your own instructions for rewriting drafts.`
+              : gt`Rewrites the draft into a clearer, more direct prompt, keeping its language, meaning, and requirements.`
         }
         control={
           <Select
@@ -59,10 +57,10 @@ export function PromptEnhancementSettingsSection() {
               });
             }}
           >
-            <SelectTrigger size="sm" aria-label={gt("Prompt enhancement instructions")}>
+            <SelectTrigger size="sm" aria-label={gt`Prompt enhancement instructions`}>
               <SelectValue>
                 {(value: "default" | "custom" | null) =>
-                  value === null ? gt("Mixed") : value === "custom" ? gt("Custom") : gt("Built-in")
+                  value === null ? gt`Mixed` : value === "custom" ? gt`Custom` : gt`Built-in`
                 }
               </SelectValue>
             </SelectTrigger>
@@ -81,7 +79,7 @@ export function PromptEnhancementSettingsSection() {
           <div className="mt-3 max-w-2xl pb-3.5">
             <Textarea
               key={`${scopeKey}:${prompt.customInstructions}`}
-              aria-label={gt("Custom prompt enhancement instructions")}
+              aria-label={gt`Custom prompt enhancement instructions`}
               maxLength={10_000}
               rows={5}
               defaultValue={prompt.customInstructions}
@@ -105,12 +103,10 @@ export function PromptEnhancementSettingsSection() {
         settingKey="promptEnhancementModelSelection"
         searchId="prompt-enhancement-model"
         resolveSelection={resolvePromptEnhancementModelSelection}
-        title={gt("Enhancement model")}
-        description={gt(
-          "Model that rewrites drafts, such as a faster one. When disabled, use the text generation model configured for this environment.",
-        )}
-        switchLabel={gt("Use a separate enhancement model")}
-        notSavedTitle={gt("Enhancement model not saved")}
+        title={gt`Enhancement model`}
+        description={gt`Model that rewrites drafts, such as a faster one. When disabled, use the text generation model configured for this environment.`}
+        switchLabel={gt`Use a separate enhancement model`}
+        notSavedTitle={gt`Enhancement model not saved`}
       />
     </SettingsSection>
   );

@@ -5,7 +5,6 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeStream from "node:stream";
-import * as NodeURL from "node:url";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -20,11 +19,26 @@ import { Command } from "effect/cli";
 import * as TestConsole from "effect/testing/TestConsole";
 import { expect, vi } from "vite-plus/test";
 
-import { cli } from "../binCli.ts";
 import { buildTriageLaunchPrompt } from "../triage/triagePrompt.ts";
-import { matchAgentAnswer, pickAgent } from "./triage.ts";
+import { matchAgentAnswer, pickAgent, triageCommand } from "./triage.ts";
 
-const cliPath = NodeURL.fileURLToPath(new URL("../bin.ts", import.meta.url));
+// Exercise the command without registering upstream triage in MI Code's public CLI.
+const runTriage = `
+  import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+  import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+  import * as NodeServices from "@effect/platform-node/NodeServices";
+  import * as NetService from "@t3tools/shared/Net";
+  import * as Effect from "effect/Effect";
+  import * as Layer from "effect/Layer";
+  import { Command } from "effect/cli";
+  import { triageCommand } from ${JSON.stringify(new URL("./triage.ts", import.meta.url).href)};
+
+  Command.runWith(triageCommand, { version: "0.0.0" })(process.argv.slice(1)).pipe(
+    Effect.scoped,
+    Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer)),
+    NodeRuntime.runMain,
+  );
+`;
 
 async function fixture(commands: ReadonlyArray<string>) {
   const root = await NodeFSP.realpath(
@@ -57,8 +71,17 @@ async function fixture(commands: ReadonlyArray<string>) {
       new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
         const child = NodeChildProcess.spawn(
           process.execPath,
-          [cliPath, "triage", "--base-dir", NodePath.join(root, "home with spaces"), ...args],
+          [
+            "--input-type=module",
+            "--eval",
+            runTriage,
+            "--",
+            "--base-dir",
+            NodePath.join(root, "home with spaces"),
+            ...args,
+          ],
           {
+            cwd: new URL("../../", import.meta.url),
             env: {
               ...process.env,
               PATH: bin,
@@ -226,8 +249,7 @@ it.live("a failed agent launch points at the prompt it could not run", () =>
       }),
     );
 
-    yield* Command.runWith(cli, { version: "0.0.0" })([
-      "triage",
+    yield* Command.runWith(triageCommand, { version: "0.0.0" })([
       "--agent",
       "codex",
       "--base-dir",
@@ -282,8 +304,7 @@ it.live.skipIf(HostProcess.Platform.defaultValue() === "win32")(
         }),
       );
 
-      yield* Command.runWith(cli, { version: "0.0.0" })([
-        "triage",
+      yield* Command.runWith(triageCommand, { version: "0.0.0" })([
         "--agent",
         "codex",
         "--base-dir",

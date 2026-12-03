@@ -17,6 +17,15 @@ import {
   persistServerRuntimeState,
 } from "./serverRuntimeState.ts";
 
+it.live("does not advertise upstream triage in MI Code CLI help", () =>
+  Effect.gen(function* () {
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const cli = NodeURL.fileURLToPath(new URL("./bin.ts", import.meta.url));
+    const help = yield* spawner.string(ChildProcess.make(process.execPath, [cli, "--help"]));
+    assert.notMatch(help, /^\s+triage\b/m);
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
+
 it.live("keeps migration warnings out of JSON thread output", () =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;

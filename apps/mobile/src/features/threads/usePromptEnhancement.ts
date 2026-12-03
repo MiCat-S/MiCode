@@ -90,8 +90,8 @@ export function usePromptEnhancement(input: {
       setPhase({ kind: "idle" });
       if (Cause.hasInterruptsOnly(result.cause)) return;
       Dialog.alert(
-        gt("Couldn't enhance the prompt"),
-        thrownErrorMessage(Cause.squash(result.cause), messages) ?? gt("Try again in a moment."),
+        gt`Couldn't enhance the prompt`,
+        thrownErrorMessage(Cause.squash(result.cause), messages) ?? gt`Try again in a moment.`,
       );
       return;
     }

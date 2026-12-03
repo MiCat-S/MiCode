@@ -37,6 +37,7 @@ function makeFakeCodexAppServers() {
         return ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(900_000_000),
           exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+          exitStatus: Effect.succeed({ _tag: "Exited", code: ChildProcessSpawner.ExitCode(0) }),
           isRunning: Effect.succeed(false),
           kill: () => Effect.void,
           unref: Effect.succeed(Effect.void),
@@ -70,6 +71,7 @@ function makeFakeCodexAppServers() {
       return ChildProcessSpawner.makeHandle({
         pid: ChildProcessSpawner.ProcessId(900_000_000 + helpers.length),
         exitCode: Deferred.await(exited),
+        exitStatus: Effect.map(Deferred.await(exited), (code) => ({ _tag: "Exited", code })),
         isRunning: Effect.map(Deferred.isDone(exited), (done) => !done),
         kill: () => crash,
         unref: Effect.succeed(Effect.void),

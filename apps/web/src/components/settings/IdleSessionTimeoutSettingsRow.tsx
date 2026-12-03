@@ -31,14 +31,12 @@ export function IdleSessionTimeoutSettingsRow() {
       {...setting("agent-session-idle-timeout")}
       serverScoped
       settingKeys={["providerSessionIdleTimeoutMinutes"]}
-      description={gt(
-        "Close resumable agent sessions after this many idle minutes. Applies the next time a session becomes idle.",
-      )}
-      status={supported ? undefined : gt("Update the selected environments to use this setting.")}
+      description={gt`Close resumable agent sessions after this many idle minutes. Applies the next time a session becomes idle.`}
+      status={supported ? undefined : gt`Update the selected environments to use this setting.`}
       resetAction={
         supported && (mixed || minutes !== defaultMinutes) ? (
           <SettingResetButton
-            ariaLabel={gt("Reset idle session timeout to default")}
+            ariaLabel={gt`Reset idle session timeout to default`}
             onClick={() => updateSettings({ providerSessionIdleTimeoutMinutes: defaultMinutes })}
           />
         ) : null
@@ -64,8 +62,8 @@ export function IdleSessionTimeoutSettingsRow() {
             step={1}
             required
             defaultValue={mixed ? undefined : minutes}
-            placeholder={mixed ? gt("Mixed") : undefined}
-            aria-label={gt("Idle session timeout in minutes")}
+            placeholder={mixed ? gt`Mixed` : undefined}
+            aria-label={gt`Idle session timeout in minutes`}
             disabled={!supported}
             className="w-full sm:w-24"
           />

@@ -45,10 +45,10 @@ export function ComposerEnhancePromptButton(props: {
   const gt = useGT();
   const label =
     props.state === "enhancing"
-      ? gt("Cancel prompt enhancement")
+      ? gt`Cancel prompt enhancement`
       : props.state === "enhanced"
-        ? gt("Undo prompt enhancement")
-        : gt("Enhance prompt");
+        ? gt`Undo prompt enhancement`
+        : gt`Enhance prompt`;
   const shortcut = props.state === "enhancing" ? "Esc" : props.shortcutLabel;
 
   return (

@@ -127,3 +127,14 @@ it("shows Boring sidebar device preferences read-only while a project is selecte
     expect(screen.getByRole("switch", { name }).element().closest("[inert]")).not.toBeNull();
   }
 });
+
+it("omits guest links in the direct-connection app", async () => {
+  await using screen = await render(
+    <SettingsScopeProvider search={{}} onChange={() => {}}>
+      <LabsSettingsPanel />
+    </SettingsScopeProvider>,
+    { router: "/settings/labs" },
+  );
+
+  await expect.element(screen.getByRole("switch", { name: "Guest links" })).not.toBeInTheDocument();
+});

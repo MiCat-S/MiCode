@@ -93,7 +93,7 @@ export function usePromptEnhancement(input: {
       if (Cause.hasInterruptsOnly(result.cause)) return;
       toastManager.add({
         type: "error",
-        title: gt("Couldn't enhance the prompt"),
+        title: gt`Couldn't enhance the prompt`,
         description: chatActionErrorMessage(Cause.squash(result.cause), m),
       });
       return;

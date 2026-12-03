@@ -15,10 +15,10 @@ export function ComposerEnhancePromptAction(props: {
       size={props.size}
       accessibilityLabel={
         props.state === "enhancing"
-          ? gt("Cancel prompt enhancement")
+          ? gt`Cancel prompt enhancement`
           : props.state === "enhanced"
-            ? gt("Undo prompt enhancement")
-            : gt("Enhance prompt")
+            ? gt`Undo prompt enhancement`
+            : gt`Enhance prompt`
       }
       disabled={props.state === "idle" && !props.canEnhance}
       loading={props.state === "enhancing"}
