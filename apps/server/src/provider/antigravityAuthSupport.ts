@@ -73,6 +73,7 @@ const removedEnvironmentKeys = new Set([
   "AGY_ACP_ENABLE_OAUTH",
   "GEMINI_HOME",
   "AGY_ACP_FORCE_FILE_STORAGE",
+  "AGY_CLI_FORCE_FILE_TOKEN_STORAGE",
   "AGY_CLI_DISABLE_AUTO_UPDATE",
   "BROWSER",
   "PYTHONUNBUFFERED",
@@ -230,6 +231,8 @@ function antigravityEnvironment(
       : {}),
     GEMINI_HOME: profile.geminiHome,
     AGY_ACP_FORCE_FILE_STORAGE: "1",
+    // From 1.5.24 an unlocked macOS Keychain wins over SSH; only this keeps the sign-in in the profile.
+    AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
     // agy's troubleshooting docs specify "true"; the interactive CLI keeps self-updating with "1".
     AGY_CLI_DISABLE_AUTO_UPDATE: "true",
     BROWSER: profile.browserCommand,
@@ -284,9 +287,11 @@ export function antigravityUsageEnvironment(
       : {}),
     HOME: home,
     USERPROFILE: home,
-    // Keeps the CLI on the copied token file instead of the keyring entry every profile shares.
+    // Keeps the CLI on the copied token file instead of the keyring entry every profile shares:
+    // SSH before 1.5.24, the explicit switch from then on.
     SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0",
     AGY_ACP_FORCE_FILE_STORAGE: "1",
+    AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
     AGY_CLI_DISABLE_AUTO_UPDATE: "true",
   };
 }
