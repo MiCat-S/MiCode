@@ -68,9 +68,10 @@ import {
   mediaFileRevision,
   openMediaFile,
   readMediaFileHeader,
-  realPathWithoutNativeResolver,
   type OpenMediaFile,
 } from "./MediaFile.ts";
+import { canonicalPath, resolveCanonicalFile } from "./LocalMediaPaths.ts";
+import { findReplyImageCopy, replyImageMimeType } from "./ReplyImageCopies.ts";
 import * as WorkspacePreviewRevisions from "./WorkspacePreviewRevisions.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 
@@ -152,6 +153,16 @@ const AssetClaimsSchema = Schema.Union([
     version: Schema.Literal(1),
     kind: Schema.Literal("media-file-exact"),
     filePath: Schema.String,
+    download: Schema.optionalKey(Schema.Boolean),
+    device: Schema.String,
+    inode: Schema.String,
+    expiresAt: Schema.Number,
+  }),
+  Schema.Struct({
+    version: Schema.Literal(1),
+    kind: Schema.Literal("reply-image-copy"),
+    threadId: ThreadId,
+    originalPath: Schema.String,
     download: Schema.optionalKey(Schema.Boolean),
     device: Schema.String,
     inode: Schema.String,
@@ -305,40 +316,6 @@ const projectFaviconAsset = Effect.fn("AssetAccess.projectFaviconAsset")(functio
   return png
     ? ({ kind: "bytes", bytes: png, mimeType: "image/png" } satisfies ResolvedAsset)
     : null;
-});
-
-// Windows' native realpath returns ENOENT on drives without a mount-manager name
-// (some USB and RAM-disk drivers), and UNKNOWN on some FUSE drives (rclone over
-// WinFsp), although the file is readable.
-const canonicalPath = Effect.fn("AssetAccess.canonicalPath")(function* (filePath: string) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  return yield* fileSystem.realPath(filePath).pipe(
-    Effect.catchIf(
-      (error) => error.reason._tag === "NotFound" || error.reason._tag === "Unknown",
-      (error) =>
-        realPathWithoutNativeResolver(filePath).pipe(
-          Effect.filterOrFail(
-            (resolved): resolved is string => resolved !== null,
-            () => error,
-          ),
-        ),
-    ),
-  );
-});
-
-const resolveCanonicalFile = Effect.fn("AssetAccess.resolveCanonicalFile")(function* (
-  filePath: string,
-) {
-  const fileSystem = yield* FileSystem.FileSystem;
-  const canonicalFile = Option.getOrNull(
-    yield* ProjectFaviconResolver.optionOnNotFound(canonicalPath(filePath)),
-  );
-  if (canonicalFile === null) return null;
-
-  const info = yield* ProjectFaviconResolver.optionOnNotFound(fileSystem.stat(canonicalFile));
-  if (Option.isNone(info) || info.value.type !== "File") return null;
-  const isServerInternalPath = yield* makeIsServerInternalPath;
-  return (yield* isServerInternalPath(canonicalFile)) ? null : canonicalFile;
 });
 
 const resolveCanonicalWorkspaceFile = Effect.fn("AssetAccess.resolveCanonicalWorkspaceFile")(
@@ -641,6 +618,116 @@ const finalizeWorkspaceFileAsset = Effect.fn("AssetAccess.finalizeWorkspaceFileA
   },
 );
 
+const missingWorkspaceRoot = Schema.is(WorkspacePaths.WorkspaceRootNotExistsError);
+
+const finalizeThreadFileAsset = Effect.fn("AssetAccess.finalizeThreadFileAsset")(function* (input: {
+  readonly resource: Extract<AssetResource, { readonly _tag: "media-file" | "workspace-file" }>;
+  readonly workspaceRoot: string | undefined;
+  readonly expiresAt: number;
+}) {
+  const path = yield* Path.Path;
+  const workspacePaths = yield* WorkspacePaths.WorkspacePaths;
+  const { resource, workspaceRoot, expiresAt } = input;
+  const home = yield* HostProcess.HomeDirectory;
+  const requestedPath =
+    resource._tag === "media-file"
+      ? expandHomePath(yield* toHostDrivePath(resource.path), home)
+      : resource.path;
+  const live = Effect.gen(function* () {
+    if (resource._tag === "media-file" && path.isAbsolute(requestedPath)) {
+      return yield* finalizeAbsoluteMediaFileAsset({ ...input, requestedPath });
+    }
+    if (!workspaceRoot) {
+      return yield* new AssetWorkspaceContextNotFoundError({ resource });
+    }
+    const normalizedRoot = yield* workspacePaths
+      .normalizeWorkspaceRoot(workspaceRoot)
+      .pipe(
+        Effect.mapError((cause) => new AssetWorkspaceRootNormalizationError({ resource, cause })),
+      );
+    return resource._tag === "media-file"
+      ? yield* finalizeAbsoluteMediaFileAsset({
+          ...input,
+          requestedPath: path.resolve(normalizedRoot, requestedPath),
+        })
+      : yield* finalizeWorkspaceFileAsset({
+          ...input,
+          workspaceRoot: normalizedRoot,
+          requestedPath,
+        });
+  });
+  return yield* live.pipe(
+    Effect.catchIf(
+      (error) =>
+        error._tag === "AssetWorkspaceAssetNotFoundError" ||
+        (error._tag === "AssetWorkspaceRootNormalizationError" &&
+          missingWorkspaceRoot(error.cause)),
+      (error) =>
+        Effect.gen(function* () {
+          const root = workspaceRoot
+            ? path.resolve(expandHomePath(workspaceRoot, home))
+            : undefined;
+          const originalPath = path.isAbsolute(requestedPath)
+            ? path.resolve(requestedPath)
+            : root === undefined
+              ? undefined
+              : path.resolve(root, requestedPath);
+          if (
+            originalPath === undefined ||
+            !replyImageMimeType(path.extname(originalPath)) ||
+            ((resource._tag === "workspace-file" || isNetworkPath(requestedPath)) &&
+              (!root || !isWithinRoot(path, originalPath, root)))
+          ) {
+            return yield* error;
+          }
+          const copy = yield* findReplyImageCopy(resource.threadId, originalPath).pipe(
+            Effect.mapError((cause) => new AssetWorkspaceAssetInspectionError({ resource, cause })),
+          );
+          if (!copy) return yield* error;
+          // A failed purge must not let a deleted thread mint new URLs for retained bytes.
+          const orchestrator = yield* Orchestrator.OrchestratorV2;
+          const titles = yield* orchestrator
+            .getThreadTitles([resource.threadId])
+            .pipe(
+              Effect.mapError(
+                (cause) => new AssetWorkspaceAssetInspectionError({ resource, cause }),
+              ),
+            );
+          if (!Object.hasOwn(titles, resource.threadId)) return yield* error;
+          const opened = yield* openMediaFile(copy).pipe(
+            Effect.flatMap((file) =>
+              file
+                ? readImageDimensionsFromOpenFile(copy, file).pipe(
+                    Effect.map((dimensions) => ({ info: file.info, dimensions })),
+                  )
+                : Effect.succeed(null),
+            ),
+            Effect.scoped,
+            Effect.mapError((cause) => new AssetWorkspaceAssetInspectionError({ resource, cause })),
+          );
+          if (!opened) return yield* error;
+          return {
+            claims: {
+              version: 1 as const,
+              kind: "reply-image-copy" as const,
+              threadId: resource.threadId,
+              originalPath,
+              ...(resource._tag === "media-file" && resource.disposition === "attachment"
+                ? { download: true }
+                : {}),
+              device: opened.info.dev.toString(),
+              inode: opened.info.ino.toString(),
+              expiresAt,
+            },
+            fileName: path.basename(originalPath),
+            imageDimensions: opened.dimensions,
+            fileRevision: mediaFileRevision(opened.info),
+          };
+        }),
+    ),
+  );
+});
+
 export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (input: {
   readonly resource: AssetResource;
   readonly workspaceRoot?: string;
@@ -659,55 +746,10 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
   let fileRevision: string | undefined;
 
   switch (input.resource._tag) {
-    case "media-file": {
-      let requestedPath = expandHomePath(
-        yield* toHostDrivePath(input.resource.path),
-        yield* HostProcess.HomeDirectory,
-      );
-      if (!path.isAbsolute(requestedPath)) {
-        if (!input.workspaceRoot) {
-          return yield* new AssetWorkspaceContextNotFoundError({ resource: input.resource });
-        }
-        const workspaceRoot = yield* workspacePaths
-          .normalizeWorkspaceRoot(input.workspaceRoot)
-          .pipe(
-            Effect.mapError(
-              (cause) =>
-                new AssetWorkspaceRootNormalizationError({ resource: input.resource, cause }),
-            ),
-          );
-        requestedPath = path.resolve(workspaceRoot, requestedPath);
-      }
-      const finalized = yield* finalizeAbsoluteMediaFileAsset({
-        requestedPath,
-        workspaceRoot: input.workspaceRoot,
-        resource: input.resource,
-        expiresAt,
-      });
-      claims = finalized.claims;
-      fileName = finalized.fileName;
-      imageDimensions = finalized.imageDimensions;
-      fileRevision = finalized.fileRevision;
-      break;
-    }
+    case "media-file":
     case "workspace-file": {
-      if (!input.workspaceRoot) {
-        return yield* new AssetWorkspaceContextNotFoundError({
-          resource: input.resource,
-        });
-      }
-      const workspaceRoot = yield* workspacePaths.normalizeWorkspaceRoot(input.workspaceRoot).pipe(
-        Effect.mapError(
-          (cause) =>
-            new AssetWorkspaceRootNormalizationError({
-              resource: input.resource,
-              cause,
-            }),
-        ),
-      );
-      const finalized = yield* finalizeWorkspaceFileAsset({
-        workspaceRoot,
-        requestedPath: input.resource.path,
+      const finalized = yield* finalizeThreadFileAsset({
+        workspaceRoot: input.workspaceRoot,
         resource: input.resource,
         expiresAt,
       });
@@ -1132,21 +1174,28 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
   const decodedPath = decodeRelativePath(relativePath);
   if (decodedPath === null) return null;
   const path = yield* Path.Path;
-  if (claims.kind === "media-file-exact") {
-    if (decodedPath !== path.basename(claims.filePath)) return null;
-    const canonicalFile = yield* resolveCanonicalFile(claims.filePath).pipe(
+  if (claims.kind === "media-file-exact" || claims.kind === "reply-image-copy") {
+    const originalPath = claims.kind === "reply-image-copy" ? claims.originalPath : claims.filePath;
+    if (decodedPath !== path.basename(originalPath)) return null;
+    const canonicalFile = yield* (
+      claims.kind === "reply-image-copy"
+        ? findReplyImageCopy(claims.threadId, originalPath)
+        : resolveCanonicalFile(originalPath).pipe(
+            Effect.map((file) => (file === originalPath ? file : null)),
+          )
+    ).pipe(
       Effect.tapError((cause) =>
         Effect.logError("Failed to resolve canonical media path.", {
-          filePath: claims.filePath,
+          filePath: originalPath,
           cause,
         }),
       ),
       Effect.orElseSucceed(() => null),
     );
-    if (canonicalFile !== claims.filePath) return null;
+    if (canonicalFile === null) return null;
     const mimeType = claims.download
       ? "application/octet-stream"
-      : hostPreviewMimeTypeFromExtension(path.extname(canonicalFile));
+      : hostPreviewMimeTypeFromExtension(path.extname(originalPath));
     if (!mimeType) return null;
     const file = yield* openMediaFile(canonicalFile, claims).pipe(
       Effect.tapError((cause) =>
@@ -1160,7 +1209,7 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
           path: canonicalFile,
           mimeType,
           file,
-          ...(claims.download ? { download: true, fileName: path.basename(canonicalFile) } : {}),
+          ...(claims.download ? { download: true, fileName: path.basename(originalPath) } : {}),
         } satisfies ResolvedAsset)
       : null;
   }

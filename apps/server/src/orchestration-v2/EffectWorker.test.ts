@@ -36,6 +36,7 @@ import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EffectWorker from "./EffectWorker.ts";
 import * as ProjectionMaintenance from "./ProjectionMaintenance.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import * as ResourceCleanup from "./ResourceCleanupService.ts";
 import * as RunFinalizationService from "./RunFinalizationService.ts";
 import * as ProviderSessionManager from "./ProviderSessionManager.ts";
 import * as ProviderTurnControlService from "./ProviderTurnControlService.ts";
@@ -94,6 +95,7 @@ function layerExecutorFor(input: {
   readonly interrupt?: ProviderTurnControlService.ProviderTurnControlServiceV2Shape["interrupt"];
   readonly rollback?: CheckpointRollbackService.CheckpointRollbackServiceV2Shape["execute"];
   readonly respond?: RuntimeRequestService.RuntimeRequestServiceV2["Service"]["respond"];
+  readonly purgeDeletedThread?: ProjectionMaintenance.ProjectionMaintenanceV2Shape["purgeDeletedThread"];
 }) {
   const record = (event: string) => Ref.update(input.events, (events) => [...events, event]);
   const layerDependencies = Layer.mergeAll(
@@ -178,7 +180,9 @@ function layerExecutorFor(input: {
         layerDependencies,
         Layer.mock(ThreadManagementService.ThreadManagementService)(input.threads ?? {}),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({}),
-        Layer.mock(ProjectionMaintenance.ProjectionMaintenanceV2)({}),
+        Layer.mock(ProjectionMaintenance.ProjectionMaintenanceV2)(
+          input.purgeDeletedThread ? { purgeDeletedThread: input.purgeDeletedThread } : {},
+        ),
         ServerSettings.layerTest(
           input.continueAfterRestart === true ? { continueThreadsAfterServerUpdate: true } : {},
         ),
@@ -186,6 +190,53 @@ function layerExecutorFor(input: {
     ),
   );
 }
+
+it.effect.each([false, true])(
+  "attempts both database purge and image cleanup (database fails: %s)",
+  (databaseFails) =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const events = yield* Ref.make<ReadonlyArray<string>>([]);
+      const cleanupFailure = new ResourceCleanup.ResourceCleanupError({
+        operation: "reply-images",
+        threadId,
+        cause: "fixture: denied",
+      });
+      const layer = layerExecutorFor({
+        events,
+        purgeDeletedThread: () =>
+          Ref.update(events, (steps) => [...steps, "purge"]).pipe(
+            Effect.andThen(
+              databaseFails
+                ? new ProjectionMaintenance.ProjectionMaintenanceError({
+                    operation: "purge deleted thread",
+                    cause: "fixture: database busy",
+                  })
+                : Effect.succeed(1),
+            ),
+          ),
+      }).pipe(
+        Layer.provide(
+          Layer.mock(ResourceCleanup.ResourceCleanupService)({
+            cleanupReplyImages: () =>
+              Ref.update(events, (steps) => [...steps, "remove"]).pipe(
+                Effect.andThen(Effect.fail(cleanupFailure)),
+              ),
+          }),
+        ),
+      );
+      const effect = {
+        ...restartEffect(now, { type: "detach" }),
+        request: { type: "thread-content.purge" as const },
+      };
+      const outcome = yield* Effect.gen(function* () {
+        const executor = yield* EffectWorker.OrchestrationEffectExecutorV2;
+        yield* executor.execute(effect);
+      }).pipe(Effect.provide(layer), Effect.exit);
+      assert.deepEqual(yield* Ref.get(events), ["purge", "remove"]);
+      assert.equal(Exit.isFailure(outcome), databaseFails);
+    }),
+);
 
 it.effect.each([
   {

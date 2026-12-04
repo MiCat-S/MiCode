@@ -7,6 +7,7 @@ import {
   AssetAccessError,
   AssetCreateUrlInput,
   AssetPreviewTypeValidationError,
+  PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
   SOURCE_CONTROL_MEDIA_ASSET,
   ThreadId,
   TurnItemId,
@@ -15,7 +16,9 @@ import { PROJECT_FAVICON_FALLBACK_MARKER } from "@t3tools/shared/projectFavicon"
 import { MCP_APP_MAX_HTML_BYTES } from "@t3tools/shared/mcpApp";
 import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -34,8 +37,15 @@ import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
 import * as T3ProjectFileLoader from "../project/T3ProjectFileLoader.ts";
 import * as WorkspacePaths from "../workspace/WorkspacePaths.ts";
+import { isWithinRoot } from "../workspace/KnownWorkspaces.ts";
 import { assetFileResponse } from "../http.ts";
 import { ASSET_ROUTE_PREFIX, issueAssetUrl, readMcpAppHtml, resolveAsset } from "./AssetAccess.ts";
+import {
+  captureReplyImageSources,
+  findReplyImageCopy,
+  removeAbandonedReplyImageCopies,
+  removeThreadReplyImages,
+} from "./ReplyImageCopies.ts";
 import * as NativeAppIconResolver from "./NativeAppIconResolver.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
@@ -134,6 +144,8 @@ const layerTest = Layer.mergeAll(
   NodeHttpPlatform.layer,
   gitHubMediaDriver(() => new Response(null, { status: 404 })),
   Layer.mock(Orchestrator.OrchestratorV2)({
+    getThreadTitles: (ids) =>
+      Effect.succeed(Object.fromEntries(ids.map((id) => [id, "Image test"]))),
     getTurnItem: ({ itemId }) =>
       Effect.succeed(
         itemId === screenshotItem.id
@@ -157,6 +169,176 @@ const layerTest = Layer.mergeAll(
 ).pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)));
 
 describe("AssetAccess", () => {
+  it.effect("serves the saved reply image after the source worktree is removed", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-reply-images-test-" });
+      const workspaceRoot = path.join(root, "worktree");
+      yield* fs.makeDirectory(workspaceRoot);
+      const imagePath = path.join(workspaceRoot, "screen.png");
+      yield* fs.writeFile(imagePath, screenshotPng);
+      const threadId = ThreadId.make("reply-image-thread");
+      const media = { _tag: "media-file" as const, threadId, path: imagePath };
+      const workspace = { _tag: "workspace-file" as const, threadId, path: "screen.png" };
+      const fetchImage = Effect.fnUntraced(function* (resource: typeof media | typeof workspace) {
+        const result = yield* issueAssetUrl({ resource, workspaceRoot });
+        const suffix = result.relativeUrl.slice(`${ASSET_ROUTE_PREFIX}/`.length);
+        const separator = suffix.indexOf("/");
+        const asset = yield* resolveAsset(suffix.slice(0, separator), suffix.slice(separator + 1));
+        if (asset?.kind !== "file") throw new Error("Expected a file asset");
+        const response = HttpServerResponse.toWeb(yield* assetFileResponse(asset));
+        expect(response.headers.get("content-type")).toBe("image/png");
+        return new Uint8Array(yield* Effect.promise(() => response.arrayBuffer()));
+      });
+
+      yield* captureReplyImageSources({
+        threadId,
+        workspaceRoot,
+        sources: ["./screen.png"],
+        install: (write) => write,
+      });
+      const copy = yield* findReplyImageCopy(threadId, imagePath);
+      if (copy === null) throw new Error("Missing reply image copy");
+      const direct = yield* issueAssetUrl({ resource: { ...media, path: copy } }).pipe(Effect.flip);
+      expect(direct._tag).toBe("AssetWorkspaceAssetNotFoundError");
+
+      const edited = Uint8Array.from([...screenshotPng, 1]);
+      yield* fs.writeFile(imagePath, edited);
+      expect(yield* fetchImage(media)).toEqual(edited);
+      yield* fs.remove(workspaceRoot, { recursive: true });
+      expect(yield* fetchImage(media)).toEqual(screenshotPng);
+      expect(yield* fetchImage(workspace)).toEqual(screenshotPng);
+
+      const deleted = yield* issueAssetUrl({ resource: media }).pipe(
+        Effect.provide(
+          Layer.mock(Orchestrator.OrchestratorV2)({
+            getThreadTitles: () => Effect.succeed({}),
+          }),
+        ),
+        Effect.flip,
+      );
+      expect(deleted._tag).toBe("AssetWorkspaceAssetNotFoundError");
+      expect(yield* fs.exists(copy)).toBe(true);
+
+      const other = yield* issueAssetUrl({
+        resource: { ...media, threadId: ThreadId.make("different-image-thread") },
+      }).pipe(Effect.flip);
+      expect(other._tag).toBe("AssetWorkspaceAssetNotFoundError");
+
+      yield* removeThreadReplyImages(threadId);
+      expect(yield* findReplyImageCopy(threadId, imagePath)).toBeNull();
+      const purged = yield* issueAssetUrl({ resource: media }).pipe(Effect.flip);
+      expect(purged._tag).toBe("AssetWorkspaceAssetNotFoundError");
+    }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect("removes abandoned staging files without removing saved reply images", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { stateDir } = yield* ServerConfig.ServerConfig;
+      const archive = path.join(stateDir, ServerConfig.REPLY_IMAGES_DIRECTORY_NAME);
+      const abandoned = path.join(archive, ".copy-abandoned");
+      const saved = path.join(archive, "saved-thread");
+      yield* fs.makeDirectory(abandoned, { recursive: true });
+      yield* fs.makeDirectory(saved);
+      yield* fs.writeFileString(path.join(abandoned, "partial"), "unfinished");
+      yield* fs.writeFileString(path.join(saved, "saved"), "original image");
+      yield* removeAbandonedReplyImageCopies();
+      expect(yield* fs.exists(abandoned)).toBe(false);
+      expect(yield* fs.readFileString(path.join(saved, "saved"))).toBe("original image");
+    }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect("captures the last available reply image for a path and skips oversize files", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-reply-image-copy-test-" });
+      const original = path.join(root, "screen.png");
+      const threadId = ThreadId.make("reused-image-path");
+      const capture = captureReplyImageSources({
+        threadId,
+        workspaceRoot: root,
+        sources: ["./screen.png", "https://example.test/screenshot.png"],
+        install: (write) => write,
+      });
+      yield* fs.writeFile(original, new Uint8Array(PROVIDER_SEND_TURN_MAX_IMAGE_BYTES + 1));
+      yield* capture;
+      expect(yield* findReplyImageCopy(threadId, original)).toBeNull();
+
+      yield* fs.writeFile(original, screenshotPng);
+      yield* capture;
+      const edited = Uint8Array.from([...screenshotPng, 1]);
+      yield* fs.writeFile(original, edited);
+      yield* capture;
+      yield* fs.remove(original);
+      yield* capture;
+      const copy = yield* findReplyImageCopy(threadId, original);
+      if (copy === null) throw new Error("Missing reply image copy");
+      expect(yield* fs.readFile(copy)).toEqual(Buffer.from(edited));
+    }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect("copies at most eight local images from one reply", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const workspaceRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-reply-image-cap-" });
+      const threadId = ThreadId.make("capped-image-reply");
+      const sources = Array.from({ length: 9 }, (_, index) => `screen-${index}.png`);
+      yield* Effect.forEach(sources, (name) =>
+        fs.writeFile(path.join(workspaceRoot, name), screenshotPng),
+      );
+      yield* captureReplyImageSources({
+        threadId,
+        workspaceRoot,
+        sources,
+        install: (write) => write,
+      });
+      expect(
+        yield* findReplyImageCopy(threadId, path.join(workspaceRoot, "screen-7.png")),
+      ).not.toBeNull();
+      expect(
+        yield* findReplyImageCopy(threadId, path.join(workspaceRoot, "screen-8.png")),
+      ).toBeNull();
+    }).pipe(Effect.provide(layerTest)),
+  );
+
+  it.effect("skips a stalled source and continues copying the other images", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const workspaceRoot = yield* fs.makeTempDirectoryScoped({
+        prefix: "t3-reply-image-timeout-",
+      });
+      const threadId = ThreadId.make("slow-image-reply");
+      const stalled = path.join(workspaceRoot, "stalled.png");
+      const available = path.join(workspaceRoot, "available.png");
+      yield* fs.writeFile(available, screenshotPng);
+      const reading = yield* Deferred.make<void>();
+      const mockFs = FileSystem.FileSystem.of({
+        ...fs,
+        realPath: (requested) =>
+          requested === stalled
+            ? Deferred.succeed(reading, undefined).pipe(Effect.andThen(Effect.never))
+            : fs.realPath(requested),
+      });
+      const copy = yield* captureReplyImageSources({
+        threadId,
+        workspaceRoot,
+        sources: ["./stalled.png", "./available.png"],
+        install: (write) => write,
+      }).pipe(Effect.provideService(FileSystem.FileSystem, mockFs), Effect.forkScoped);
+      yield* Deferred.await(reading);
+      yield* TestClock.adjust("10 seconds");
+      yield* Fiber.join(copy);
+      expect(yield* findReplyImageCopy(threadId, stalled)).toBeNull();
+      expect(yield* findReplyImageCopy(threadId, available)).not.toBeNull();
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   describe("readMcpAppHtml", () => {
     it.effect("accepts snapshots at the stored HTML byte limit", () =>
       Effect.gen(function* () {
@@ -735,11 +917,12 @@ describe("AssetAccess", () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
+      const { stateDir } = yield* ServerConfig.ServerConfig;
       const resolved: Array<string> = [];
       const recordingFileSystem = FileSystem.FileSystem.of({
         ...fs,
         realPath: (requestedPath) => {
-          resolved.push(requestedPath);
+          if (!isWithinRoot(path, requestedPath, stateDir)) resolved.push(requestedPath);
           return Effect.fail(
             PlatformError.systemError({
               _tag: "NotFound",

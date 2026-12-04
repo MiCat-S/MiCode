@@ -185,7 +185,7 @@ Select an image or video attachment or link to preview it.
 - **Web and desktop**: Right-click media to save it or copy its path/URL.
 - **Mobile**: Long-press a thumbnail and choose **Save or share**.
 
-File links point to the file on the environment's machine, so moving or deleting the original breaks the preview—save a copy if you need to keep it.
+MI Code can save up to eight local images from each assistant reply, up to 10 MiB each, when the reply ends and the files are still available. Other file links point to files on the environment's machine. Save a copy if you need to keep a preview after the original is moved or deleted.
 
 ## Files outside the workspace
 

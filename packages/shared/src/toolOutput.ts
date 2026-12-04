@@ -275,17 +275,19 @@ export function htmlRenderFromToolItem(item: {
   return output?.isError ? undefined : output?.htmlRender;
 }
 
+export function isSentMessageToolName(toolName: string | null | undefined): boolean {
+  return (
+    toolName === OPENCODE_CODE_MODE_TOOL_NAME ||
+    resolveT3McpToolId(toolName) === SEND_TO_USER_TOOL_NAME
+  );
+}
+
 /** The text `send_to_user` showed the user, which clients render as the agent's own words. */
 export function sentMessageFromToolItem(item: {
   readonly toolName: string | null | undefined;
   readonly output?: unknown;
 }): string | undefined {
-  if (
-    item.toolName !== OPENCODE_CODE_MODE_TOOL_NAME &&
-    resolveT3McpToolId(item.toolName) !== SEND_TO_USER_TOOL_NAME
-  ) {
-    return undefined;
-  }
+  if (!isSentMessageToolName(item.toolName)) return undefined;
   const output = compactDynamicToolOutput(item.output);
   return output?.isError ? undefined : output?.sentMessage;
 }

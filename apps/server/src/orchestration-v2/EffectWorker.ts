@@ -718,6 +718,16 @@ export const layerExecutor: Layer.Layer<
           }
           case "thread-content.purge":
             return projectionMaintenance.purgeDeletedThread(effect.threadId).pipe(
+              Effect.ensuring(
+                resourceCleanup.cleanupReplyImages(effect.threadId).pipe(
+                  Effect.catch((cause) =>
+                    Effect.logWarning("Could not remove saved reply images.", {
+                      threadId: effect.threadId,
+                      cause,
+                    }),
+                  ),
+                ),
+              ),
               Effect.asVoid,
               Effect.mapError(
                 (cause) =>

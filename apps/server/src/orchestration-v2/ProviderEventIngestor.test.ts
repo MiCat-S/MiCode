@@ -33,6 +33,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
@@ -40,6 +41,7 @@ import * as Stream from "effect/Stream";
 import * as Tracer from "effect/Tracer";
 
 import { toolOutputImages } from "@t3tools/shared/toolOutput";
+import { findReplyImageCopy } from "../assets/ReplyImageCopies.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
@@ -48,6 +50,8 @@ import * as EventStore from "./EventStore.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderEventIngestor from "./ProviderEventIngestor.ts";
+import * as ProjectStore from "./ProjectStore.ts";
+import * as ReplyImageCapture from "./ReplyImageCapture.ts";
 import * as ProviderUsageAnalytics from "../telemetry/ProviderUsageAnalytics.ts";
 import * as ThreadCommandExecutor from "./ThreadCommandExecutor.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
@@ -64,17 +68,19 @@ import {
 } from "./RunExecutionService.ts";
 
 const layerTestDatabase = SqlitePersistence.layerMemory;
-const layerTestStores = Layer.merge(
+const layerTestStores = Layer.mergeAll(
   EventStore.layer,
   ProjectionStore.layer.pipe(Layer.provide(NodeCrypto.layer)),
+  ProjectStore.layer,
 ).pipe(Layer.provide(layerTestDatabase));
 
 const layerTestEventSink = EventSink.layer.pipe(
   Layer.provide(Layer.mergeAll(layerTestStores, layerTestDatabase)),
 );
 
+const layerServerConfig = ServerConfig.layerTest(process.cwd(), { prefix: "ingestor-git-" });
 const layerGit = GitVcsDriver.layer.pipe(
-  Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "ingestor-git-" })),
+  Layer.provideMerge(layerServerConfig),
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
 );
 
@@ -235,6 +241,179 @@ function threadCreatedEvent(
 }
 
 const layer = it.layer(layerTest);
+
+it.effect.each([
+  "standalone",
+  "batch",
+  "finalization",
+  "send_to_user",
+  "send_to_user JSON",
+] as const)("copies a committed %s reply without blocking thread commands", (kind) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-reply-image-source-" });
+    const imagePath = path.join(directory, "screenshot.png");
+    const importedImagePath = path.join(directory, "imported.png");
+    const imageBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    yield* fs.writeFile(imagePath, imageBytes);
+    yield* fs.writeFile(importedImagePath, imageBytes);
+    const readStarted = yield* Deferred.make<void>();
+    const releaseRead = yield* Deferred.make<void>();
+    const installed = yield* Deferred.make<void>();
+    const observedFs = FileSystem.FileSystem.of({
+      ...fs,
+      realPath: (requested) =>
+        requested === imagePath
+          ? Deferred.succeed(readStarted, undefined).pipe(
+              Effect.andThen(Deferred.await(releaseRead)),
+              Effect.andThen(fs.realPath(requested)),
+            )
+          : fs.realPath(requested),
+      rename: (from, to) =>
+        fs.rename(from, to).pipe(Effect.tap(() => Deferred.succeed(installed, undefined))),
+    });
+    const capturingSink = EventSink.layer.pipe(
+      Layer.provide(
+        ReplyImageCapture.layer.pipe(
+          Layer.provide(Layer.succeed(FileSystem.FileSystem, observedFs)),
+        ),
+      ),
+    );
+    const testLayer = Layer.merge(
+      capturingSink,
+      ProviderEventIngestor.layer.pipe(Layer.provide(capturingSink)),
+    ).pipe(
+      Layer.provideMerge(
+        Layer.mergeAll(
+          layerTestStores,
+          layerTestDatabase,
+          ThreadCommandExecutor.layer,
+          IdAllocator.layer,
+          layerEmptyInstances,
+          layerGit,
+        ),
+      ),
+    );
+    yield* Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const eventSink = yield* EventSink.EventSinkV2;
+      const ingestor = yield* ProviderEventIngestor.ProviderEventIngestorV2;
+      const idAllocator = yield* IdAllocator.IdAllocatorV2;
+      const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
+      const threadEvent = yield* threadCreatedEvent(now);
+      const { threadId } = threadEvent;
+      yield* eventSink.write({ events: [threadEvent] });
+      const providerSessionId = yield* idAllocator.allocate.providerSession({
+        providerInstanceId: modelSelection.instanceId,
+        threadId,
+      });
+      const text = `![screenshot](<${imagePath.replaceAll("\\", "/")}>)`;
+      const message = {
+        createdBy: "agent",
+        creationSource: "provider",
+        id: MessageId.make("message:reply-with-image"),
+        threadId,
+        runId: null,
+        nodeId: null,
+        role: "assistant",
+        text,
+        attachments: [],
+        createdAt: now,
+        updatedAt: now,
+      } as const;
+      const importedId = yield* idAllocator.allocate.event({ threadId });
+      yield* eventSink.write({
+        events: [
+          {
+            id: importedId,
+            threadId,
+            occurredAt: now,
+            type: "message.updated",
+            payload: {
+              ...message,
+              id: MessageId.make("message:imported-with-image"),
+              creationSource: "server",
+              text: `![imported](<${importedImagePath.replaceAll("\\", "/")}>)`,
+              streaming: false,
+            },
+          },
+        ],
+      });
+      const publish = (streaming: boolean) =>
+        ingestor.ingestNormalized({
+          providerSessionId,
+          providerInstanceId: modelSelection.instanceId,
+          threadId,
+          event: {
+            type: "message.updated",
+            driver: CODEX_DRIVER,
+            message: { ...message, streaming },
+          },
+        });
+      yield* publish(true);
+      assert.isNull(yield* findReplyImageCopy(threadId, imagePath));
+      const id = yield* idAllocator.allocate.event({ threadId });
+      if (kind === "send_to_user" || kind === "send_to_user JSON") {
+        yield* eventSink.write({
+          events: [
+            {
+              id,
+              threadId,
+              occurredAt: now,
+              type: "turn-item.updated",
+              payload: {
+                id: TurnItemId.make("item:reply-with-image"),
+                threadId,
+                runId: null,
+                nodeId: null,
+                providerThreadId: null,
+                providerTurnId: null,
+                nativeItemRef: null,
+                parentItemId: null,
+                ordinal: 1,
+                status: "completed",
+                title: null,
+                type: "dynamic_tool",
+                toolName: "mcp__t3-code__send_to_user",
+                input: { message: text },
+                output:
+                  kind === "send_to_user"
+                    ? { sentMessage: text }
+                    : JSON.stringify({ sentMessage: text }).replace("![", "\\u0021\\u005b"),
+                startedAt: now,
+                completedAt: now,
+                updatedAt: now,
+              },
+            },
+          ],
+        });
+      } else if (kind === "finalization") {
+        yield* eventSink.write({
+          events: [
+            {
+              id,
+              threadId,
+              occurredAt: now,
+              type: "message.updated",
+              payload: { ...message, streaming: false },
+            },
+          ],
+        });
+      } else {
+        yield* kind === "batch" ? eventSink.withProviderBatch(publish(false)) : publish(false);
+      }
+      yield* Deferred.await(readStarted);
+      yield* threadCommands.withLock(threadId, Deferred.succeed(releaseRead, undefined));
+      yield* Deferred.await(installed);
+      assert.isNull(yield* findReplyImageCopy(threadId, importedImagePath));
+      yield* fs.remove(imagePath);
+      const copy = yield* findReplyImageCopy(threadId, imagePath);
+      if (copy === null) throw new Error("Missing reply image copy");
+      assert.deepEqual(yield* fs.readFile(copy), Buffer.from(imageBytes));
+    }).pipe(Effect.provide(testLayer));
+  }).pipe(Effect.provide(NodeServices.layer)),
+);
 
 it.effect("takes a hub's reset for an unreset usage_limit, then refreshes the snapshot", () =>
   Effect.gen(function* () {
