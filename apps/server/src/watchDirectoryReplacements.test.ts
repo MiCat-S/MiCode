@@ -64,6 +64,10 @@ it.live.each(["linked", "plain"] as const)(
       yield* fs.makeDirectory(second, { recursive: true });
       if (kind === "linked" && !symlinksSupported) return;
       yield* kind === "linked" ? fs.symlink(first, entry) : fs.makeDirectory(entry);
+      // Exercise the probe backoff without platform-dependent parent watch notifications.
+      silent.root = base;
+      silent.links.clear();
+      if (kind === "linked") silent.links.set(entry, first);
       const firstIdentity = yield* fs.stat(first);
       const secondIdentity = yield* fs.stat(second);
       let identity = firstIdentity;

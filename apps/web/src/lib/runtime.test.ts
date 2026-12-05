@@ -64,7 +64,7 @@ describe("web runtime relay telemetry policy", () => {
       exports: true,
     },
   ])("applies $surface before the first relay span", async (surface) => {
-    const { desktopBridge, exports } = surface;
+    const { desktopBridge } = surface;
     vi.resetModules();
     vi.stubEnv("T3CODE_TELEMETRY_ENABLED", "false");
     vi.stubEnv("T3CODE_OTEL_SDK_DISABLED", "true");
@@ -79,11 +79,15 @@ describe("web runtime relay telemetry policy", () => {
     });
     const fetchFn = vi.fn<typeof fetch>(async () => new Response(null, { status: 202 }));
     vi.stubGlobal("fetch", fetchFn);
+    const publicConfig = await import("../cloud/publicConfig");
+    // MI Code builds ignore the relay tracing endpoint, so no surface exports.
+    const exports =
+      surface.exports && publicConfig.resolveCloudPublicConfig().relayTracing.tracesUrl !== null;
     // Re-import after setting runtime policy: static initialization creates the exporter layer.
     const { runtime: freshRuntime } = await import("./runtime");
     const { setDelegate } = await import("../observability/clientTracer");
     if ("server" in surface) {
-      (await import("../cloud/publicConfig")).setServerRelayTelemetry(surface.server);
+      publicConfig.setServerRelayTelemetry(surface.server);
     }
     const userSpans: Array<string> = [];
 

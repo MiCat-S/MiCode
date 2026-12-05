@@ -82,12 +82,12 @@ export function ToolActivityIconView(props: {
   className: string;
   muted: boolean;
 }) {
-  const { resolvedTheme } = use(TimelineRowCtx);
   const fallbackClassName = cn(props.className, props.muted && "opacity-70 light:brightness-60");
   if (!props.icon) {
     return <WorkEntryIcon name={props.fallbackName} className={fallbackClassName} />;
   }
   if (props.icon._tag !== "native-app") {
+    const { resolvedTheme } = use(TimelineRowCtx);
     const src = toolActivityIconUrl(props.icon, resolvedTheme);
     return src ? (
       <ToolActivityImageIcon

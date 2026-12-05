@@ -22,6 +22,7 @@ import {
   linkEnvironmentToCloudWithPreference,
   updateLinkedEnvironmentLiveActivityPreference,
 } from "./linkEnvironment";
+import { resolveCloudPublicConfig } from "./publicConfig";
 
 vi.mock("expo-constants", () => ({
   default: {
@@ -196,6 +197,9 @@ function requestBodyText(body: BodyInit | null | undefined): string {
   return body instanceof Uint8Array ? new TextDecoder().decode(body) : String(body ?? "");
 }
 
+// MI Code builds ignore the relay URL, so linking never reaches the relay.
+const itWithRelay = it.effect.skipIf(resolveCloudPublicConfig().relay.url === null);
+
 describe("mobile cloud link environment client", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -229,7 +233,7 @@ describe("mobile cloud link environment client", () => {
     }),
   );
 
-  it.effect(
+  itWithRelay(
     "rejects relay link credentials for a different environment before persisting relay config",
     () =>
       Effect.gen(function* () {
@@ -256,7 +260,7 @@ describe("mobile cloud link environment client", () => {
       }),
   );
 
-  it.effect("rejects relay link credentials for a different managed endpoint provider", () =>
+  itWithRelay("rejects relay link credentials for a different managed endpoint provider", () =>
     Effect.gen(function* () {
       const fetchMock = vi.fn((url: string | URL) => {
         if (String(url).endsWith("/api/connect/preferences")) {
@@ -289,7 +293,7 @@ describe("mobile cloud link environment client", () => {
     }),
   );
 
-  it.effect("preserves disabled Live Activity preferences when linking an environment", () =>
+  itWithRelay("preserves disabled Live Activity preferences when linking an environment", () =>
     Effect.gen(function* () {
       const bodies: Array<unknown> = [];
       const fetchMock = vi.fn((url: string | URL, init?: RequestInit) => {

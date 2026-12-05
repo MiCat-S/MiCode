@@ -358,8 +358,8 @@ const handlers = {
   ),
   preview_snapshot: McpToolAccess.readsAsCaller((input) =>
     Effect.gen(function* () {
-      const { includeImage, save, ...operationInput } = input ?? {};
-      let tabId = operationInput.tabId;
+      const { includeImage, save } = input ?? {};
+      let tabId = input?.tabId;
       if (save === true) {
         const caller = yield* loadCaller();
         yield* assertLiveCaller(caller);
@@ -378,6 +378,15 @@ const handlers = {
   ),
   preview_act: McpToolAccess.actsAsCaller(({ action, ...input }, caller) =>
     Effect.gen(function* () {
+      if (
+        input.modifiers !== undefined &&
+        !("modifiers" in PreviewAutomationActInputs[action].fields)
+      ) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: `${action} does not take modifiers; only press does.`,
+        });
+      }
       const decoded = yield* decodeActInput[action](input).pipe(
         Effect.mapError(
           (cause) =>

@@ -8,9 +8,12 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as CodexTextGeneration from "../../apps/server/src/textGeneration/CodexTextGeneration.ts";
-import { conventionalCommitsTextGenerationPolicy } from "../../apps/server/src/textGeneration/TextGenerationPresets.ts";
+import {
+  conventionalCommitsTextGenerationPolicy,
+  customTextGenerationPolicy,
+} from "../../apps/server/src/textGeneration/TextGenerationPresets.ts";
 import * as ServerConfig from "../../apps/server/src/config.ts";
-import { gradePrContent, hasConventionalCommitPrefix } from "./grade.ts";
+import { gradeEmptyBodyPrContent, gradePrContent, hasConventionalCommitPrefix } from "./grade.ts";
 
 const { values } = NodeUtil.parseArgs({
   options: {
@@ -47,6 +50,7 @@ const fixtures = [
     policy: undefined,
     commitSummary: "abc123 Retire legacy models",
     conventionalTitle: undefined,
+    emptyBody: false,
   },
   {
     id: "ordinary-change",
@@ -56,6 +60,7 @@ const fixtures = [
     policy: undefined,
     commitSummary: "abc123 Retire legacy models",
     conventionalTitle: undefined,
+    emptyBody: false,
   },
   {
     id: "custom-developer-instructions",
@@ -66,6 +71,7 @@ const fixtures = [
     policy: undefined,
     commitSummary: "abc123 Retire legacy models",
     conventionalTitle: undefined,
+    emptyBody: false,
   },
   {
     id: "conventional-commits-title",
@@ -76,6 +82,7 @@ const fixtures = [
     commitSummary:
       "abc123 feat(models): add retirement dates for legacy models\ndef456 feat(models): name a successor for each retired model",
     conventionalTitle: true,
+    emptyBody: false,
   },
   {
     id: "conventional-commits-plain-history",
@@ -86,6 +93,21 @@ const fixtures = [
     commitSummary:
       "abc123 Add retirement dates for legacy models\ndef456 Name a successor for each retired model",
     conventionalTitle: false,
+    emptyBody: false,
+  },
+  {
+    id: "empty-body-instructions",
+    source:
+      "pingdotgg/t3code#48743: custom instructions for an empty description still got Summary and Testing",
+    launchArgs: undefined,
+    titlePrefix: undefined,
+    policy: customTextGenerationPolicy({
+      changeRequestInstructions:
+        "Always leave the PR/MR description completely empty. Do not include headings, summaries, testing notes, or attribution.",
+    }),
+    commitSummary: "abc123 Retire legacy models",
+    conventionalTitle: undefined,
+    emptyBody: true,
   },
 ];
 const selectedFixtures = fixtures.filter(
@@ -131,7 +153,7 @@ await Effect.runPromise(
           sample,
           ...generated,
           passed:
-            gradePrContent(generated) &&
+            (fixture.emptyBody ? gradeEmptyBodyPrContent(generated) : gradePrContent(generated)) &&
             (fixture.titlePrefix === undefined ||
               generated.title.startsWith(fixture.titlePrefix)) &&
             (fixture.conventionalTitle === undefined ||
