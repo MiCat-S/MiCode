@@ -1,5 +1,6 @@
 import type { mediaKindFromPath } from "./mediaPreview.ts";
 import {
+  isHostPath,
   isNetworkPath,
   isWindowsAbsolutePath,
   stripSlashPrefixedWindowsDrive,
@@ -10,6 +11,7 @@ import {
   type FilePathPosition,
   formatFilePathPosition,
   parseFileUrlHref,
+  resolveMarkdownLinkPath,
   resolvePathLinkTarget,
   splitFilePathPosition,
 } from "./fileLinks.ts";
@@ -815,6 +817,8 @@ function visitMarkdownLines(
         continue;
       }
       if (THEMATIC_BREAK_PATTERN.test(content)) {
+        // A rule holds no inline text, so it is blanked like code and ends labels like a blank line.
+        visit(line, start, true);
         paragraph = false;
         break;
       }
@@ -853,9 +857,10 @@ function visitMarkdownLines(
         }
         continue;
       }
-      const heading = ATX_HEADING_PATTERN.test(content);
+      const heading =
+        ATX_HEADING_PATTERN.test(content) || (paragraph && SETEXT_UNDERLINE_PATTERN.test(content));
       visit(line, start, false, heading);
-      if (heading || (paragraph && SETEXT_UNDERLINE_PATTERN.test(content))) {
+      if (heading) {
         paragraph = false;
       } else if (
         previousTable?.depth === containers.length &&
@@ -960,7 +965,7 @@ export function markdownLinkDestinationScanner(markdown: string) {
 // Code blocks keep their offsets; heading edges end inline labels and code spans.
 function linkScanSource(text: string) {
   const boundaries: number[] = [];
-  if (!/ {4}|\t|```|~~~|#/.test(text)) return { markdown: text, boundaries };
+  if (!/ {4}|\t|```|~~~|#|[-*_=] *(?:[\r\n]|$)/.test(text)) return { markdown: text, boundaries };
   let blanked = "";
   let copied = 0;
   visitMarkdownLines(text, (line, start, code, heading) => {
@@ -1085,7 +1090,8 @@ function resolveParsedFileLinkTarget(
       : pathWithPosition;
   }
   if (!baseDir) return null;
-  return resolvePathLinkTarget(pathWithPosition, baseDir);
+  if (isHostPath(target.path)) return resolvePathLinkTarget(pathWithPosition, baseDir);
+  return formatFilePathPosition({ ...target, path: resolveMarkdownLinkPath(target.path, baseDir) });
 }
 
 export function isWindowsDrivePathHref(href: string): boolean {

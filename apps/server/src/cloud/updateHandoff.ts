@@ -15,7 +15,7 @@ import {
 
 const DESKTOP_UPDATE_RESTART_MARKER_TTL = Duration.minutes(1);
 
-export const pendingServiceUpdateExists = Effect.gen(function* () {
+const pendingServiceUpdateExists = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

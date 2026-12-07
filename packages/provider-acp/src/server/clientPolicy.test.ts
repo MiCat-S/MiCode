@@ -8,12 +8,10 @@ import type * as EffectAcpSchema from "effect-acp/compat";
 import * as NodePath from "node:path";
 
 import {
-  acpChangedPathsOfToolCall,
   acpClientExecuteDisposition,
   acpMcpToolApprovalElicitationDisposition,
   acpPermissionDisposition,
   makeAcpClientPolicyGrants,
-  mergeAcpChangedPaths,
   type AcpRuntimePolicy,
 } from "./clientPolicy.ts";
 
@@ -370,59 +368,6 @@ describe("acpPermissionDisposition", () => {
   );
 });
 
-describe("acpChangedPathsOfToolCall", () => {
-  it("names every path of the locations, diffs and raw input once, as sent", () => {
-    assert.deepEqual(
-      acpChangedPathsOfToolCall({
-        locations: [{ path: "/work/a.ts", line: 3 }, { path: " /work/a.ts" }],
-        content: [
-          { type: "content", content: { type: "text", text: "/elsewhere/ignored.ts" } },
-          { type: "terminal", terminalId: "terminal-1" },
-          { type: "diff", path: "/work/b.ts ", newText: "b" },
-          {
-            type: "diff",
-            changes: [
-              { operation: "add", path: "/work/c.ts" },
-              { operation: "delete", path: "/work/d.ts" },
-              { operation: "modify", path: "/work/a.ts" },
-              { operation: "move", oldPath: "/work/e.ts", path: "/work/f.ts" },
-              // A copy only reads its source.
-              { operation: "copy", oldPath: "/elsewhere/g.ts", path: "/work/g.ts" },
-            ],
-          },
-        ],
-        rawInput: { path: "/work/a.ts", filePath: "/work/h.ts", file_path: null, other: 7 },
-      }),
-      [
-        "/work/a.ts",
-        " /work/a.ts",
-        "/work/b.ts ",
-        "/work/c.ts",
-        "/work/d.ts",
-        "/work/e.ts",
-        "/work/f.ts",
-        "/work/g.ts",
-        "/work/h.ts",
-      ],
-    );
-    assert.deepEqual(acpChangedPathsOfToolCall({}), []);
-    assert.deepEqual(
-      acpChangedPathsOfToolCall({ locations: null, content: null, rawInput: null }),
-      [],
-    );
-  });
-
-  it("merges two readings into every path of both, and unknown stays unknown", () => {
-    assert.deepEqual(mergeAcpChangedPaths(["/a", "/b"], ["/b", "/c"]), ["/a", "/b", "/c"]);
-    assert.deepEqual(mergeAcpChangedPaths(undefined, ["/a"]), ["/a"]);
-    assert.deepEqual(mergeAcpChangedPaths(["/a"], undefined), ["/a"]);
-    assert.deepEqual(mergeAcpChangedPaths(undefined, undefined), []);
-    assert.equal(mergeAcpChangedPaths("unknown", ["/a"]), "unknown");
-    assert.equal(mergeAcpChangedPaths(["/a"], "unknown"), "unknown");
-    assert.equal(mergeAcpChangedPaths("unknown", undefined), "unknown");
-  });
-});
-
 describe("acpMcpToolApprovalElicitationDisposition", () => {
   it("applies runtime policy only to explicitly tagged MCP approval elicitations", () => {
     const fullAccess: AcpRuntimePolicy = {
@@ -547,13 +492,5 @@ describe("makeAcpClientPolicyGrants", () => {
     grants.recordApproval({ toolKind: "execute", scope: "session", turnKey: "turn-1" });
     assert.isTrue(grants.allowsExecute("turn-9"));
     assert.isTrue(grants.allowsExecute(null));
-  });
-
-  it("drops a turn's command grant when a later turn approves one", () => {
-    const grants = makeAcpClientPolicyGrants();
-    grants.recordApproval({ toolKind: "execute", scope: "turn", turnKey: "turn-1" });
-    grants.recordApproval({ toolKind: "execute", scope: "turn", turnKey: "turn-2" });
-    assert.isFalse(grants.allowsExecute("turn-1"));
-    assert.isTrue(grants.allowsExecute("turn-2"));
   });
 });

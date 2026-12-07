@@ -8,14 +8,14 @@ Textual conflicts are the small part. Upstream changes that merge cleanly can st
 
 - New call sites for T3 Connect, the relay, or telemetry export, and new requests to third-party hosts (icons, favicons, release checks pointing at upstream).
 - New user-facing copy that says "T3 Code". MI Code renames it in source, which changes the catalog key (see below).
-- Tests that only pass with a relay configured. Skip them when the build has none, as `apps/web/src/cloud/linkEnvironment.test.ts` does, instead of deleting them.
+- Tests that only pass with a relay configured. Skip them when the build has none, as `apps/mobile/src/features/cloud/linkEnvironment.test.ts` does, instead of deleting them.
 - Imports of code MI Code removed or reverted.
 
 Keep upstream settings and contract fields even when MI Code has no use for them. MI Code and T3 Code share `~/.t3` by default, and a field MI Code drops is a field it erases for the other app.
 
 Do not delete upstream tests because MI Code does not ship the feature. Measured on the 2026-12-05 merge, every Connect and relay test on the server together ran in under five seconds, and a deleted upstream file conflicts on each later merge.
 
-`apps/mobile-nitro` is upstream's trial app. MI Code does not build or release it and does not port fork changes into it. Its `typecheck` script is removed because it uses the Jira tracker API that MI Code holds out.
+`apps/mobile-nitro` is upstream's trial app. MI Code does not build or release it and does not port fork changes into it. Its `typecheck` task in `apps/mobile-nitro/vite.config.ts` is removed because it uses the Jira tracker API and other code that MI Code holds out or moved.
 
 ## Translation catalogs
 

@@ -24,6 +24,7 @@ import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcessSpawner } from "effect/process";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import { saveUptime } from "./alwaysOn.ts";
 import { CLOUD_ENDPOINT_RUNTIME_CONFIG } from "./config.ts";
 import * as ManagedEndpointRuntime from "./ManagedEndpointRuntime.ts";
 
@@ -479,6 +480,11 @@ const make = Effect.gen(function* () {
     if (result.status === "reachable") {
       yield* Ref.update(lastHealthyOrder, (healthy) => Math.max(healthy, order));
     }
+    // Without T3 Connect nothing measures reachability, so a running server counts. A machine
+    // that sleeps runs no check, and that leaves the gap.
+    if (result.status === "reachable" || result.cause === "not_linked") {
+      yield* saveUptime(secrets);
+    }
     const previous = yield* Ref.modify(latestRef, (current) =>
       Option.isSome(current) && current.value.order > order
         ? [null, current]
@@ -540,16 +546,28 @@ const make = Effect.gen(function* () {
 
 export const layer = Layer.effect(ConnectReachability, make);
 
-export const layerLocalOnly = Layer.succeed(ConnectReachability, {
-  check: DateTime.now.pipe(
-    Effect.map((now): EnvironmentConnectReachability => ({
-      status: "unreachable",
-      checkedAt: DateTime.formatIso(now),
-      cause: "not_linked",
-      reason: "Relay connections were removed from MI Code.",
-      hint: null,
-      fix: "Pair with a direct address on the local network or VPN.",
-    })),
-  ),
-  latest: Effect.succeedNone,
-});
+export const layerLocalOnly = Layer.effect(
+  ConnectReachability,
+  Effect.gen(function* () {
+    const secrets = yield* ServerSecretStore.ServerSecretStore;
+    const recordUptime = saveUptime(secrets);
+    yield* recordUptime.pipe(
+      Effect.andThen(Effect.sleep(RECHECK_INTERVAL)),
+      Effect.forever,
+      Effect.forkScoped,
+    );
+    return ConnectReachability.of({
+      check: DateTime.now.pipe(
+        Effect.map((now): EnvironmentConnectReachability => ({
+          status: "unreachable",
+          checkedAt: DateTime.formatIso(now),
+          cause: "not_linked",
+          reason: "Relay connections were removed from MI Code.",
+          hint: null,
+          fix: "Pair with a direct address on the local network or VPN.",
+        })),
+      ),
+      latest: Effect.succeedNone,
+    });
+  }),
+);

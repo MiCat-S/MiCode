@@ -71,21 +71,6 @@ export function requestRelayClientInstallConfirmation(version: string): Promise<
   });
 }
 
-export function respondToRelayClientInstallConfirmation(confirmed: boolean): void {
-  if (state.status !== "confirming" || !resolveConfirmation) {
-    return;
-  }
-
-  const resolve = resolveConfirmation;
-  resolveConfirmation = null;
-  publish(
-    confirmed
-      ? { status: "installing", version: state.version, stage: "checking" }
-      : { status: "closing", view: state },
-  );
-  resolve(confirmed);
-}
-
 export function reportRelayClientInstallProgress(event: RelayClientInstallProgressEvent): void {
   if (state.status !== "installing" || event.type !== "progress") {
     return;
@@ -99,11 +84,4 @@ export function finishRelayClientInstall(): void {
   if (state.status === "confirming" || state.status === "installing") {
     publish({ status: "closing", view: state });
   }
-}
-
-export function resetRelayClientInstallDialogForTests(): void {
-  resolveConfirmation?.(false);
-  resolveConfirmation = null;
-  publish(idleState);
-  listeners.clear();
 }
