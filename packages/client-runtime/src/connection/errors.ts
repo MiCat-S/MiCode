@@ -244,6 +244,18 @@ export function mapRemoteEnvironmentError(
   const via = connectionMethod === "relay" ? "relay" : "direct";
   switch (error._tag) {
     case "EnvironmentAuthInvalidError":
+      if (error.dpopFailureReason === "time_window") {
+        return new ConnectionTransientError({
+          reason: "remote-unavailable",
+          ...translatableDetail(
+            ...dpopFailureText(msg("The environment credential is invalid."), "time_window"),
+          ),
+          traceId: error.traceId,
+          hop: "server",
+          via,
+          failureCause: "clock_skew",
+        });
+      }
       return new ConnectionBlockedError({
         reason: "authentication",
         ...translatableDetail(msg("The environment credential is invalid.")),
@@ -329,7 +341,11 @@ export function mapRemoteDpopEnvironmentError(
   error: RemoteEnvironmentAuthError,
   connectionMethod: "relay" | "direct" = "relay",
 ): ConnectionAttemptError {
-  if (error._tag === "EnvironmentAuthInvalidError" && error.reason === "invalid_credential") {
+  if (
+    error._tag === "EnvironmentAuthInvalidError" &&
+    error.reason === "invalid_credential" &&
+    error.dpopFailureReason !== "time_window"
+  ) {
     return new ConnectionBlockedError({
       reason: "authentication",
       ...translatableDetail(
@@ -338,7 +354,6 @@ export function mapRemoteDpopEnvironmentError(
       traceId: error.traceId,
       hop: "server",
       via: connectionMethod,
-      ...(error.dpopFailureReason === "time_window" ? { failureCause: "clock_skew" } : {}),
     });
   }
   return mapRemoteEnvironmentError(error, connectionMethod);

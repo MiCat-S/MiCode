@@ -1,5 +1,6 @@
 import type {
   DesktopBridge,
+  DesktopConnectionSignal,
   DesktopPreviewAnnotationVoiceEvent,
   DesktopPreviewFindResultEvent,
   DesktopPreviewOpenLinkEvent,
@@ -12,6 +13,13 @@ import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 
 import * as IpcChannels from "./ipc/channels.ts";
 import { mergeLegacyLocalStorage } from "./legacyLocalStorageMerge.ts";
+
+const connectionSignalListeners = new Set<(signal: DesktopConnectionSignal) => void>();
+ipcRenderer.on(IpcChannels.CONNECTION_SIGNAL_CHANNEL, (_event, signal: unknown) => {
+  if (signal !== "system-resumed" && signal !== "screen-unlocked" && signal !== "network-changed")
+    return;
+  for (const listener of connectionSignalListeners) listener(signal);
+});
 
 const SNAP_SHOT_EVENT_TYPES = new Set([
   "requested",
@@ -343,6 +351,12 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.on(IpcChannels.WINDOW_FULLSCREEN_STATE_CHANNEL, wrappedListener);
     return () => {
       ipcRenderer.removeListener(IpcChannels.WINDOW_FULLSCREEN_STATE_CHANNEL, wrappedListener);
+    };
+  },
+  onConnectionSignal: (listener) => {
+    connectionSignalListeners.add(listener);
+    return () => {
+      connectionSignalListeners.delete(listener);
     };
   },
   getUpdateState: () => ipcRenderer.invoke(IpcChannels.UPDATE_GET_STATE_CHANNEL),

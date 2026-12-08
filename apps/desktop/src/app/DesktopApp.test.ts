@@ -1,4 +1,4 @@
-import { assert, it } from "@effect/vitest";
+import { assert, expect, it } from "@effect/vitest";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Deferred from "effect/Deferred";
@@ -7,6 +7,7 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Queue from "effect/Queue";
 import * as HttpClient from "effect/http/HttpClient";
 import { ChildProcessSpawner } from "effect/process";
 import * as NetService from "@t3tools/shared/Net";
@@ -14,6 +15,7 @@ import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import { vi } from "vite-plus/test";
 
 vi.mock("electron", () => ({}));
@@ -30,6 +32,7 @@ import * as DesktopApp from "./DesktopApp.ts";
 import * as DesktopAppActivation from "./DesktopAppActivation.ts";
 import * as DesktopAppIdentity from "./DesktopAppIdentity.ts";
 import * as DesktopClerk from "./DesktopClerk.ts";
+import * as DesktopConnectionSignals from "./DesktopConnectionSignals.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopLegacyLocalStorage from "./DesktopLegacyLocalStorage.ts";
 import * as DesktopLifecycle from "./DesktopLifecycle.ts";
@@ -55,11 +58,13 @@ import * as DesktopWslBackend from "../wsl/DesktopWslBackend.ts";
 
 import * as BrowserImport from "../preview/BrowserImport/BrowserImport.ts";
 import * as DesktopBackendConfiguration from "../backend/DesktopBackendConfiguration.ts";
+import * as DesktopNetworkInterfaces from "../backend/DesktopNetworkInterfaces.ts";
 import * as DesktopCliCommand from "./DesktopCliCommand.ts";
 import * as DesktopCliShim from "./DesktopCliShim.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopConnectionCatalogStore from "./DesktopConnectionCatalogStore.ts";
 import * as DesktopIpc from "../ipc/DesktopIpc.ts";
+import { CONNECTION_SIGNAL_CHANNEL } from "../ipc/channels.ts";
 import * as DesktopLocalEnvironmentAuth from "../backend/DesktopLocalEnvironmentAuth.ts";
 import * as DesktopManagedPolicy from "./DesktopManagedPolicy.ts";
 import * as DesktopPrimaryPaste from "./DesktopPrimaryPaste.ts";
@@ -69,6 +74,7 @@ import * as DesktopTelemetryPublisher from "../telemetry/DesktopTelemetryPublish
 import * as DesktopWebLinks from "./DesktopWebLinks.ts";
 import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
+import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
@@ -76,6 +82,79 @@ import * as MacPermissions from "../permissions/MacPermissions.ts";
 import * as LoopbackTunnel from "../preview/LoopbackTunnel.ts";
 import * as PreviewManager from "../preview/Manager.ts";
 import * as AppleSpeech from "../speech/AppleSpeech.ts";
+
+it.effect("wakes the desktop connection on native resume and address changes beneath a proxy", () =>
+  Effect.gen(function* () {
+    const interfaceInfo = (address: string) => ({ address, family: "IPv4", internal: false });
+    const interfaces = yield* Ref.make<DesktopNetworkInterfaces.NetworkInterfaces>({
+      en0: [interfaceInfo("192.168.1.10")],
+      utun5: [interfaceInfo("198.18.0.1")],
+    });
+    const signals = yield* Queue.unbounded<readonly [string, string]>();
+    const window = {
+      webContents: {
+        send: (channel: string, signal: string) => Queue.offerUnsafe(signals, [channel, signal]),
+      },
+    } as unknown as Electron.BrowserWindow;
+    const main = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.some(window));
+    const firstSample = yield* Deferred.make<void>();
+    const callbacks = new Map<string, () => void>();
+    yield* DesktopConnectionSignals.start("darwin").pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          Layer.mock(ElectronPowerMonitor.ElectronPowerMonitor, {
+            onSimpleEvent: (event, callback) =>
+              Effect.sync(() => {
+                callbacks.set(event, callback);
+              }),
+          }),
+          Layer.mock(ElectronWindow.ElectronWindow, { main: Ref.get(main) }),
+        ),
+      ),
+      Effect.provideService(DesktopNetworkInterfaces.DesktopNetworkInterfaces, {
+        read: Ref.get(interfaces).pipe(Effect.tap(() => Deferred.succeed(firstSample, undefined))),
+      }),
+    );
+
+    callbacks.get("resume")!();
+    expect(yield* Queue.take(signals)).toEqual([CONNECTION_SIGNAL_CHANNEL, "system-resumed"]);
+    callbacks.get("unlock-screen")!();
+    expect(yield* Queue.take(signals)).toEqual([CONNECTION_SIGNAL_CHANNEL, "screen-unlocked"]);
+
+    yield* Deferred.await(firstSample);
+    yield* Ref.update(interfaces, (current) => ({
+      ...current,
+      utun5: [interfaceInfo("198.19.0.1")],
+      utun6: [interfaceInfo("10.8.0.2")],
+      veth001: [interfaceInfo("172.16.0.1")],
+      awdl0: [interfaceInfo("10.8.0.3")],
+      en0: [
+        interfaceInfo("192.168.1.10"),
+        interfaceInfo("169.254.0.1"),
+        { address: "2001:db8::1", family: "IPv6", internal: false },
+      ],
+    }));
+    yield* TestClock.adjust("5 seconds");
+    expect(yield* Queue.size(signals)).toBe(0);
+
+    yield* Ref.update(interfaces, (current) => ({
+      ...current,
+      en0: [interfaceInfo("192.168.2.10")],
+    }));
+    yield* TestClock.adjust("5 seconds");
+    expect(yield* Queue.take(signals)).toEqual([CONNECTION_SIGNAL_CHANNEL, "network-changed"]);
+
+    yield* Ref.set(main, Option.none());
+    yield* Ref.update(interfaces, (current) => ({
+      ...current,
+      en0: [interfaceInfo("192.168.3.10")],
+    }));
+    yield* TestClock.adjust("5 seconds");
+    yield* Ref.set(main, Option.some(window));
+    yield* TestClock.adjust("5 seconds");
+    expect(yield* Queue.size(signals)).toBe(0);
+  }),
+);
 
 interface StubbedDesktop {
   readonly localEnvironmentEnabled: boolean;
@@ -224,6 +303,9 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
                 Effect.as("token"),
               ),
           }),
+          Layer.mock(DesktopNetworkInterfaces.DesktopNetworkInterfaces, {
+            read: Effect.succeed({}),
+          }),
           Layer.mock(DesktopManagedPolicy.DesktopManagedPolicy, {}),
           Layer.succeed(DesktopPrimaryPaste.DesktopPrimaryPaste, { enabled: true }),
           Layer.mock(DesktopSshEnvironment.DesktopSshEnvironment, {}),
@@ -232,9 +314,12 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
           Layer.mock(DesktopWebLinks.DesktopWebLinks, {}),
           Layer.mock(DesktopWslEnvironment.DesktopWslEnvironment, {}),
           Layer.mock(ElectronMenu.ElectronMenu, {}),
+          Layer.mock(ElectronPowerMonitor.ElectronPowerMonitor, {
+            onSimpleEvent: () => Effect.void,
+          }),
           Layer.mock(ElectronShell.ElectronShell, {}),
           Layer.mock(ElectronTheme.ElectronTheme, {}),
-          Layer.mock(ElectronWindow.ElectronWindow, {}),
+          Layer.mock(ElectronWindow.ElectronWindow, { main: Effect.succeedNone }),
           Layer.mock(MacPermissions.MacPermissions, {}),
           Layer.mock(AppleSpeech.AppleSpeech, {}),
           Layer.mock(LoopbackTunnel.LoopbackTunnel, {}),

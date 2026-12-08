@@ -10,10 +10,12 @@ export type MobileApplicationActiveWakeup = Extract<
 export function mobileApplicationActiveWakeup(
   backgroundedAtMs: number | null,
   activeAtMs: number,
+  inactiveAtMs: number | null,
 ): MobileApplicationActiveWakeup | null {
-  // iOS goes inactive without suspending for Control Center, alerts, and the app switcher.
-  if (backgroundedAtMs === null) return null;
-  return activeAtMs - backgroundedAtMs >= MOBILE_LONG_BACKGROUND_AFTER_MS
-    ? "application-active-long"
-    : "application-active-probe";
+  const suspendedAtMs = inactiveAtMs ?? backgroundedAtMs;
+  if (suspendedAtMs === null) return null;
+  if (activeAtMs - suspendedAtMs >= MOBILE_LONG_BACKGROUND_AFTER_MS)
+    return "application-active-long";
+  // Short periods in Control Center or the app switcher do not suspend the app.
+  return backgroundedAtMs === null ? null : "application-active-probe";
 }

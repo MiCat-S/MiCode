@@ -1,7 +1,12 @@
+import { EnvironmentAuthInvalidError } from "@t3tools/contracts";
 import { RelayEnvironmentConnectNotAuthorizedError } from "@t3tools/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 
-import { mapManagedRelayError } from "./errors.ts";
+import {
+  mapManagedRelayError,
+  mapRemoteDpopEnvironmentError,
+  mapRemoteEnvironmentError,
+} from "./errors.ts";
 import { ManagedRelayRequestFailedError } from "../relay/managedRelay.ts";
 
 describe("mapManagedRelayError", () => {
@@ -37,4 +42,27 @@ describe("mapManagedRelayError", () => {
       reason: "permission",
     });
   });
+});
+
+it("retries a reported clock mismatch without treating a refused client as retryable", () => {
+  const invalid = new EnvironmentAuthInvalidError({
+    code: "auth_invalid",
+    reason: "invalid_credential",
+    traceId: "auth-failure",
+  });
+  const clockSkew = new EnvironmentAuthInvalidError({
+    ...invalid,
+    dpopFailureReason: "time_window",
+  });
+  for (const map of [mapRemoteEnvironmentError, mapRemoteDpopEnvironmentError]) {
+    expect(map(clockSkew, "direct")).toMatchObject({
+      _tag: "ConnectionTransientError",
+      failureCause: "clock_skew",
+      traceId: "auth-failure",
+    });
+    expect(map(invalid, "direct")).toMatchObject({
+      _tag: "ConnectionBlockedError",
+      reason: "authentication",
+    });
+  }
 });

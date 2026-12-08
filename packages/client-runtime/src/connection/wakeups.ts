@@ -1,4 +1,5 @@
 import * as Context from "effect/Context";
+import type * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Stream from "effect/Stream";
 
@@ -7,6 +8,7 @@ export type ConnectionWakeup =
   | "application-active-probe"
   | "application-active-long"
   | "application-focused"
+  | "system-resumed"
   | "credentials-changed"
   | "network-changed";
 
@@ -19,7 +21,9 @@ function isApplicationActiveWakeup(reason: ConnectionWakeup): boolean {
 }
 
 export function resetsRetryBackoff(reason: ConnectionWakeup): boolean {
-  return isApplicationActiveWakeup(reason) || reason === "network-changed";
+  return (
+    isApplicationActiveWakeup(reason) || reason === "network-changed" || reason === "system-resumed"
+  );
 }
 
 // A mobile resume leaves freshness to the supervisor's probe: a socket that answers it has
@@ -37,15 +41,11 @@ export function shouldRelistAccountAfterWakeup(reason: ConnectionWakeup): boolea
   );
 }
 
-// Focus fires on every window switch; any wakeup would arm a running probe's silent-socket check.
-export function reachesConnectionSupervisor(reason: ConnectionWakeup): boolean {
-  return reason !== "application-focused";
-}
-
 export class ConnectionWakeups extends Context.Service<
   ConnectionWakeups,
   {
     readonly changes: Stream.Stream<ConnectionWakeup>;
+    readonly visible?: Effect.Effect<boolean>;
   }
 >()("@t3tools/client-runtime/connection/wakeups/ConnectionWakeups") {}
 

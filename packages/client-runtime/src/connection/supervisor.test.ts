@@ -193,6 +193,7 @@ function recordLogs(logs: Array<unknown>, annotations?: Array<unknown>) {
 
 const makeHarness = Effect.fn("TestConnectionHarness.make")(function* (options?: {
   readonly networkStatus?: NetworkStatus;
+  readonly visible?: boolean;
   readonly prepare?: (
     attempt: number,
     target: ConnectionTarget,
@@ -313,6 +314,7 @@ const makeHarness = Effect.fn("TestConnectionHarness.make")(function* (options?:
           Stream.drop(1),
           Stream.map((event) => event.reason),
         ),
+        ...(options?.visible === undefined ? {} : { visible: Effect.succeed(options.visible) }),
       }),
     ),
     Layer.succeed(
@@ -409,6 +411,29 @@ describe("EnvironmentSupervisor", () => {
     }),
   );
 
+  it.effect("starts the retry ladder over when a disconnected device comes online", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({ prepare: () => Effect.fail(transient()) });
+      const supervisor = yield* EnvironmentSupervisor.make(LAN_ENTRY, {
+        initiallyDesired: true,
+      }).pipe(Effect.provide(harness.dependencies));
+
+      yield* awaitState(supervisor.state, (state) => state.phase === "backoff");
+      yield* TestClock.adjust("6 seconds");
+      yield* awaitState(
+        supervisor.state,
+        (state) => state.phase === "backoff" && state.attempt === 3,
+      );
+      yield* harness.setNetworkStatus("offline");
+      yield* awaitState(supervisor.state, (state) => state.phase === "offline");
+      yield* harness.setNetworkStatus("online");
+
+      const retry = yield* awaitState(supervisor.state, (state) => state.phase === "backoff");
+      expect(retry.attempt).toBe(1);
+      expect(yield* Ref.get(harness.prepareCount)).toBe(4);
+    }),
+  );
+
   it.effect("explicit retry connects while the network still reports offline", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness({
@@ -434,6 +459,67 @@ describe("EnvironmentSupervisor", () => {
       expect(yield* Ref.get(harness.prepareCount)).toBe(1);
       expect(yield* Ref.get(harness.releaseCount)).toBe(0);
     }),
+  );
+
+  it.effect(
+    "probes a direct host on resume while offline and parks again after one failed try",
+    () =>
+      Effect.gen(function* () {
+        const firstAttemptStarted = yield* Deferred.make<void>();
+        const harness = yield* makeHarness({
+          prepare: (attempt, target) => {
+            if (attempt === 1) {
+              return Deferred.succeed(firstAttemptStarted, undefined).pipe(
+                Effect.andThen(Effect.never),
+              );
+            }
+            return attempt === 2
+              ? Effect.fail(transient("No path yet."))
+              : Effect.succeed(preparedFor(target));
+          },
+        });
+        const supervisor = yield* EnvironmentSupervisor.make(LAN_ENTRY, {
+          initiallyDesired: true,
+        }).pipe(Effect.provide(harness.dependencies));
+
+        yield* Deferred.await(firstAttemptStarted);
+        yield* harness.setNetworkStatus("offline");
+        yield* awaitState(supervisor.state, (state) => state.phase === "offline");
+        yield* harness.wake("application-active-probe");
+        yield* awaitState(
+          supervisor.state,
+          (state) => state.phase === "offline" && state.lastFailure !== null,
+        );
+        yield* TestClock.adjust("10 minutes");
+        expect(yield* Ref.get(harness.prepareCount)).toBe(2);
+
+        yield* harness.wake("application-active-long");
+        const ready = yield* awaitState(supervisor.state, (state) => state.phase === "connected");
+        expect(ready.attempt).toBe(1);
+        expect(yield* Ref.get(harness.prepareCount)).toBe(3);
+      }),
+  );
+
+  it.effect.each(["network-changed", "system-resumed"] as const)(
+    "%s replaces a direct setup attempt that never answers",
+    (reason) =>
+      Effect.gen(function* () {
+        const firstAttemptStarted = yield* Deferred.make<void>();
+        const harness = yield* makeHarness({
+          prepare: (attempt, target) =>
+            attempt === 1
+              ? Deferred.succeed(firstAttemptStarted, undefined).pipe(Effect.andThen(Effect.never))
+              : Effect.succeed(preparedFor(target)),
+        });
+        const supervisor = yield* EnvironmentSupervisor.make(LAN_ENTRY, {
+          initiallyDesired: true,
+        }).pipe(Effect.provide(harness.dependencies));
+
+        yield* Deferred.await(firstAttemptStarted);
+        yield* harness.wake(reason);
+        yield* awaitState(supervisor.state, (state) => state.phase === "connected");
+        expect(yield* Ref.get(harness.prepareCount)).toBe(2);
+      }),
   );
 
   it.effect.each([
@@ -557,21 +643,66 @@ describe("EnvironmentSupervisor", () => {
     }).pipe(Effect.provide(TestClock.layer())),
   );
 
-  it.effect("explicit retry interrupts the current backoff", () =>
+  it.effect.each(["explicit retry", "window focus"] as const)(
+    "%s interrupts the current backoff",
+    (reason) =>
+      Effect.gen(function* () {
+        const harness = yield* makeHarness({
+          prepare: (attempt) =>
+            attempt === 1 ? Effect.fail(transient()) : Effect.succeed(PREPARED_CONNECTION),
+        });
+        const supervisor = yield* EnvironmentSupervisor.make(TARGET_ENTRY, {
+          initiallyDesired: true,
+        }).pipe(Effect.provide(harness.dependencies));
+
+        yield* awaitState(supervisor.state, (state) => state.phase === "backoff");
+        yield* reason === "explicit retry"
+          ? supervisor.retryNow
+          : harness.wake("application-focused");
+        yield* awaitState(supervisor.state, (state) => state.phase === "connected");
+
+        expect(yield* Ref.get(harness.prepareCount)).toBe(2);
+      }),
+  );
+
+  it.effect.each([
+    { visible: true, cap: 60_000 },
+    { visible: false, cap: 300_000 },
+  ])("caps reconnect delay while visible=$visible at $cap ms", ({ visible, cap }) =>
     Effect.gen(function* () {
-      const harness = yield* makeHarness({
-        prepare: (attempt) =>
-          attempt === 1 ? Effect.fail(transient()) : Effect.succeed(PREPARED_CONNECTION),
-      });
-      const supervisor = yield* EnvironmentSupervisor.make(TARGET_ENTRY, {
+      const harness = yield* makeHarness({ visible, prepare: () => Effect.fail(transient()) });
+      const supervisor = yield* EnvironmentSupervisor.make(LAN_ENTRY, {
         initiallyDesired: true,
       }).pipe(Effect.provide(harness.dependencies));
+      for (let attempt = 1; attempt <= 9; attempt += 1) {
+        const waiting = yield* awaitState(
+          supervisor.state,
+          (state) => state.phase === "backoff" && state.attempt === attempt,
+        );
+        const delay = Math.min(cap, 1000 * 2 ** attempt);
+        expect(waiting.retryAt).toBe((yield* Clock.currentTimeMillis) + delay);
+        yield* TestClock.adjust(delay);
+      }
+      yield* awaitState(
+        supervisor.state,
+        (state) => state.phase === "backoff" && state.attempt === 10,
+      );
+    }),
+  );
 
-      yield* awaitState(supervisor.state, (state) => state.phase === "backoff");
-      yield* supervisor.retryNow;
+  it.effect("window focus does not probe or replace an established connection", () =>
+    Effect.gen(function* () {
+      const probes = yield* Ref.make(0);
+      const harness = yield* makeHarness({ probe: () => Ref.update(probes, (count) => count + 1) });
+      const supervisor = yield* EnvironmentSupervisor.make(LAN_ENTRY, {
+        initiallyDesired: true,
+      }).pipe(Effect.provide(harness.dependencies));
       yield* awaitState(supervisor.state, (state) => state.phase === "connected");
-
-      expect(yield* Ref.get(harness.prepareCount)).toBe(2);
+      yield* harness.wake("application-focused");
+      yield* TestClock.adjust("1 second");
+      expect(yield* Ref.get(probes)).toBe(0);
+      expect(yield* Ref.get(harness.sessionCount)).toBe(1);
+      expect(yield* Ref.get(harness.releaseCount)).toBe(0);
     }),
   );
 
@@ -1874,6 +2005,107 @@ describe("EnvironmentSupervisor routes", () => {
         "BearerConnectionTarget",
       );
       expect(yield* Ref.get(harness.releaseCount)).toBe(1);
+    }),
+  );
+
+  it.effect("rechecks a preferred LAN route after a failed switch on the old network", () =>
+    Effect.gen(function* () {
+      const lan = yield* Ref.make<"silent" | "socket-fails" | "ready">("silent");
+      const harness = yield* makeHarness({
+        checkRoute: (route) =>
+          route.target._tag === "BearerConnectionTarget"
+            ? Ref.get(lan).pipe(Effect.map((state) => (state === "silent" ? "silent" : "answered")))
+            : Effect.succeed("unchecked"),
+        prepare: (_attempt, target) =>
+          Ref.get(lan).pipe(
+            Effect.flatMap((state) =>
+              target._tag === "BearerConnectionTarget" && state !== "ready"
+                ? Effect.fail(transient("LAN setup failed."))
+                : Effect.succeed(preparedFor(target)),
+            ),
+          ),
+      });
+      const supervisor = yield* EnvironmentSupervisor.make(LAN_THEN_RELAY_ENTRY, {
+        initiallyDesired: true,
+      }).pipe(Effect.provide(harness.dependencies));
+
+      yield* awaitState(supervisor.state, (state) => state.phase === "connected");
+      yield* Ref.set(lan, "socket-fails");
+      yield* harness.wake("network-changed");
+      yield* awaitState(
+        supervisor.state,
+        (state) => state.phase === "connected" && state.generation === 2,
+      );
+      expect(Option.getOrThrow(yield* SubscriptionRef.get(supervisor.prepared)).target._tag).toBe(
+        "RelayConnectionTarget",
+      );
+
+      yield* Ref.set(lan, "ready");
+      yield* harness.wake("network-changed");
+      yield* awaitState(
+        supervisor.state,
+        (state) => state.phase === "connected" && state.generation === 3,
+      );
+      expect(Option.getOrThrow(yield* SubscriptionRef.get(supervisor.prepared)).target).toEqual(
+        LAN_TARGET,
+      );
+    }),
+  );
+
+  it.effect("rechecks a preferred route if the network changes during a live route check", () =>
+    Effect.gen(function* () {
+      const firstCheckStarted = yield* Deferred.make<void>();
+      const releaseFirstCheck = yield* Deferred.make<void>();
+      const liveProbeStarted = yield* Deferred.make<void>();
+      const lanReachable = yield* Ref.make(false);
+      const checks = yield* Ref.make(0);
+      const harness = yield* makeHarness({
+        checkRoute: (route) =>
+          route.target === LAN_TARGET
+            ? Ref.get(lanReachable).pipe(
+                Effect.map((reachable) => (reachable ? "answered" : "silent")),
+              )
+            : Effect.succeed("unchecked"),
+        prepare: (_attempt, target) => Effect.succeed(preparedFor(target)),
+        probe: () =>
+          Deferred.succeed(liveProbeStarted, undefined).pipe(Effect.andThen(Effect.never)),
+        preflight: () =>
+          Ref.updateAndGet(checks, (count) => count + 1).pipe(
+            Effect.flatMap((count) =>
+              count === 1
+                ? Deferred.succeed(firstCheckStarted, undefined).pipe(
+                    Effect.andThen(Deferred.await(releaseFirstCheck)),
+                  )
+                : Effect.void,
+            ),
+            Effect.as("ready" as const),
+          ),
+      });
+      const supervisor = yield* EnvironmentSupervisor.make(LAN_THEN_RELAY_ENTRY, {
+        initiallyDesired: true,
+      }).pipe(Effect.provide(harness.dependencies));
+
+      yield* awaitState(supervisor.state, (state) => state.phase === "connected");
+      expect(Option.getOrThrow(yield* SubscriptionRef.get(supervisor.prepared)).target._tag).toBe(
+        "RelayConnectionTarget",
+      );
+      yield* harness.wake("network-changed");
+      yield* Deferred.await(firstCheckStarted);
+      yield* Deferred.await(liveProbeStarted);
+
+      yield* Ref.set(lanReachable, true);
+      yield* harness.wake("network-changed");
+      yield* TestClock.adjust(0);
+      yield* Deferred.succeed(releaseFirstCheck, undefined);
+
+      yield* awaitState(
+        supervisor.state,
+        (state) => state.phase === "connected" && state.generation === 2,
+      );
+      expect(Option.getOrThrow(yield* SubscriptionRef.get(supervisor.prepared)).target).toEqual(
+        LAN_TARGET,
+      );
+      expect(yield* Ref.get(checks)).toBe(2);
     }),
   );
 

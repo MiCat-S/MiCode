@@ -53,6 +53,7 @@ import {
 const RETRY_BASE_DELAY_MS = 1_000;
 const LEARNED_ROUTE_SAVE_RETRY_DELAY_MS = 1_000;
 const RETRY_MAX_DELAY_MS = 300_000;
+const VISIBLE_RETRY_MAX_DELAY_MS = 60_000;
 const SESSION_LOSS_RETRY_DELAY_MS = 250;
 // Someone is approving this device on the host; check back soon rather than climbing the ladder.
 const APPROVAL_PENDING_RETRY_DELAY_MS = 4_000;
@@ -230,8 +231,8 @@ export interface EnvironmentSupervisorOptions {
   ) => Effect.Effect<Option.Option<ConnectionCatalogEntry>, ConnectionPersistenceError>;
 }
 
-function retryDelayMs(failureCount: number, random: number): number {
-  const ceiling = Math.min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2 ** (failureCount + 1));
+function retryDelayMs(failureCount: number, random: number, maxDelayMs: number): number {
+  const ceiling = Math.min(maxDelayMs, RETRY_BASE_DELAY_MS * 2 ** (failureCount + 1));
   return Math.round(ceiling / 2 + (ceiling / 2) * random);
 }
 
@@ -409,18 +410,19 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   const currentEntry = yield* Ref.make(entry);
   const currentRoutes = Ref.get(currentEntry).pipe(Effect.map(connectionRoutes));
   const preferredRouteId = yield* Ref.make(Option.none<string>());
-  const routeCooldowns = yield* Ref.make<ReadonlyMap<string, bigint>>(new Map());
   // Outlives sessions so a reconnect shows a refusal seen earlier; a route leaves once it connects.
   const refusedRoutes = yield* Ref.make(NO_REFUSED_ROUTES);
   // The generation keeps a check that started before a reset from recording
   // its stale failures after it.
-  const silentRoutes = yield* Ref.make({
+  const routeHealth = yield* Ref.make({
     generation: 0,
-    routes: new Map<string, SilentRoute>() as ReadonlyMap<string, SilentRoute>,
+    silent: new Map<string, SilentRoute>() as ReadonlyMap<string, SilentRoute>,
+    cooldowns: new Map<string, bigint>() as ReadonlyMap<string, bigint>,
   });
-  const forgetSilentRoutes = Ref.update(silentRoutes, ({ generation }) => ({
+  const forgetRouteHealth = Ref.update(routeHealth, ({ generation }) => ({
     generation: generation + 1,
-    routes: new Map(),
+    silent: new Map(),
+    cooldowns: new Map(),
   }));
 
   const attemptEntry = Effect.gen(function* () {
@@ -626,30 +628,30 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     const current = yield* routeIndex(lease);
     if (current <= 0) return;
     const now = yield* Clock.monotonicTimeNanos;
-    const cooldowns = yield* Ref.get(routeCooldowns);
-    const silent = yield* Ref.get(silentRoutes);
+    const { cooldowns, silent, generation } = yield* Ref.get(routeHealth);
     const better = connectionRoutes(latest)
       .slice(0, current)
       .filter((route) => {
         const id = connectionRouteId(route.target);
-        return (cooldowns.get(id) ?? 0n) <= now && (silent.routes.get(id)?.until ?? 0n) <= now;
+        return (cooldowns.get(id) ?? 0n) <= now && (silent.get(id)?.until ?? 0n) <= now;
       });
     const results = yield* Effect.forEach(
       better,
       (route: ConnectionRoute) => driver.preflight(latest, route),
       { concurrency: "unbounded" },
     );
-    yield* Ref.update(silentRoutes, (previous) => {
-      if (previous.generation !== silent.generation) return previous;
-      const routes = new Map(previous.routes);
+    const currentNetwork = yield* Ref.modify(routeHealth, (previous) => {
+      if (previous.generation !== generation) return [false, previous];
+      const silent = new Map(previous.silent);
       for (const [position, route] of better.entries()) {
         const id = connectionRouteId(route.target);
-        if (results[position] !== "silent") routes.delete(id);
-        else routes.set(id, backOffSilentRoute(previous.routes.get(id), now));
+        if (results[position] !== "silent") silent.delete(id);
+        else silent.set(id, backOffSilentRoute(silent.get(id), now));
       }
-      return { generation: previous.generation, routes };
+      return [true, { ...previous, silent }];
     });
     if (!(yield* isLiveLease(lease))) return;
+    if (!currentNetwork) return yield* requestBetterRouteCheck(lease);
     yield* recordRefusedRoutes(lease, better, results);
     const index = results.indexOf("ready");
     if (index === -1) return;
@@ -694,7 +696,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     const latest = yield* Ref.get(currentEntry);
     const activeId = connectionRouteId(lease.prepared.target);
     const checkNow = yield* Clock.monotonicTimeNanos;
-    const cooldowns = yield* Ref.get(routeCooldowns);
+    const { cooldowns } = yield* Ref.get(routeHealth);
     const alternates = usableRoutes(latest).filter((route) => {
       const id = connectionRouteId(route.target);
       return id !== activeId && (cooldowns.get(id) ?? 0n) <= checkNow;
@@ -1039,8 +1041,12 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         case "BetterRouteAvailable":
           break;
         case "Wakeup":
-          // An attempt that ran into a long suspension is likely stuck.
-          if (next.reason === "application-active-long") {
+          // An attempt that ran into a suspension or a network change may be stuck on the old path.
+          if (
+            next.reason === "application-active-long" ||
+            next.reason === "system-resumed" ||
+            next.reason === "network-changed"
+          ) {
             return true;
           }
           if (next.reason === "credentials-changed" && usesRelay) {
@@ -1090,7 +1096,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     );
 
   const isLongResume = (signal: ConnectedLeaseSignal) =>
-    signal._tag === "Wakeup" && signal.reason === "application-active-long";
+    signal._tag === "Wakeup" &&
+    (signal.reason === "application-active-long" || signal.reason === "system-resumed");
 
   const isMobileResume = (signal: ConnectedLeaseSignal) =>
     signal._tag === "Wakeup" &&
@@ -1115,7 +1122,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         // After a long suspension the data on screen is stale, so a slow
         // answer reconnects as quickly as a missing one, even on a remote
         // route where a reconnect takes longer than the wait it replaces.
-        if (next.reason === "application-active-long") {
+        if (isLongResume(next)) {
           return LONG_RESUME_PROBE_TIMEOUT;
         }
         if (next.reason !== "application-active-probe" && next.reason !== "network-changed") {
@@ -1401,6 +1408,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     ignoreOffline: boolean,
   ) {
     const switchingTo = yield* Ref.get(preferredRouteId);
+    const routeHealthGeneration = (yield* Ref.get(routeHealth)).generation;
     const pending = replacement;
     const seamless = replacementReady;
     if (pending !== undefined) {
@@ -1508,8 +1516,10 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       if (landed !== switchingTo.value) {
         const until =
           (yield* Clock.monotonicTimeNanos) + BigInt(BETTER_ROUTE_COOLDOWN_MS) * 1_000_000n;
-        yield* Ref.update(routeCooldowns, (current) =>
-          new Map(current).set(switchingTo.value, until),
+        yield* Ref.update(routeHealth, (current) =>
+          current.generation === routeHealthGeneration
+            ? { ...current, cooldowns: new Map(current.cooldowns).set(switchingTo.value, until) }
+            : current,
         );
       }
     }
@@ -1617,36 +1627,31 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     return outcome;
   }, Effect.ensuring(keepOrClearLease));
 
+  const resetsRetryLadder = (next: SupervisorSignal) =>
+    (next._tag === "Wakeup" && ConnectionWakeups.resetsRetryBackoff(next.reason)) ||
+    (next._tag === "NetworkChanged" && next.network === "online");
+
+  const takeWakeSignal = (duringBackoff: boolean) =>
+    Queue.take(signals).pipe(
+      Effect.repeat({
+        while: (next) =>
+          next._tag === "BetterRouteAvailable" ||
+          (!duringBackoff && next._tag === "Wakeup" && next.reason === "application-focused"),
+      }),
+    );
+  const waitForSignal = dropReplacement.pipe(Effect.andThen(takeWakeSignal(false)));
+
   const waitForRetrySignal = Effect.fnUntraced(function* (delayMs: number) {
     yield* dropReplacement;
-    // @effect-diagnostics-next-line raceFirstWithSleepToTimeout:off - the sleep is the retry delay (false), not a timeout around the signal loop
+    // @effect-diagnostics-next-line raceFirstWithSleepToTimeout:off - the sleep is the retry delay, not a timeout error
     return yield* Effect.raceFirst(
-      Effect.sleep(delayMs).pipe(Effect.as(false)),
-      Effect.gen(function* () {
-        for (;;) {
-          const next = yield* Queue.take(signals);
-          switch (next._tag) {
-            case "Wakeup":
-              return ConnectionWakeups.resetsRetryBackoff(next.reason);
-            case "ConnectRequested":
-            case "DisconnectRequested":
-            case "RetryRequested":
-            case "NetworkChanged":
-              return false;
-            case "BetterRouteAvailable":
-              break;
-          }
-        }
-      }),
+      Effect.sleep(delayMs).pipe(Effect.as(undefined)),
+      takeWakeSignal(true),
     );
   });
 
-  const waitForSignal = dropReplacement.pipe(
-    Effect.andThen(Queue.take(signals)),
-    Effect.repeat({ while: (next) => next._tag === "BetterRouteAvailable" }),
-    Effect.map(
-      (next) => next._tag === "Wakeup" && ConnectionWakeups.resetsRetryBackoff(next.reason),
-    ),
+  const maximumRetryDelay = (wakeups.visible ?? Effect.succeed(true)).pipe(
+    Effect.map((visible) => (visible ? VISIBLE_RETRY_MAX_DELAY_MS : RETRY_MAX_DELAY_MS)),
   );
 
   const run = Effect.fnUntraced(function* () {
@@ -1663,6 +1668,12 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       pendingRetry = Option.none();
     };
     let replacing = false;
+    let probeOffline = false;
+    const applyWakeSignal = (next: SupervisorSignal | undefined) => {
+      if (next === undefined || !resetsRetryLadder(next)) return;
+      resetRetryLadder();
+      probeOffline = next._tag === "Wakeup" && next.reason !== "application-active";
+    };
 
     for (;;) {
       const retryRequested = yield* Ref.getAndSet(resetRetryState, false);
@@ -1682,16 +1693,13 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         yield* waitForSignal;
         continue;
       }
-      // The platform's offline report can stay wrong after the network is back,
-      // so an explicit retry still tries instead of waiting for it to change.
-      const ignoreOffline = replacing || retryRequested;
+      // Offline can stay wrong after a resume, so a path or resume signal tries once.
+      const ignoreOffline = replacing || retryRequested || probeOffline;
+      probeOffline = false;
       if (currentIntent.network === "offline" && !ignoreOffline) {
         yield* clearLease;
         yield* setState(offlineState(currentIntent, generation, failureCount + 1, latestFailure));
-        const applicationActivated = yield* waitForSignal;
-        if (applicationActivated) {
-          resetRetryLadder();
-        }
+        applyWakeSignal(yield* waitForSignal);
         continue;
       }
 
@@ -1757,10 +1765,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           retryAt: null,
           refusedRouteIds: NO_REFUSED_ROUTES,
         });
-        const applicationActivated = yield* waitForSignal;
-        if (applicationActivated) {
-          resetRetryLadder();
-        }
+        applyWakeSignal(yield* waitForSignal);
         continue;
       }
 
@@ -1778,6 +1783,9 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       const awaitingApproval =
         error.reason === "approval-pending" && approvalWaits <= APPROVAL_PENDING_FAST_RETRIES;
       if (!awaitingApproval) backoffFailures += 1;
+      const failedIntent = yield* Ref.get(intent);
+      if (failedIntent.network === "offline") continue;
+      const maxDelayMs = yield* maximumRetryDelay;
       const delayMs = awaitingApproval
         ? APPROVAL_PENDING_RETRY_DELAY_MS
         : firstLoss
@@ -1785,16 +1793,15 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           : error.reason === "approval-pending"
             ? Math.max(
                 APPROVAL_PENDING_RETRY_DELAY_MS,
-                retryDelayMs(backoffFailures - 1, yield* Random.next),
+                retryDelayMs(backoffFailures - 1, yield* Random.next, maxDelayMs),
               )
-            : retryDelayMs(backoffFailures - 1, yield* Random.next);
+            : retryDelayMs(backoffFailures - 1, yield* Random.next, maxDelayMs);
       pendingRetry = Option.map(attemptSpan, (previousAttempt) => ({
         previousAttempt,
         failureCount,
         delayMs,
         reason: error.reason,
       }));
-      const failedIntent = yield* Ref.get(intent);
       yield* setState({
         desired: failedIntent.desired,
         network: failedIntent.network,
@@ -1806,10 +1813,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         retryAt: (yield* Clock.currentTimeMillis) + delayMs,
         refusedRouteIds: NO_REFUSED_ROUTES,
       });
-      const applicationActivated = yield* waitForRetrySignal(delayMs);
-      if (applicationActivated) {
-        resetRetryLadder();
-      }
+      applyWakeSignal(yield* waitForRetrySignal(delayMs));
     }
   });
 
@@ -1850,7 +1854,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     }).pipe(
       Effect.flatMap((changed) =>
         changed
-          ? (network === "offline" ? Effect.void : forgetSilentRoutes).pipe(
+          ? (network === "offline" ? Effect.void : forgetRouteHealth).pipe(
               Effect.andThen(signal({ _tag: "NetworkChanged", network })),
             )
           : Effect.void,
@@ -1865,16 +1869,25 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   yield* keepRunning(
     "wakeup-listener",
     wakeups.changes.pipe(
-      Stream.filter(ConnectionWakeups.reachesConnectionSupervisor),
-      Stream.runForEach((reason) =>
+      Stream.runForEach((reason) => {
+        // Focus happens on every window switch; it only shortens a scheduled wait.
+        if (reason === "application-focused") {
+          return SubscriptionRef.get(state).pipe(
+            Effect.flatMap(({ phase }) =>
+              phase === "backoff" ? signal({ _tag: "Wakeup", reason }) : Effect.void,
+            ),
+          );
+        }
         // A mobile app switch can hide a network change even after a brief suspension.
-        (reason === "network-changed" ||
-        reason === "application-active-probe" ||
-        reason === "application-active-long"
-          ? forgetSilentRoutes
-          : Effect.void
-        ).pipe(Effect.andThen(signal({ _tag: "Wakeup", reason }))),
-      ),
+        return (
+          reason === "network-changed" ||
+          reason === "application-active-probe" ||
+          reason === "application-active-long" ||
+          reason === "system-resumed"
+            ? forgetRouteHealth
+            : Effect.void
+        ).pipe(Effect.andThen(signal({ _tag: "Wakeup", reason })));
+      }),
     ),
   );
   yield* keepRunning(
@@ -1893,6 +1906,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
         yield* logUnexpectedFailure("loop", cause);
         const currentIntent = yield* Ref.get(intent);
         const lastFailure = unexpectedFailure(target).error;
+        const maxDelayMs = yield* maximumRetryDelay;
         yield* setState(
           !currentIntent.desired
             ? availableState(currentIntent, generation)
@@ -1906,11 +1920,11 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
                   attempt: 1,
                   generation,
                   lastFailure,
-                  retryAt: (yield* Clock.currentTimeMillis) + RETRY_MAX_DELAY_MS,
+                  retryAt: (yield* Clock.currentTimeMillis) + maxDelayMs,
                   refusedRouteIds: NO_REFUSED_ROUTES,
                 },
         );
-        yield* waitForRetrySignal(RETRY_MAX_DELAY_MS);
+        yield* waitForRetrySignal(maxDelayMs);
       }),
     ),
     Effect.forever,

@@ -8,8 +8,13 @@ consume the runtime. Keeping retry and session ownership here prevents competing
 
 - The [supervisor](../../packages/client-runtime/src/connection/supervisor.ts) is the sole owner of
   transport retries. Endpoint resolution and opening an RPC session are single attempts. Transient
-  failures use jittered, capped exponential backoff that resets only after a connection stays up;
-  offline and auth failures wait for an explicit wakeup.
+  failures use jittered exponential backoff. Visible clients retry sooner than hidden clients, and
+  refocusing only shortens a pending retry. The ladder resets after a stable connection or when the
+  network returns or changes. An explicit credential refusal still parks the route; a reported DPoP
+  clock mismatch retries so that correcting the clock can recover it.
+- Returning from suspension or changing network paths can try once while the OS still reports
+  offline. A failed attempt parks again unless a fresh OS signal or a retry arrives. Mobile clients
+  share a second network read when the initial foreground result is offline.
 - Foregrounding, network changes, explicit retries, offline reports, and a request the socket
   leaves unanswered probe the established session rather than blindly reconnecting (OS offline
   reports are often wrong, especially for loopback). Only a failed probe replaces the socket, with
@@ -18,6 +23,10 @@ consume the runtime. Keeping retry and session ownership here prevents competing
   wins. On mobile, a passed probe also keeps
   shell and thread subscriptions as they are: a socket that answers it has delivered every earlier
   update.
+- Desktop receives resume and unlock from Electron. Unlock uses the ordinary foreground probe. It
+  also samples usable IPv4 addresses while the main window is open because a proxy TUN can keep
+  the browser online across Wi-Fi changes. A path change restarts an in-progress setup attempt and
+  invalidates cached route failures from the old path.
 - Android stops JS timers while the app is in the background (iOS runs them only during its short
   background grace). Pings, debounces, and periodic checks go quiet there, so anything that must
   reach a host as the app backgrounds is sent from the AppState event, not behind a timer.

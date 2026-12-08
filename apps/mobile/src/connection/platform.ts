@@ -30,12 +30,17 @@ const mobileNetworkState = createMobileNetworkState({
   getNetworkState: () => Network.getNetworkStateAsync(),
   addNetworkStateListener: (listener) => Network.addNetworkStateListener(listener),
   addAppStateListener: (listener) => AppState.addEventListener("change", listener),
+  scheduleOfflineRecheck: (recheck) => {
+    const timer = setTimeout(recheck, 1_500);
+    return () => clearTimeout(timer);
+  },
 });
 
 const layerConnectivity = mobileNetworkState.layerConnectivity;
 const networkPathChanges = mobileNetworkState.networkPathChanges;
 
 const layerWakeups = Wakeups.layer({
+  visible: Effect.sync(() => AppState.currentState === "active"),
   changes: Stream.mergeAll(
     [
       Stream.callback<"application-active-probe" | "application-active-long">((queue) =>
@@ -43,15 +48,25 @@ const layerWakeups = Wakeups.layer({
           Effect.gen(function* () {
             const nowMs = yield* Clock.currentTimeMillis;
             let backgroundedAtMs = AppState.currentState === "background" ? nowMs : null;
+            let inactiveAtMs = AppState.currentState === "inactive" ? nowMs : null;
             return AppState.addEventListener("change", (state) => {
+              if (state === "inactive") {
+                if (backgroundedAtMs === null) inactiveAtMs ??= Date.now();
+                return;
+              }
               if (state === "background") {
-                backgroundedAtMs = Date.now();
+                backgroundedAtMs ??= Date.now();
                 return;
               }
               if (state === "active") {
-                const wakeup = mobileApplicationActiveWakeup(backgroundedAtMs, Date.now());
+                const wakeup = mobileApplicationActiveWakeup(
+                  backgroundedAtMs,
+                  Date.now(),
+                  inactiveAtMs,
+                );
                 if (wakeup !== null) Queue.offerUnsafe(queue, wakeup);
                 backgroundedAtMs = null;
+                inactiveAtMs = null;
               }
             });
           }),

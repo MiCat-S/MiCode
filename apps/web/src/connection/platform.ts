@@ -128,6 +128,7 @@ const networkPathChanges = Stream.callback<"network-changed">((queue) =>
 );
 
 const layerWakeups = Wakeups.layer({
+  visible: Effect.sync(() => document.visibilityState === "visible"),
   changes: Stream.mergeAll(
     [
       Stream.callback<"application-active">((queue) =>
@@ -167,6 +168,19 @@ const layerWakeups = Wakeups.layer({
       ),
       managedRelayAccountChanges(appAtomRegistry).pipe(
         Stream.map(() => "credentials-changed" as const),
+      ),
+      Stream.callback<"system-resumed" | "application-active" | "network-changed">((queue) =>
+        Effect.acquireRelease(
+          Effect.sync(() =>
+            window.desktopBridge?.onConnectionSignal?.((signal) => {
+              Queue.offerUnsafe(
+                queue,
+                signal === "screen-unlocked" ? "application-active" : signal,
+              );
+            }),
+          ),
+          (unsubscribe) => Effect.sync(() => unsubscribe?.()),
+        ).pipe(Effect.asVoid),
       ),
       networkPathChanges,
     ],

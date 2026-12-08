@@ -140,6 +140,39 @@ function collectStream<A>(stream: Stream.Stream<A>) {
 }
 
 describe("createMobileNetworkState", () => {
+  it.effect(
+    "checks a stale offline resume again even when a native event supersedes the first read",
+    () =>
+      Effect.gen(function* () {
+        const fake = makeFakeNetworkAdapter();
+        let recheck: (() => void) | undefined;
+        const network = createMobileNetworkState({
+          ...fake.adapter,
+          scheduleOfflineRecheck: (callback) => {
+            recheck = callback;
+            return () => {
+              recheck = undefined;
+            };
+          },
+        });
+        const connectivity = yield* Connectivity.Connectivity.pipe(
+          Effect.provide(network.layerConnectivity),
+        );
+        const subscriber = yield* collectStream(connectivity.changes);
+
+        fake.emitAppState("active");
+        fake.emitNetworkState({ isConnected: false, type: NONE });
+        expect(yield* Queue.take(subscriber.queue)).toBe("offline");
+        expect(recheck).toBeTypeOf("function");
+        recheck!();
+
+        fake.reads[1]!.resolve({ isConnected: true, type: WIFI });
+        expect(yield* Queue.take(subscriber.queue)).toBe("online");
+        fake.reads[0]!.resolve({ isConnected: false, type: NONE });
+        yield* subscriber.close;
+      }),
+  );
+
   it.effect("coalesces simultaneous status reads and fetches fresh state after settle", () =>
     Effect.gen(function* () {
       const fake = makeFakeNetworkAdapter();
