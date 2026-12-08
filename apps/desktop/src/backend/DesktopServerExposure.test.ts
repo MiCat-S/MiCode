@@ -283,6 +283,28 @@ describe("DesktopServerExposure", () => {
     );
   });
 
+  it.effect("does not use the proxy's fake IP for desktop pairing", () => {
+    const interfaces: Record<
+      string,
+      readonly DesktopNetworkInterfaces.DesktopNetworkInterfaceInfo[]
+    > = {
+      Mihomo: [{ address: "198.18.0.1", family: "IPv4", internal: false }],
+      en0: [{ address: "192.168.1.20", family: "IPv4", internal: false }],
+    };
+    return withHarness(
+      interfaces,
+      Effect.gen(function* () {
+        const serverExposure = yield* DesktopServerExposure.DesktopServerExposure;
+        yield* serverExposure.configureFromSettings({ port: 4173 });
+        const change = yield* serverExposure.setMode("network-accessible");
+        assert.equal(change.state.endpointUrl, "http://192.168.1.20:4173");
+
+        delete interfaces.en0;
+        assert.equal((yield* serverExposure.getState).endpointUrl, null);
+      }),
+    );
+  });
+
   it.effect("persists tailscale serve preferences atomically and retries repeated enables", () =>
     withHarness(
       emptyNetworkInterfaces,

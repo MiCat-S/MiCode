@@ -32,14 +32,18 @@ const ipv4 = (address: string, internal = false): NodeOS.NetworkInterfaceInfo =>
   cidr: `${address}/24`,
 });
 
-it("resolves wildcard hosts to a concrete external interface when one is available", () => {
-  const connectionString = resolveHeadlessConnectionString("0.0.0.0", 3773, {
-    interfaces: { en0: [ipv4("192.168.1.42")], lo0: [ipv4("127.0.0.1", true)] },
-    platform: "linux",
-  });
-
-  expect(connectionString).toBe("http://192.168.1.42:3773");
-});
+it.each([true, false])(
+  "pairs over a reachable interface with private-network-only %s",
+  (privateNetworkOnly) => {
+    expect(
+      resolveHeadlessConnectionString("0.0.0.0", 3773, {
+        interfaces: { utun5: [ipv4("198.18.0.1")], en0: [ipv4("192.168.1.42")] },
+        platform: "darwin",
+        privateNetworkOnly,
+      }),
+    ).toBe("http://192.168.1.42:3773");
+  },
+);
 
 it("skips public and container addresses for a private-network listener", () => {
   const interfaces = {

@@ -5,8 +5,10 @@ import * as NodeOS from "node:os";
 
 import {
   formatHostForUrl,
+  isFakeIpHost,
   isPrivateNetworkHost,
   isSharedAddressSpaceHost,
+  isVirtualInterface,
   isWildcardHost,
 } from "@t3tools/shared/hostClassification";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -42,27 +44,8 @@ export const isLoopbackHost = (host: string | undefined): boolean => {
   );
 };
 
-/**
- * Container, VM and Kubernetes networks (Docker, libvirt, Hyper-V, macOS's
- * `bridge100`+, kube-proxy's `kube-ipvs0`, Calico's `tunl0`, ...) have private
- * addresses only this machine reaches. A host bridge such as `br0` or
- * Proxmox's `vmbr0` carries the LAN address, so it stays listed.
- */
-const VIRTUAL_INTERFACE =
-  /^(docker|br-|veth|virbr|vmnet|vboxnet|vEthernet|podman|cni|flannel|cali|tunl|kube-ipvs|lxcbr|lxdbr|bridge[1-9]\d\d)/;
-
 // VirtualBox and VMware host-only adapters on Windows. Their names are mutable; Linux bridges can inherit these MACs.
 export const WINDOWS_HOST_ADAPTER_MAC = /^(0a:00:27|00:50:56:c0:00):/i;
-
-/**
- * systemd-nspawn's `ve-*`/`vz-*` and NixOS containers' `vb-*` name host-side
- * veths after the machine. Windows aliases are user-renameable, so these
- * prefixes only apply to Linux interface discovery.
- */
-const LINUX_CONTAINER_INTERFACE = /^(ve-|vb-|vz-)/;
-
-export const isVirtualInterface = (name: string, platform: NodeJS.Platform): boolean =>
-  VIRTUAL_INTERFACE.test(name) || (platform === "linux" && LINUX_CONTAINER_INTERFACE.test(name));
 
 /**
  * Loopback or private-range IPv4 (LAN, tailnet, CGNAT), not link-local, in
@@ -167,6 +150,7 @@ const resolveHeadlessConnectionHost = (
     (entry) =>
       !entry.internal &&
       isIpv4Family(entry.family) &&
+      !isFakeIpHost(entry.address) &&
       (!privateNetworkOnly ||
         (isPrivateNetworkAddress(entry.address) &&
           !(platform === "win32" && WINDOWS_HOST_ADAPTER_MAC.test(entry.mac)))),

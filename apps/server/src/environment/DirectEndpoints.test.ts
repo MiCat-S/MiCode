@@ -105,13 +105,13 @@ const virtualInterface = (address: string, mac = "02:42:ac:11:00:01") => [
 ];
 
 describe("resolveBoundEndpoints", () => {
-  it("lists every external IPv4 address for a wildcard bind, tagging the tailnet one", () => {
+  it("advertises LAN and tailnet addresses without the proxy's fake IP", () => {
     expect(
       resolveBoundEndpoints({
-        platform: "linux",
+        platform: "darwin",
         host: "0.0.0.0",
         port: 3773,
-        interfaces: INTERFACES,
+        interfaces: { ...INTERFACES, utun5: virtualInterface("198.18.0.1") },
       }),
     ).toEqual([
       { kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" },

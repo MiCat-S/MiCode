@@ -53,6 +53,23 @@ const ipv6PrefixMatches = (
   return (address[fullHextets]! & mask) === (prefix[fullHextets]! & mask);
 };
 
+const isFakeIpIpv4Address = (parts: readonly number[]): boolean =>
+  parts[0] === 198 && (parts[1] === 18 || parts[1] === 19);
+
+/** The IPv4 range commonly used by local proxies for fake DNS answers and TUN addresses. */
+export const isFakeIpHost = (host: string): boolean => {
+  const parts = parseIpv4Address(host);
+  return parts !== null && isFakeIpIpv4Address(parts);
+};
+
+// Host bridges such as br0 and vmbr0 can carry a real LAN address.
+const VIRTUAL_INTERFACE =
+  /^(docker|br-|veth|virbr|vmnet|vboxnet|vEthernet|podman|cni|flannel|cali|tunl|kube-ipvs|lxcbr|lxdbr|bridge[1-9]\d\d)/;
+const LINUX_CONTAINER_INTERFACE = /^(ve-|vb-|vz-)/;
+
+export const isVirtualInterface = (name: string, platform: string): boolean =>
+  VIRTUAL_INTERFACE.test(name) || (platform === "linux" && LINUX_CONTAINER_INTERFACE.test(name));
+
 const isPrivateIpv4Address = (parts: readonly number[]): boolean =>
   parts[0] === 0 ||
   parts[0] === 10 ||
@@ -61,7 +78,7 @@ const isPrivateIpv4Address = (parts: readonly number[]): boolean =>
   (parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 31) ||
   (parts[0] === 192 && parts[1] === 168) ||
   (parts[0] === 169 && parts[1] === 254) ||
-  (parts[0] === 198 && parts[1]! >= 18 && parts[1]! <= 19);
+  isFakeIpIpv4Address(parts);
 
 export const isLocalLoopbackHost = (host: string): boolean => {
   const normalized = normalizeHostname(host);
