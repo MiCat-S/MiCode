@@ -682,17 +682,22 @@ export const layerWithOptions = (
             Effect.orElseSucceed(() => defaultIdleMinutes),
           )
         : Effect.succeed(defaultIdleMinutes);
-      const idleTimeoutFor = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) => {
+      const idleTimeoutFor = Effect.fnUntraced(function* (
+        runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime,
+      ) {
         if (options.idleTimeoutMs !== undefined) {
-          return Effect.succeed(Math.max(1, options.idleTimeoutMs));
+          return Math.max(1, options.idleTimeoutMs);
         }
         const canResume =
           runtime.canResumeAfterRestart ??
           runtime.providerSession.capabilities.turns.supportsNativeResume === true;
-        return canResume
-          ? idleMinutes.pipe(Effect.map((minutes) => minutes * 60_000))
-          : Effect.succeed(NO_RESUME_IDLE_TIMEOUT_MS);
-      };
+        if (!canResume) return Math.max(1, runtime.idleTimeoutMs ?? NO_RESUME_IDLE_TIMEOUT_MS);
+
+        const minutes = yield* idleMinutes;
+        // An adapter sets its default; the user's custom duration still wins.
+        const providerDefault = runtime.idleTimeoutMs ?? defaultIdleMinutes * 60_000;
+        return Math.max(1, minutes === defaultIdleMinutes ? providerDefault : minutes * 60_000);
+      });
       const waitForIdleTimeout = (runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime) =>
         idleTimeoutFor(runtime).pipe(
           Effect.flatMap((timeout) => Effect.sleep(Duration.millis(timeout))),
