@@ -133,6 +133,7 @@ jobs:
       # The desktop build compiles the browser secret helper; Xvfb is for the launch check.
       - name: Install build libraries
         run: |
+          dpkg -s libsecret-1-dev pkg-config xvfb > /dev/null 2>&1 && exit 0
           sudo apt-get update -o Acquire::Languages=none
           sudo apt-get install -y libsecret-1-dev pkg-config xvfb
 
@@ -224,6 +225,7 @@ jobs:
       # The desktop tests compile the browser secret helper.
       - name: Install build libraries
         run: |
+          dpkg -s libsecret-1-dev pkg-config > /dev/null 2>&1 && exit 0
           sudo apt-get update -o Acquire::Languages=none
           sudo apt-get install -y libsecret-1-dev pkg-config
 
