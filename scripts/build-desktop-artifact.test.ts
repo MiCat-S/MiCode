@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off - Tests use Node's glob matcher to verify electron-builder exclusions.
 import * as NodeCrypto from "node:crypto";
+import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -877,15 +878,18 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
-  it.effect("packages the macOS preview's PR bundle as untrusted", () =>
+  // MI Code does not keep upstream's preview workflow.
+  const previewWorkflow = new URL(
+    "../.github/workflows/desktop-macos-preview-publish.yml",
+    import.meta.url,
+  );
+  const itWithPreviewWorkflow = it.effect.skipIf(!NodeFS.existsSync(previewWorkflow));
+
+  itWithPreviewWorkflow("packages the macOS preview's PR bundle as untrusted", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const workflow = yield* fs.readFileString(
-        yield* path.fromFileUrl(
-          new URL("../.github/workflows/desktop-macos-preview-publish.yml", import.meta.url),
-        ),
-      );
+      const workflow = yield* fs.readFileString(yield* path.fromFileUrl(previewWorkflow));
       const { jobs } = yield* Schema.decodeEffect(
         fromYaml(
           Schema.Struct({

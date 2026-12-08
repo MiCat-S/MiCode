@@ -1,3 +1,6 @@
+// @effect-diagnostics nodeBuiltinImport:off - Checks whether upstream's release workflow is in the repository.
+import * as NodeFS from "node:fs";
+
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
@@ -213,16 +216,19 @@ function workflowRun(workflow: string, stepName: string) {
     .join("\n");
 }
 
+// MI Code does not keep upstream's release workflow.
+const releaseWorkflow = new URL("../.github/workflows/release.yml", import.meta.url);
+
 it.layer(NodeServices.layer)("Discord release CLI and workflow", (it) => {
-  it.effect("passes the published nightly body from the workflow to ordered sends", () =>
+  const itWorkflow = it.effect.skipIf(!NodeFS.existsSync(releaseWorkflow));
+
+  itWorkflow("passes the published nightly body from the workflow to ordered sends", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const temp = yield* fs.makeTempDirectoryScoped({ prefix: "discord release " });
-      const workflow = yield* fs.readFileString(
-        yield* path.fromFileUrl(new URL("../.github/workflows/release.yml", import.meta.url)),
-      );
+      const workflow = yield* fs.readFileString(yield* path.fromFileUrl(releaseWorkflow));
       const publishedNotes =
         Array.from({ length: 50 }, () => notes).join("\n\n") +
         '\n* Literal $(touch "$RUNNER_TEMP/executed") and `touch "$RUNNER_TEMP/executed"`';
