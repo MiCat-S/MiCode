@@ -45,7 +45,7 @@ jobs:
       - name: Reject workflows MI Code does not use
         run: |
           expected=$'micode-ci.yml\nmicode-windows.yml\nrelease-desktop.yml'
-          actual="$(ls .github/workflows)"
+          actual="$(git ls-files .github/workflows | xargs -n1 basename)"
           if [[ "$actual" != "$expected" ]]; then
             echo "::error::Unexpected files in .github/workflows. Delete the ones MI Code does not use, or add them to this list."
             diff <(echo "$expected") <(echo "$actual") || true
@@ -64,6 +64,8 @@ jobs:
       # same store only to lose the race for its key.
       - name: Setup Vite+
         uses: ./.github/actions/setup-ci-deps
+        with:
+          save-pnpm-store: ${{ env.SAVE_CACHE }}
 
       - name: Cache Electron download
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -41,6 +41,8 @@
         // e2e loads its config and the scenarios by path, and starts the app script.
         "e2e.config.ts",
         "prove-scenario.ts",
+        // release-smoke.ts runs the resolver by path; MI Code has no release workflow that calls it.
+        "resolve-nightly-release.ts",
         "scenarios/*.ts",
         "setup-worktree.ts",
         "sign-macos.ts",

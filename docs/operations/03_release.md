@@ -1,5 +1,7 @@
 # Release Runbook
 
+> MI Code does not run this pipeline: `release.yml` and the other workflows named below are not in this repository (see [06_upstream-merge.md](./06_upstream-merge.md#workflows)). MI Code builds its macOS and mobile releases locally and its Windows installer with `micode-windows.yml`. The rest of this page is upstream's runbook, kept for merges.
+
 Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds).
 
 ## Channels and triggers

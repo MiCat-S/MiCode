@@ -159,3 +159,5 @@ Read the matching doc before changing code in that area; code review enforces th
 ## MI Code
 
 This repository is MI Code, a fork of T3 Code. Before merging upstream, read [06_upstream-merge.md](docs/operations/06_upstream-merge.md).
+
+CI is `.github/workflows/micode-ci.yml` on GitHub-hosted runners; it runs every suite on each push to `main`, `sync/**` and `ci/**`. After you push, read the run (`gh run list -R MiCat-S/MiCode --workflow "MI Code CI" --limit 1`, then `gh run view <id> --log-failed`) and fix a red one before other work.
