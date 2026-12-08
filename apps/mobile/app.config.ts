@@ -239,7 +239,7 @@ const config: ExpoConfig = {
   slug: "mi-code",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.3.11",
+  version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.3.12",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -254,7 +254,7 @@ const config: ExpoConfig = {
     fallbackToCacheTimeout: 0,
   },
   ios: {
-    buildNumber: "10",
+    buildNumber: "11",
     icon: variant.assets.iosIcon,
     supportsTablet: true,
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
@@ -296,7 +296,7 @@ const config: ExpoConfig = {
     },
   },
   android: {
-    versionCode: 10,
+    versionCode: 11,
     icon: variant.assets.appIcon,
     package: variant.androidPackage,
     ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
