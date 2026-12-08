@@ -131,9 +131,13 @@ jobs:
           sparse-checkout-cone-mode: false
 
       # The desktop build compiles the browser secret helper; Xvfb is for the launch check.
+      # GitHub's regional Ubuntu mirror stalls at times, and apt waits about a minute
+      # per file before it tries the next mirror, so give up on a silent one sooner.
       - name: Install build libraries
         run: |
           dpkg -s libsecret-1-dev pkg-config xvfb > /dev/null 2>&1 && exit 0
+          printf '%s\n' 'Acquire::http::Timeout "5";' 'Acquire::https::Timeout "5";' \
+            | sudo tee /etc/apt/apt.conf.d/80-mirror-timeouts > /dev/null
           sudo apt-get update -o Acquire::Languages=none
           sudo apt-get install -y libsecret-1-dev pkg-config xvfb
 
@@ -222,10 +226,13 @@ jobs:
             !/apps/mobile/modules/t3-terminal/Vendor/**/*.a
           sparse-checkout-cone-mode: false
 
-      # The desktop tests compile the browser secret helper.
+      # The desktop tests compile the browser secret helper. The timeout is for
+      # the same stalling mirror as in the Build job.
       - name: Install build libraries
         run: |
           dpkg -s libsecret-1-dev pkg-config > /dev/null 2>&1 && exit 0
+          printf '%s\n' 'Acquire::http::Timeout "5";' 'Acquire::https::Timeout "5";' \
+            | sudo tee /etc/apt/apt.conf.d/80-mirror-timeouts > /dev/null
           sudo apt-get update -o Acquire::Languages=none
           sudo apt-get install -y libsecret-1-dev pkg-config
 

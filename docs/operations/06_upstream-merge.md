@@ -40,7 +40,7 @@ A workflow MI Code deleted and upstream changed stops the merge as a delete/modi
 
 ## Verifying a merge
 
-MI Code CI runs every suite on GitHub's runners in about five minutes, so a merge is verified there before it reaches `main`. Do not run the full suites locally: they take about half an hour, because the server's tests run one file at a time.
+MI Code CI runs every suite on GitHub's runners in five to eight minutes, so a merge is verified there before it reaches `main`. Do not run the full suites locally: they take about half an hour, because the server's tests run one file at a time.
 
 1. Take upstream's `pnpm-lock.yaml` and run `vp i`.
 2. Run the checks that fail fast: `vp run typecheck`, `vp run knip:check`, `vp run i18n:check`, and `vp fmt --check` and `vp lint` on the files both sides changed. Before the merge commit those are the files that differ from both parents:
