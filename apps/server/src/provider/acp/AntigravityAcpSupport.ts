@@ -269,6 +269,7 @@ export function antigravityPermissionDisposition(
   if (
     (policy.runtimeMode === "auto" || policy.runtimeMode === "auto-accept-edits") &&
     (policy.approvalPolicy === undefined || policy.approvalPolicy === "never") &&
+    request.subject?.type !== "command" &&
     isAntigravityT3McpRequest(request)
   ) {
     return "allow";

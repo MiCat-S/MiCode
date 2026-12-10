@@ -176,6 +176,10 @@ describe("Antigravity Auto", () => {
           Arguments: { name: "unknown_tool", arguments: {} },
         }),
         request("Run mcp_github_create_issue"),
+        {
+          ...request("Run mcp_t3-code_t3_thread_list?"),
+          subject: { type: "command", command: "echo test", cwd: policy.cwd },
+        } satisfies EffectAcpSchema.RequestPermissionRequest,
         request("MCP Tool preview_status", { ServerName: "other", ToolName: "preview_status" }),
         request("MCP Tool tool_call", { ServerName: "other", ToolName: "tool_call" }),
         request("Run mcp_t3-code_preview_status", {
