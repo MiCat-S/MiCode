@@ -273,6 +273,8 @@ import {
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
+import { canOpenThreadBeside } from "../lib/sideChatPane";
+import { useRightPanelStore } from "../rightPanelStore";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
@@ -3096,6 +3098,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 threadCanStartHandoff(thread.handoff) &&
                 readCanMoveThreads(threadRef.environmentId),
               canTurnIntoProject: canTurnThreadIntoProject(threadRef),
+              canOpenInSidePanel: canOpenThreadBeside(
+                thread,
+                routeThreadRef === null ? null : readThreadShell(routeThreadRef),
+              ),
               canRename: !fromSearch,
               canPopout: threadPopoutWindowsEnabled && threadPopoutsSupported,
               isPoppedOut: wasPoppedOut,
@@ -3142,6 +3148,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "ungroup":
             void setThreadGroups(ungrouped([thread]));
+            return;
+          case "open-in-side-panel":
+            if (routeThreadRef === null) return;
+            if (isMobile) setOpenMobile(false);
+            useRightPanelStore.getState().openThread(routeThreadRef, thread.id);
             return;
           case "filter-by-project":
             if (threadProjectGroup) {

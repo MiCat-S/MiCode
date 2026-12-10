@@ -11,6 +11,7 @@ import type {
 
 import type { ToolCallDiffTarget } from "../diffPanelStore";
 import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { useNavigate } from "@tanstack/react-router";
 
 import { getClientSettings } from "../hooks/useSettings";
@@ -61,6 +62,24 @@ function canOpenThreadInPanel(
   if (panelRef === null) return false;
   const host = rightPanelHostRef(panelRef);
   return host.environmentId === threadRef.environmentId && host.threadId !== threadRef.threadId;
+}
+
+/**
+ * Whether `thread` can open as a tab beside `host`, the thread on the main screen. Only another
+ * thread of the same project can: an embedded thread's files open in its host's checkout.
+ */
+export function canOpenThreadBeside(
+  thread: Pick<EnvironmentThreadShell, "environmentId" | "id" | "projectId">,
+  host: Pick<EnvironmentThreadShell, "environmentId" | "id" | "projectId"> | null,
+): boolean {
+  return (
+    host !== null &&
+    host.projectId === thread.projectId &&
+    canOpenThreadInPanel(
+      scopeThreadRef(thread.environmentId, thread.id),
+      scopeThreadRef(host.environmentId, host.id),
+    )
+  );
 }
 
 /**

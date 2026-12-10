@@ -112,6 +112,7 @@ On web and desktop, subagents, side chats, and [threads on linked machines](./re
 
 ![The right panel, highlighted, open beside a thread. Its + button opens a new tab: Browser, Terminal, Files, Diff, Pull request, Linked items, Device, or Side chat](./images/right-panel.webp)
 
+- To open any other thread of the same project there, right-click it in the sidebar and choose **Open in side panel**.
 - Hold `Cmd`/`Ctrl` while clicking (or middle-click) to open in the main view instead.
 - Change the default in **Settings → Chat → Open subagents and side chats in**.
 - From a right-panel tab, choose **Open in main view** to promote it.
