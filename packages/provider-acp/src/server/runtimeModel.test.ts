@@ -608,7 +608,7 @@ describe("AcpRuntimeModel", () => {
       pathOnlyEdit("/repo/probe.txt"),
     );
     expect(acpChangedPathsOfToolCall(inWorkspaceMerged.toolCall)).toEqual(["/repo/probe.txt"]);
-    expect(acpPermissionDisposition(autoEditPolicy, inWorkspaceMerged)).toBe("allow");
+    expect(acpPermissionDisposition(autoEditPolicy, inWorkspaceMerged)).toBe("ask");
     expect(acpPermissionDisposition(workspaceWritePolicy, inWorkspaceMerged)).toBe("allow");
 
     const outOfWorkspaceMerged = withTrackedPermissionToolCall(

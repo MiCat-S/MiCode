@@ -407,7 +407,7 @@ describe("makeRelayDeviceRegistrationRequest", () => {
     );
   });
 
-  it.effect("registers the device again when the relay no longer has it", () => {
+  itWithRelay("registers the device again when the relay no longer has it", () => {
     const calls: Array<string> = [];
     let rejectLiveActivity = true;
     vi.stubGlobal("fetch", (request: RequestInfo | URL) => {
