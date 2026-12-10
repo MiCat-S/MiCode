@@ -165,8 +165,8 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
         message: UPDATE_MESSAGE,
       });
     }
-    // Copy each time so the read follows the instance's current sign-in, not an older account.
     yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
+    // Copy each time so the read follows the instance's current sign-in, not an older account.
     yield* fs.copyFile(tokenPath, usageTokenPath);
     yield* fs.chmod(usageTokenPath, 0o600);
     const env = antigravityUsageEnvironment(input.environment, usageHome, caBundlePath);

@@ -313,7 +313,7 @@ export function acpPermissionDisposition(
   request: EffectAcpSchema.RequestPermissionRequest,
 ): AcpPermissionDisposition {
   const disposition = acpOperationDisposition(runtimePolicy, {
-    kind: request.toolCall.kind,
+    kind: request.subject?.type === "command" ? "execute" : request.toolCall.kind,
     changedPaths: acpChangedPathsOfToolCall(request.toolCall),
   });
   // The agent explicitly requested the user's permission; a coarse tool kind cannot grant it.
