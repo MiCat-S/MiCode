@@ -236,11 +236,14 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     );
 
     // The organization ID comes from Claude's sign-in file, which T3 reads only with usage access.
-    const readOrganizationId = usageAccess.pipe(
-      Effect.flatMap((allowed) =>
-        allowed ? ClaudeResetCredits.readClaudeOrganizationId(accountConfigPath) : Effect.undefined,
-      ),
-    );
+    const readOrganizationId = (enabled: boolean) =>
+      usageAccess.pipe(
+        Effect.flatMap((allowed) =>
+          enabled && allowed
+            ? ClaudeResetCredits.readClaudeOrganizationId(accountConfigPath)
+            : Effect.undefined,
+        ),
+      );
     // Per-instance cache keyed on what a probe may read, so one made without usage or sign-in
     // access is never reused once that is allowed.
     // A transient miss may reuse the last account once, but its usage windows keep their age.
@@ -248,15 +251,11 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
     const capabilitiesProbeCache = yield* Cache.makeWith(
       ({ includeUsage }: ClaudeCapabilitiesProbeKey) =>
         probeClaudeCapabilities(effectiveConfig, processEnv, stateDir, true, includeUsage).pipe(
-          Effect.flatMap((capabilities) =>
-            readOrganizationId.pipe(
-              Effect.map((workspaceId) => ({
-                _tag: "fresh" as const,
-                capabilities:
-                  workspaceId === undefined ? capabilities : { ...capabilities, workspaceId },
-              })),
-            ),
-          ),
+          Effect.zipWith(readOrganizationId(includeUsage), (capabilities, workspaceId) => ({
+            _tag: "fresh" as const,
+            capabilities:
+              workspaceId === undefined ? capabilities : { ...capabilities, workspaceId },
+          })),
           Effect.tap(({ capabilities }) =>
             Ref.set(lastGoodCapabilities, capabilities).pipe(
               Effect.andThen(modelRoutes.record(capabilities.models ?? [])),
@@ -268,7 +267,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
               Effect.flatMap((capabilities) =>
                 capabilities === undefined
                   ? Effect.fail(error)
-                  : readOrganizationId.pipe(
+                  : readOrganizationId(includeUsage).pipe(
                       Effect.flatMap((workspaceId) =>
                         workspaceId === capabilities.workspaceId
                           ? Effect.succeed({
@@ -371,7 +370,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         Boolean(capabilities.subscriptionType) &&
         !capabilities.apiKeySource &&
         !processEnv.CLAUDE_CODE_OAUTH_TOKEN?.trim();
-      const workspaceId = usesSavedOAuth ? yield* readOrganizationId : undefined;
+      const workspaceId = yield* readOrganizationId(usesSavedOAuth);
       const auth =
         capabilities.email || workspaceId
           ? {
@@ -438,12 +437,8 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
               enableProviderUpdateChecks: settings.enableProviderUpdateChecks,
             }),
           ),
-          Effect.flatMap((enrichedSnapshot) =>
-            modelCatalog.pipe(
-              Effect.map((catalog) =>
-                scopeClaudeUpgradeMessageToChannel(catalog, enrichedSnapshot),
-              ),
-            ),
+          Effect.zipWith(modelCatalog, (enrichedSnapshot, catalog) =>
+            scopeClaudeUpgradeMessageToChannel(catalog, enrichedSnapshot),
           ),
           Effect.provideService(HttpClient.HttpClient, httpClient),
           Effect.provideService(ProviderLatestVersions.ProviderLatestVersions, latestVersions),
@@ -582,6 +577,7 @@ export const ClaudeDriver: ProviderDriver<ClaudeSettings, ClaudeDriverEnv, Path.
         ),
       orchestrationAdapter,
       textGeneration,
+      investigatesCheckout: true,
       consumeResetCredit,
       auth,
     } satisfies ProviderInstance;

@@ -527,19 +527,16 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
       );
       yield* Effect.addFinalizer(() => Effect.sync(() => query.mockRestore()));
 
-      const { registry } = yield* makeProviderInstanceRegistry<ClaudeDriverEnv>({
-        drivers: [ClaudeDriver],
-        configMap: {
-          [claudeId]: {
-            driver: ProviderDriverKind.make("claudeAgent"),
+      const { registry } = yield* makeClaudeUsageRegistry({
+        [claudeId]: {
+          driver: ProviderDriverKind.make("claudeAgent"),
+          enabled: true,
+          usageAccess: "allowed",
+          config: makeClaudeConfig({
             enabled: true,
-            usageAccess: "allowed",
-            config: makeClaudeConfig({
-              enabled: true,
-              binaryPath: fixtures.claudeBinaryPath,
-              homePath: fixtures.claudeHomePath,
-            }),
-          },
+            binaryPath: fixtures.claudeBinaryPath,
+            homePath: fixtures.claudeHomePath,
+          }),
         },
       });
       const claude = yield* registry.getInstance(claudeId);
@@ -551,7 +548,7 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
         auth: { status: "authenticated", email: "account-a@example.com", workspaceId: "org-a" },
         slashCommands: expect.arrayContaining([expect.objectContaining({ name: "last-good" })]),
       });
-      expect(first.usageLimits?.unavailable).toBeUndefined();
+      expect(first.usageLimits?.windows[0]?.usedPercent).toBe(12);
       expect(probeCount).toBe(1);
 
       yield* TestClock.adjust("1 second");
@@ -721,6 +718,12 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
         const after = yield* instance!.snapshot.refresh;
         expect(after.usageLimits?.resetCredits?.nextCreditId).toBe("grant_a");
         expect(after.auth.workspaceId).toBe("fake-org");
+
+        const settings = yield* ServerSettings.ServerSettingsService;
+        yield* settings.updateSettings({ providerUsageEnabled: false });
+        const disabled = yield* instance!.snapshot.refresh;
+        expect(disabled.auth.workspaceId).toBeUndefined();
+        expect(disabled.usageLimits).toBeUndefined();
       }).pipe(Effect.provideService(HostProcess.Platform, "linux"), Effect.provide(layerTest)),
   );
 

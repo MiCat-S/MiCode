@@ -23,6 +23,7 @@ export const resolve = Effect.fn("BrowserUploadPaths.resolve")(function* (
   const workspace =
     thread.worktreePath ??
     (yield* projects.getById(thread.projectId).pipe(
+      Effect.tapError(Effect.logWarning),
       Effect.mapError(
         () =>
           new OrchestratorMcpFailure({
@@ -44,6 +45,7 @@ export const resolve = Effect.fn("BrowserUploadPaths.resolve")(function* (
       ),
     ));
   const root = yield* fs.realPath(workspace).pipe(
+    Effect.tapError(Effect.logWarning),
     Effect.mapError(
       () =>
         new OrchestratorMcpFailure({

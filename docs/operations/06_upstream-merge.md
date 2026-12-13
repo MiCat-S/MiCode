@@ -16,7 +16,7 @@ Keep upstream settings and contract fields even when MI Code has no use for them
 
 Do not delete upstream tests because MI Code does not ship the feature. Measured on the 2026-12-05 merge, every Connect and relay test on the server together ran in under five seconds, and a deleted upstream file conflicts on each later merge.
 
-`apps/mobile-nitro` is upstream's trial app. MI Code does not build or release it and does not port fork changes into it. Its `typecheck` task in `apps/mobile-nitro/vite.config.ts` is removed because it uses the Jira tracker API and other code that MI Code holds out or moved.
+`apps/mobile-nitro` is upstream's trial app. MI Code does not build or release it and does not port fork changes into it. `vp run check` skips it through the lint `ignorePatterns` in the root `vite.config.ts`, because it uses the Jira tracker API and other code that MI Code holds out or moved.
 
 ## Translation catalogs
 
@@ -43,7 +43,7 @@ A workflow MI Code deleted and upstream changed stops the merge as a delete/modi
 MI Code CI runs every suite on GitHub's runners in five to eight minutes, so a merge is verified there before it reaches `main`. Do not run the full suites locally: they take about half an hour, because the server's tests run one file at a time.
 
 1. Take upstream's `pnpm-lock.yaml` and run `vp i`.
-2. Run the checks that fail fast: `vp run typecheck`, `vp run knip:check`, `vp run i18n:check`, and `vp fmt --check` and `vp lint` on the files both sides changed. Before the merge commit those are the files that differ from both parents:
+2. Run the checks that fail fast: `vp run check` (format, lint and types for the whole workspace), `vp run knip:check` and `vp run i18n:check`. When `vp run check` is noisy, pass it the files both sides changed first. Before the merge commit those are the files that differ from both parents:
 
    ```sh
    comm -12 <(git diff --name-only HEAD | sort) <(git diff --name-only upstream/main | sort)

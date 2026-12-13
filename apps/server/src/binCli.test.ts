@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Exercises the CLI help in a subprocess.
 import * as NodeURL from "node:url";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";

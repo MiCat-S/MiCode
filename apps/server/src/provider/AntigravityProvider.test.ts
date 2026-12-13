@@ -142,6 +142,7 @@ const makeHarness = Effect.fn("makeAntigravityProviderHarness")(function* (
     readonly safe?: boolean;
     readonly probeUsage?: Effect.Effect<ServerProviderUsageLimits>;
     readonly usageEnabled?: boolean;
+    readonly accountEmail?: Effect.Effect<string | undefined>;
     readonly usageAccess?: Effect.Effect<boolean>;
     readonly rememberedRuntimeModes?: ReadonlyArray<RuntimeMode>;
   } = {},
@@ -164,6 +165,7 @@ const makeHarness = Effect.fn("makeAntigravityProviderHarness")(function* (
         ? {
             usage: {
               probe: options.probeUsage,
+              accountEmail: options.accountEmail ?? Effect.undefined,
               clear: Effect.void,
               enabled: SubscriptionRef.get(usageEnabled),
               subscribe: Effect.succeed(SubscriptionRef.changes(usageEnabled).pipe(Stream.drop(1))),
@@ -780,34 +782,50 @@ it.layer(layerTest)("Antigravity provider snapshots", (it) => {
     }),
   );
 
-  it.effect("reads and publishes quota only while provider usage is enabled", () =>
-    Effect.gen(function* () {
-      const reads = yield* Ref.make(0);
-      const limits = {
-        checkedAt: "2026-10-09T12:00:00.000Z",
-        windows: [{ id: "gemini-5h", kind: "session", label: "Gemini · 5-hour", usedPercent: 10 }],
-      } satisfies ServerProviderUsageLimits;
-      const harness = yield* makeHarness({
-        usageEnabled: false,
-        probeUsage: Ref.update(reads, (count) => count + 1).pipe(Effect.as(limits)),
-      });
-      yield* harness.initialize;
-      yield* Ref.set(harness.probe, Effect.succeed(initializeResult));
-      yield* harness.provider.onSessionStarted(started);
-      yield* harness.provider.snapshot.refresh;
-      expect((yield* harness.provider.snapshot.getSnapshot).usageLimits).toBeUndefined();
-      expect(yield* Ref.get(reads)).toBe(0);
+  it.effect(
+    "reads and publishes quota and account email only while provider usage is enabled",
+    () =>
+      Effect.gen(function* () {
+        let emailReads = 0;
+        const reads = yield* Ref.make(0);
+        const limits = {
+          checkedAt: "2026-10-09T12:00:00.000Z",
+          windows: [
+            { id: "gemini-5h", kind: "session", label: "Gemini · 5-hour", usedPercent: 10 },
+          ],
+        } satisfies ServerProviderUsageLimits;
+        const harness = yield* makeHarness({
+          usageEnabled: false,
+          accountEmail: Effect.sync(() => {
+            emailReads += 1;
+            return "person@example.com";
+          }),
+          probeUsage: Ref.update(reads, (count) => count + 1).pipe(Effect.as(limits)),
+        });
+        yield* harness.initialize;
+        yield* Ref.set(harness.probe, Effect.succeed(initializeResult));
+        yield* harness.provider.onSessionStarted(started);
+        yield* harness.provider.snapshot.refresh;
+        expect((yield* harness.provider.snapshot.getSnapshot).usageLimits).toBeUndefined();
+        expect(yield* Ref.get(reads)).toBe(0);
+        expect(emailReads).toBe(0);
 
-      const published = yield* harness.nextPublish((snapshot) => !!snapshot.usageLimits);
-      yield* SubscriptionRef.set(harness.usageEnabled, true);
-      expect((yield* published)?.usageLimits).toEqual(limits);
+        const published = yield* harness.nextPublish((snapshot) => !!snapshot.usageLimits);
+        yield* SubscriptionRef.set(harness.usageEnabled, true);
+        const enabled = yield* published;
+        expect(enabled?.usageLimits).toEqual(limits);
+        expect(enabled?.auth.email).toBe("person@example.com");
+        const enabledReads = emailReads;
 
-      const cleared = yield* harness.nextPublish((snapshot) => !snapshot.usageLimits);
-      yield* SubscriptionRef.set(harness.usageEnabled, false);
-      expect((yield* cleared)?.usageLimits).toBeUndefined();
-      yield* harness.provider.onSessionStarted(started);
-      expect(yield* Ref.get(reads)).toBe(1);
-    }),
+        const cleared = yield* harness.nextPublish((snapshot) => !snapshot.usageLimits);
+        yield* SubscriptionRef.set(harness.usageEnabled, false);
+        const disabled = yield* cleared;
+        expect(disabled?.usageLimits).toBeUndefined();
+        expect(disabled?.auth.email).toBeUndefined();
+        yield* harness.provider.onSessionStarted(started);
+        expect(yield* Ref.get(reads)).toBe(1);
+        expect(emailReads).toBe(enabledReads);
+      }),
   );
 
   it.effect(

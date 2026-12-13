@@ -706,6 +706,32 @@ describe("EnvironmentSupervisor", () => {
     }),
   );
 
+  // MI Code restarts the attempt and the ladder on a network change, so an app wake stands in.
+  it.effect("an app wake during failed setup shortens one wait and preserves backoff", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({
+        prepare: () => Effect.sleep("100 millis").pipe(Effect.andThen(Effect.fail(transient()))),
+      });
+      const supervisor = yield* EnvironmentSupervisor.make(LAN_ENTRY, {
+        initiallyDesired: true,
+      }).pipe(Effect.provide(harness.dependencies));
+
+      // The harness draws the maximum jitter. Even repeated wakes during setup
+      // must leave the third failure on its original rung.
+      for (const [index, delay] of [2_000, 2_000, 8_000].entries()) {
+        if (index > 0) yield* harness.wake("application-active");
+        yield* TestClock.adjust("100 millis");
+        const state = yield* SubscriptionRef.get(supervisor.state);
+        expect(state).toMatchObject({
+          phase: "backoff",
+          attempt: index + 1,
+          retryAt: (yield* Clock.currentTimeMillis) + delay,
+        });
+        yield* TestClock.adjust(delay);
+      }
+    }).pipe(Effect.provide(TestClock.layer())),
+  );
+
   it.effect.each([{ label: "fails", cause: Cause.fail(blocked()) }])(
     "keeps a blocked host that $label idle until an external signal requests another attempt",
     ({ cause }) =>
@@ -1125,9 +1151,12 @@ describe("EnvironmentSupervisor", () => {
 
   it.effect("keeps a live socket that answers before its replacement connects", () =>
     Effect.gen(function* () {
+      const finishClose = yield* Deferred.make<void>();
       const harness = yield* makeHarness({
         probe: (attempt) => (attempt === 1 ? Effect.sleep("300 millis") : Effect.void),
         ready: (attempt) => (attempt === 1 ? Effect.void : Effect.sleep("1 second")),
+        // Interrupting the config subscription can wait a second for the socket to open.
+        release: (attempt) => (attempt === 2 ? Deferred.await(finishClose) : Effect.void),
       });
       const supervisor = yield* EnvironmentSupervisor.make(TARGET_ENTRY, {
         initiallyDesired: true,
@@ -1135,10 +1164,11 @@ describe("EnvironmentSupervisor", () => {
 
       yield* awaitState(supervisor.state, (state) => state.phase === "connected");
       yield* harness.wake("application-active-probe");
-      yield* TestClock.adjust("5 seconds");
+      yield* TestClock.adjust("300 millis");
 
-      expect((yield* SubscriptionRef.get(supervisor.state)).generation).toBe(1);
-      // The replacement started, and closed when the probe answered.
+      const resumed = yield* SubscriptionRef.get(supervisor.state);
+      yield* Deferred.succeed(finishClose, undefined);
+      expect(resumed).toMatchObject({ generation: 1, confirmedResumes: 1 });
       expect(yield* Ref.get(harness.sessionCount)).toBe(2);
       expect(yield* Ref.get(harness.releaseCount)).toBe(1);
     }).pipe(Effect.provide(TestClock.layer())),

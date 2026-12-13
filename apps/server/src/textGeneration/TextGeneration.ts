@@ -58,13 +58,17 @@ export const make = Effect.gen(function* () {
     ) => Effect.Effect<A, TextGenerationError>,
   ) {
     const fail = (detail: string) => new TextGenerationError({ operation, detail });
+    // Only an agent that reads the checkout can write a review guide; a text generator is none.
+    if (
+      operation === "generateReviewGuide" &&
+      (yield* registry.getInstance(selection.instanceId))?.investigatesCheckout !== true
+    ) {
+      return yield* fail(
+        "Review guides need a coding agent that can read the checkout. Pick Codex or Claude as the review guide model in Settings → Source control & issues.",
+      );
+    }
     const textGenerator = yield* textGenerators.runner(selection.instanceId);
     if (textGenerator !== undefined) {
-      if (operation === "generateReviewGuide") {
-        return yield* fail(
-          "Review guides need a coding agent that can read the checkout. Pick Codex or Claude as the review guide model in Settings → Source control & issues.",
-        );
-      }
       return yield* invoke(
         TextGenerationOperations.fromRunner("TextGenerator", textGenerator),
         selection,

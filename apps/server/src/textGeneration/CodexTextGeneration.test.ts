@@ -5,6 +5,7 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
+import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
 import * as ProviderInstallationGate from "../provider/ProviderInstallationGate.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -60,6 +61,9 @@ interface FakeCodexInput {
   requireInstructions?: string;
   requireMcpServersOff?: ReadonlyArray<string>;
   forbidOriginatorOverride?: boolean;
+  requireCanonicalOutputPath?: boolean;
+  requireDaybreakOff?: boolean;
+  cliProbeVersion?: string | null | undefined;
 }
 
 function makeFakeCodexBinary(dir: string, input: FakeCodexInput) {
@@ -77,6 +81,9 @@ function makeFakeCodexBinary(dir: string, input: FakeCodexInput) {
     requireInstructions: input.requireInstructions ?? null,
     requireMcpServersOff: input.requireMcpServersOff ?? [],
     forbidOriginatorOverride: input.forbidOriginatorOverride ?? false,
+    requireCanonicalOutputPath: input.requireCanonicalOutputPath ?? false,
+    requireDaybreakOff: input.requireDaybreakOff ?? false,
+    cliProbeVersion: input.cliProbeVersion === undefined ? "0.174.0" : input.cliProbeVersion,
     stderr: input.stderr ?? null,
     output: input.output,
     exitCode: input.exitCode ?? 0,
@@ -90,6 +97,10 @@ function makeFakeCodexBinary(dir: string, input: FakeCodexInput) {
         'import * as NodeFS from "node:fs";',
         `const check = ${check};`,
         "const args = process.argv.slice(2);",
+        'if (args.includes("--version")) {',
+        '  console.log(check.cliProbeVersion === null ? "unknown" : `codex-cli ${check.cliProbeVersion}`);',
+        "  process.exit(0);",
+        "}",
         'const isMcpList = args.includes("mcp") && args.includes("list");',
         ...(input.lifecycle === undefined
           ? []
@@ -110,6 +121,7 @@ function makeFakeCodexBinary(dir: string, input: FakeCodexInput) {
         "let seenImage = false;",
         'let seenServiceTier = "";',
         'let seenReasoningEffort = "";',
+        "let daybreak = true;",
         'let instructions = "";',
         "for (let index = 0; index < args.length; index += 1) {",
         '  if (args[index] === "--image") {',
@@ -118,6 +130,7 @@ function makeFakeCodexBinary(dir: string, input: FakeCodexInput) {
         '  } else if (args[index] === "--config") {',
         "    index += 1;",
         '    const value = args[index] ?? "";',
+        '    if (value.startsWith("daybreak=")) daybreak = JSON.parse(value.slice("daybreak=".length));',
         '    if (value.startsWith("developer_instructions=")) instructions = JSON.parse(value.slice("developer_instructions=".length));',
         '    if (value.startsWith("service_tier=")) seenServiceTier = value;',
         '    if (value.startsWith("model_reasoning_effort=")) seenReasoningEffort = value;',
@@ -160,10 +173,14 @@ function makeFakeCodexBinary(dir: string, input: FakeCodexInput) {
         "for (const name of check.requireMcpServersOff) {",
         '  if (!offServers.has(name)) fail("MCP server left on: " + name, 13);',
         "}",
+        'if (check.requireDaybreakOff && daybreak) fail("Daybreak is unavailable for this model", 15);',
         "if (check.forbidOriginatorOverride && process.env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE !== undefined) {",
         '  fail("unexpected originator: " + process.env.CODEX_INTERNAL_ORIGINATOR_OVERRIDE, 14);',
         "}",
         'if (check.requiredCwd !== null && process.cwd() !== check.requiredCwd) fail("cannot inspect checkout", 10);',
+        "if (check.requireCanonicalOutputPath && outputPath !== null && NodeFS.realpathSync(outputPath) !== outputPath) {",
+        '  fail("output path is not canonical: " + outputPath, 16);',
+        "}",
         'if (check.requireInstructions !== null && !instructions.includes(check.requireInstructions)) fail("missing writer task", 11);',
         "if (check.requireArg !== null && !originalArgs.includes(` ${check.requireArg} `)) {",
         '  fail("missing arg: " + check.requireArg, 8);',
@@ -200,6 +217,15 @@ function makeFakeCodexBinary(dir: string, input: FakeCodexInput) {
       ].join("\n"),
     });
   });
+}
+
+function setTempDirectory(directory: string): () => void {
+  const previous = process.env.TMPDIR;
+  process.env.TMPDIR = directory;
+  return () => {
+    if (previous === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = previous;
+  };
 }
 
 function withFakeCodexEnv<A, E, R>(
@@ -458,6 +484,33 @@ it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
     ),
   );
 
+  it.effect.each([
+    { cliVersion: null, strict: false, expected: true },
+    { cliVersion: "0.174.0", cliProbeVersion: "0.160.0", strict: true, expected: false },
+    { cliVersion: "0.161.0", cliProbeVersion: "0.161.0", strict: true, expected: true },
+    { cliVersion: "0.174.0", cliProbeVersion: null, strict: true, expected: false },
+  ])("turns off inherited Daybreak when the CLI accepts it ($cliVersion, strict=$strict)", (row) =>
+    withFakeCodexEnv(
+      {
+        output: JSON.stringify({ title: "Background title" }),
+        cliVersion: row.cliVersion,
+        cliProbeVersion: row.cliProbeVersion,
+        launchArgs: `${row.strict ? "--strict-config " : ""}${row.expected ? "--config daybreak=true" : ""}`,
+        requireDaybreakOff: row.expected,
+        ...(row.expected ? {} : { forbidArg: "--config daybreak=false" }),
+      },
+      (textGeneration) =>
+        Effect.gen(function* () {
+          const result = yield* textGeneration.generateThreadTitle({
+            cwd: process.cwd(),
+            message: "Describe this change",
+            modelSelection: DEFAULT_TEST_MODEL_SELECTION,
+          });
+          expect(result.title).toBe("Background title");
+        }),
+    ),
+  );
+
   it.effect("passes exec-safe launch args into codex exec", () =>
     withFakeCodexEnv(
       {
@@ -504,6 +557,34 @@ it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
           expect(generated.branch).toBe("feat/background-generation");
         }),
     ),
+  );
+
+  it.effect("passes Codex a canonical output path when the temp directory is a symlink", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const realTemp = yield* fs.makeTempDirectoryScoped({ prefix: "t3code-codex-real-" });
+      const linkParent = yield* fs.makeTempDirectoryScoped({ prefix: "t3code-codex-link-" });
+      const linkedTemp = path.join(linkParent, "tmp");
+      yield* fs.symlink(realTemp, linkedTemp);
+      const restoreTempDirectory = setTempDirectory(linkedTemp);
+      yield* Effect.addFinalizer(() => Effect.sync(restoreTempDirectory));
+      yield* withFakeCodexEnv(
+        {
+          output: JSON.stringify({ title: "Canonical title" }),
+          requireCanonicalOutputPath: true,
+        },
+        (textGeneration) =>
+          Effect.gen(function* () {
+            const result = yield* textGeneration.generateThreadTitle({
+              cwd: process.cwd(),
+              message: "Describe this change",
+              modelSelection: DEFAULT_TEST_MODEL_SELECTION,
+            });
+            expect(result.title).toBe("Canonical title");
+          }),
+      );
+    }),
   );
 });
 
@@ -660,85 +741,118 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
   }),
 );
 
-it.effect("a review guide aimed at a text generator fails without calling another provider", () =>
-  Effect.gen(function* () {
-    const claude = ProviderInstanceId.make("claudeAgent");
-    const driver = ProviderDriverKind.make("claudeAgent");
-    const calls: ModelSelection[] = [];
-    const instance = {
-      instanceId: claude,
-      driverKind: driver,
-      continuationIdentity: { driverKind: driver, continuationKey: claude },
-      displayName: undefined,
-      enabled: true,
-      snapshot: {
-        getSnapshot: Effect.succeed<ServerProvider>({
-          instanceId: claude,
-          driver,
-          enabled: true,
-          installed: true,
-          status: "ready",
-          auth: { status: "authenticated" },
-          version: null,
-          checkedAt: "1970-01-01T00:00:00Z",
-          models: [],
-          slashCommands: [],
-          skills: [],
-        }),
-      } as ProviderInstance["snapshot"],
-      orchestrationAdapter: {} as ProviderInstance["orchestrationAdapter"],
-      textGeneration: TextGeneration.TextGeneration.of({
-        generateCommitMessage: () => Effect.die("unused"),
-        generatePrContent: () => Effect.die("unused"),
-        generateBranchName: () => Effect.die("unused"),
-        generateThreadTitle: () => Effect.die("unused"),
-        generatePromptEnhancement: () => Effect.die("unused"),
-        generateTranscriptionPostProcessing: () => Effect.die("unused"),
-        generateReviewGuide: (input) =>
-          Effect.sync(() => {
-            calls.push(input.modelSelection);
-            return {} as TextGeneration.ReviewGuideGenerationResult;
+it.effect.each(["openrouter", "opencode"] as const)(
+  "a review guide aimed at %s fails without calling another provider",
+  (writer) =>
+    Effect.gen(function* () {
+      const claude = ProviderInstanceId.make("claudeAgent");
+      const driver = ProviderDriverKind.make("claudeAgent");
+      const calls: ModelSelection[] = [];
+      const instance = {
+        instanceId: claude,
+        driverKind: driver,
+        continuationIdentity: { driverKind: driver, continuationKey: claude },
+        displayName: undefined,
+        enabled: true,
+        snapshot: {
+          getSnapshot: Effect.succeed<ServerProvider>({
+            instanceId: claude,
+            driver,
+            enabled: true,
+            installed: true,
+            status: "ready",
+            auth: { status: "authenticated" },
+            version: null,
+            checkedAt: "1970-01-01T00:00:00Z",
+            models: [],
+            slashCommands: [],
+            skills: [],
           }),
-      }),
-    } satisfies ProviderInstance;
-    const serviceWith = (instances: ReadonlyArray<ProviderInstance>) =>
-      TextGeneration.make.pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            Layer.mock(ProviderInstanceRegistry.ProviderInstanceRegistry)({
-              listInstances: Effect.succeed(instances),
-              getInstance: (id) =>
-                Effect.succeed(instances.find((candidate) => candidate.instanceId === id)),
+        } as ProviderInstance["snapshot"],
+        orchestrationAdapter: {} as ProviderInstance["orchestrationAdapter"],
+        investigatesCheckout: true,
+        textGeneration: TextGeneration.TextGeneration.of({
+          generateCommitMessage: () => Effect.die("unused"),
+          generatePrContent: () => Effect.die("unused"),
+          generateBranchName: () => Effect.die("unused"),
+          generateThreadTitle: () => Effect.die("unused"),
+          generatePromptEnhancement: () => Effect.die("unused"),
+          generateTranscriptionPostProcessing: () => Effect.die("unused"),
+          generateReviewGuide: (input) =>
+            Effect.sync(() => {
+              calls.push(input.modelSelection);
+              return {} as TextGeneration.ReviewGuideGenerationResult;
             }),
-            ServerSettings.layerTest({}),
-            Layer.mock(TextGenerators.TextGenerators)({
-              runner: (id) =>
-                Effect.succeed(
-                  id === "openrouter"
-                    ? () => Effect.die("the text generator cannot investigate")
-                    : undefined,
-                ),
-            }),
-            Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
-              resolveLink: () => Effect.die("unused"),
-            }),
-            ProviderInstallationGate.layer,
+        }),
+      } satisfies ProviderInstance;
+      const writerId = ProviderInstanceId.make(writer);
+      const openCodeDriver = ProviderDriverKind.make("opencode");
+      const openCode = {
+        ...instance,
+        instanceId: writerId,
+        driverKind: openCodeDriver,
+        continuationIdentity: { driverKind: openCodeDriver, continuationKey: writerId },
+        snapshot: {
+          ...instance.snapshot,
+          getSnapshot: instance.snapshot.getSnapshot.pipe(
+            Effect.map((snapshot) => ({
+              ...snapshot,
+              instanceId: writerId,
+              driver: openCodeDriver,
+              supportsTextGeneration: true,
+            })),
+          ),
+        },
+        investigatesCheckout: false,
+        textGeneration: TextGenerationOperations.fromRunner(
+          "OpenCode",
+          TextGenerationOperations.withoutInvestigation("OpenCode", () =>
+            Effect.die("unexpected text-only request"),
           ),
         ),
+      } satisfies ProviderInstance;
+      const serviceWith = (instances: ReadonlyArray<ProviderInstance>) =>
+        TextGeneration.make.pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              Layer.mock(ProviderInstanceRegistry.ProviderInstanceRegistry)({
+                listInstances: Effect.succeed(instances),
+                getInstance: (id) =>
+                  Effect.succeed(instances.find((candidate) => candidate.instanceId === id)),
+              }),
+              ServerSettings.layerTest({}),
+              Layer.mock(TextGenerators.TextGenerators)({
+                runner: (id) =>
+                  Effect.succeed(
+                    id === "openrouter"
+                      ? () => Effect.die("a text generator cannot investigate")
+                      : undefined,
+                  ),
+              }),
+              Layer.mock(SourceControlProviderRegistry.SourceControlProviderRegistry)({
+                resolveLink: () => Effect.die("unused"),
+              }),
+              ProviderInstallationGate.layer,
+            ),
+          ),
+        );
+      const input = {
+        cwd: "/tmp",
+        projectCwd: "/tmp",
+        number: 1,
+        title: "Change",
+        description: "",
+        baseBranch: "main",
+        baseCommit: "abc",
+        settledReview: "",
+        modelSelection: { instanceId: writerId, model: "some/model" },
+      };
+      const writers = writer === "opencode" ? [openCode] : [];
+      // MI Code runs only the selected model; it never falls back to another provider.
+      const failure = yield* Effect.flip(
+        (yield* serviceWith([...writers, instance])).generateReviewGuide(input),
       );
-    const input = {
-      cwd: "/tmp",
-      projectCwd: "/tmp",
-      number: 1,
-      title: "Change",
-      description: "",
-      baseBranch: "main",
-      baseCommit: "abc",
-      settledReview: "",
-      modelSelection: { instanceId: ProviderInstanceId.make("openrouter"), model: "some/model" },
-    };
-    const failure = yield* Effect.flip((yield* serviceWith([instance])).generateReviewGuide(input));
-    expect(failure.detail).toContain("Pick Codex or Claude as the review guide model");
-    expect(calls).toEqual([]);
-  }),
+      expect(failure.detail).toContain("Pick Codex or Claude as the review guide model");
+      expect(calls).toEqual([]);
+    }),
 );

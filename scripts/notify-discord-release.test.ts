@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - Checks whether upstream's release workflow is in the repository.
+// oxlint-disable effecttsgo/node-builtin-import -- checks whether upstream's release workflow is in the repository.
 import * as NodeFS from "node:fs";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";

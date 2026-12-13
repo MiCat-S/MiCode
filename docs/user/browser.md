@@ -26,7 +26,7 @@ Configure defaults in **Settings → Browser**:
 
 Agents can open tabs, navigate, click, type, inspect accessibility snapshots, and take screenshots using T3 Code's `preview_*` tools.
 
-- Toggle **Settings → Browser → Agent browser access** (per environment or project override; takes effect when the next agent session starts).
+- Toggle **Settings → Browser → Agent browser access** (per environment or project override; takes effect when the next agent session starts). When it is off, T3 Code also stops turning on [Claude in Chrome](./providers-claude.md#claude-in-chrome) automatically. Your own Claude in Chrome settings, such as `--chrome`, still apply.
 - **Floating preview**: By default, agent-opened tabs float over chat, and closing the right panel floats its browser tab (**Settings → Browser → Auto-show floating preview**). Turn this off to open agent tabs in the right panel instead and to close the panel without a float.
 - New agent tabs open in Incognito. Agents need your approval to open a saved profile. The profile you choose for your own tabs still applies.
 - When an agent attaches a file outside the thread's project folder or worktree, the approval card shows the browser page and the file paths. You can also select files yourself in the browser panel.
