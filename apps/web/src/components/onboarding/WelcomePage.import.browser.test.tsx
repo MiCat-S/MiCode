@@ -448,6 +448,7 @@ it("leaves the Settings import with Back or Escape without importing or finishin
         onDone={state.onDone}
         onCancel={onCancel}
         reviewProjects
+        scanProjects
       />
     </RegistryContext.Provider>,
   );
