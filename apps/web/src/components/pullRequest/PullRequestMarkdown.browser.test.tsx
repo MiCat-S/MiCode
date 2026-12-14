@@ -103,10 +103,16 @@ it("waits for a click before creating a player for an external video", async () 
 });
 
 it("decodes a media link label's character references as the host does", async () => {
-  await using screen = await renderBody("github", {
-    text: "[Fix &amp; demo](https://example.com/shot.png)",
-  });
-  // MI Code loads a public host's image only after a click.
-  await screen.getByRole("button", { name: "Load image from example.com · Fix & demo" }).click();
-  await expect.element(screen.getByRole("img", { name: "Fix & demo" })).toBeInTheDocument();
+  const url = "https://example.com/shot.png";
+  const session = cdp();
+  try {
+    await session.send("Fetch.enable", { patterns: [{ urlPattern: url }] });
+    await using screen = await renderBody("github", { text: `[Fix &amp; demo](${url})` });
+    await screen.getByRole("button", { name: "Load image from example.com · Fix & demo" }).click();
+    await expect
+      .element(screen.getByRole("img", { name: "Fix & demo" }))
+      .toHaveAttribute("src", url);
+  } finally {
+    await session.send("Fetch.disable");
+  }
 });

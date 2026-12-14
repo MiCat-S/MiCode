@@ -4,7 +4,7 @@ import { readAloudText } from "@t3tools/shared/read-aloud";
 import { AsyncResult } from "effect/reactivity";
 import { type ReactElement } from "react";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { cdp, userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../test/render";
 import "../index.css";
@@ -488,20 +488,33 @@ const USER_MESSAGE = { userMessage: true };
 
 it("waits for a click before loading an image from a public host", async () => {
   setup();
-  await using screen = await renderText(
-    "![Chart](https://images.example.com/chart.png?id=1) ![Local](http://localhost:5173/shot.png)",
-  );
-  const remote = screen.getByRole("button", { name: /Load image from images\.example\.com/ });
-  await expect.element(remote).toBeVisible();
-  expect(screen.container.querySelector('img[src^="https://images.example.com"]')).toBeNull();
-  expect(
-    screen.container.querySelector('img[src="http://localhost:5173/shot.png"]'),
-  ).not.toBeNull();
+  const chart = "https://images.example.com/chart.png?id=1";
+  const local = "http://localhost:5173/shot.png";
+  const session = cdp();
+  const requests: string[] = [];
+  const paused = ({ request }: { request: { url: string } }) => {
+    requests.push(request.url);
+  };
+  session.on("Fetch.requestPaused", paused);
+  try {
+    // Keep both requests pending so a fast load error cannot replace the image with its fallback.
+    await session.send("Fetch.enable", {
+      patterns: [{ urlPattern: local }, { urlPattern: chart }],
+    });
+    await using screen = await renderText(`![Chart](${chart}) ![Local](${local})`);
+    const remote = screen.getByRole("button", { name: /Load image from images\.example\.com/ });
+    await expect.element(remote).toBeVisible();
+    await vi.waitFor(() => expect(requests).toEqual([local]));
+    await expect.element(screen.getByAltText("Local")).toHaveAttribute("src", local);
+    expect(screen.container.querySelector('img[alt="Chart"]')).toBeNull();
 
-  await remote.click();
-  await expect
-    .element(screen.getByAltText("Chart"))
-    .toHaveAttribute("src", "https://images.example.com/chart.png?id=1");
+    await remote.click();
+    await vi.waitFor(() => expect(requests).toEqual([local, chart]));
+    await expect.element(screen.getByAltText("Chart")).toHaveAttribute("src", chart);
+  } finally {
+    session.off("Fetch.requestPaused", paused);
+    await session.send("Fetch.disable");
+  }
 });
 
 it("loads a host image through the page's own route when there is no environment", async () => {
