@@ -1,6 +1,7 @@
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { type AssetResource, EnvironmentId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
+import { cdp } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
 import { PullRequestMarkdown, PullRequestMarkdownContext } from "./PullRequestMarkdown";
@@ -81,12 +82,24 @@ it("loads the body's host media in the pull request's repository, not the checko
 
 it("waits for a click before creating a player for an external video", async () => {
   const url = "https://media.example.com/demo.mp4";
-  await using screen = await renderBody("github", { text: url });
-  const load = screen.getByRole("button", { name: /Load video from media\.example\.com/ });
-  await expect.element(load).toBeVisible();
-  expect(screen.container.querySelector("video")).toBeNull();
-  await load.click();
-  await vi.waitFor(() => expect(screen.container.querySelector("video")?.src).toBe(url));
+  const session = cdp();
+  const paused = vi.fn();
+  session.on("Fetch.requestPaused", paused);
+  try {
+    // Hold the metadata request so a failed lookup cannot replace the player with its error view.
+    await session.send("Fetch.enable", { patterns: [{ urlPattern: url }] });
+    await using screen = await renderBody("github", { text: url });
+    const load = screen.getByRole("button", { name: /Load video from media\.example\.com/ });
+    await expect.element(load).toBeVisible();
+    expect(screen.container.querySelector("video")).toBeNull();
+    expect(paused).not.toHaveBeenCalled();
+    await load.click();
+    await vi.waitFor(() => expect(paused).toHaveBeenCalled());
+    await expect.element(screen.getByLabelText("Pull request video")).toHaveAttribute("src", url);
+  } finally {
+    session.off("Fetch.requestPaused", paused);
+    await session.send("Fetch.disable");
+  }
 });
 
 it("decodes a media link label's character references as the host does", async () => {
