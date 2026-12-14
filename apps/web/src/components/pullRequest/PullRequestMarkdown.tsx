@@ -4,6 +4,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { markdownImageSourceFragment } from "@t3tools/client-runtime/markdown-images";
 import { makePullRequestMediaKindAtom } from "@t3tools/client-runtime/pull-request-markdown";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { isRemoteMarkdownMediaUri } from "@t3tools/shared/markdownLinks";
 import {
   SOURCE_CONTROL_MEDIA_ASSET,
   type AssetResource,
@@ -18,7 +19,7 @@ import { cn } from "~/lib/utils";
 import { PULL_REQUESTS_PANEL_REF } from "~/rightPanelStore";
 
 import ChatMarkdown from "../ChatMarkdown";
-import { markdownImageSource } from "../chat/ChatMarkdownMedia";
+import { ChatMarkdownRemoteMedia, markdownImageSource } from "../chat/ChatMarkdownMedia";
 import { MediaVideoPlayer } from "../media/MediaVideoPlayer";
 import {
   pullRequestFootnoteExtensions,
@@ -218,7 +219,7 @@ function PullRequestBodySegmentView({
       />
     );
   }
-  return (
+  const video = (
     <MediaVideoPlayer
       key={`${segment.id}:${segment.url}`}
       src={segment.url}
@@ -227,6 +228,19 @@ function PullRequestBodySegmentView({
       className="w-full"
       videoClassName="rounded-lg border border-border/60"
     />
+  );
+  return isRemoteMarkdownMediaUri(segment.url, window.location.origin) ? (
+    <ChatMarkdownRemoteMedia
+      key={segment.url}
+      uri={segment.url}
+      kind="video"
+      alt={segment.label ?? ""}
+      copyMarkdown={segment.url}
+    >
+      {video}
+    </ChatMarkdownRemoteMedia>
+  ) : (
+    video
   );
 }
 

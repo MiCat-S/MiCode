@@ -143,6 +143,7 @@ export function PullRequestMarkdown(props: {
     .filter(
       (uri) =>
         /^https?:\/\//i.test(uri) &&
+        !needsRemoteMediaConsent(uri) &&
         videoMimeType({ name: uri.split(/[?#]/)[0] ?? uri, mimeType: "" }) === null,
     )
     .map((uri) => pullRequestImageSource(uri, mediaContext));

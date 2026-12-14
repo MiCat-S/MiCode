@@ -79,6 +79,16 @@ it("loads the body's host media in the pull request's repository, not the checko
   );
 });
 
+it("waits for a click before creating a player for an external video", async () => {
+  const url = "https://media.example.com/demo.mp4";
+  await using screen = await renderBody("github", { text: url });
+  const load = screen.getByRole("button", { name: /Load video from media\.example\.com/ });
+  await expect.element(load).toBeVisible();
+  expect(screen.container.querySelector("video")).toBeNull();
+  await load.click();
+  await vi.waitFor(() => expect(screen.container.querySelector("video")?.src).toBe(url));
+});
+
 it("decodes a media link label's character references as the host does", async () => {
   await using screen = await renderBody("github", {
     text: "[Fix &amp; demo](https://example.com/shot.png)",
