@@ -29,7 +29,6 @@ import { toMergeability } from "./gitHubPullRequestJson.ts";
 import * as Arr from "effect/Array";
 import type {
   GitHubPullRequestListItem,
-  GitHubRepositoryAccess,
   GitHubViewerAccess,
   GitHubWorkflowRunApproval,
 } from "./gitHubPullRequestJson.ts";
@@ -94,9 +93,7 @@ const UNAVAILABLE_REQUIREMENT = {
  * cannot do on their own pull request: GitHub shows an outside contributor the reviewer control
  * and refuses the request behind it.
  */
-export function gitHubViewerPermissions(
-  access: GitHubViewerAccess & Pick<GitHubRepositoryAccess, "autoMergeAllowed">,
-): PullRequestViewerPermissions {
+export function gitHubViewerPermissions(access: GitHubViewerAccess): PullRequestViewerPermissions {
   return {
     ...(access.canWrite ? { stackRebase: true } : {}),
     actions: [
@@ -139,12 +136,12 @@ function gitHubProviderFailure(
     case "GitHubApiAuthenticationError":
       return { reason: "unauthenticated" };
     case "GitHubApiRateLimitError":
+    case "SourceControlRateLimitPausedError":
       return {
+        rateLimitResource: error.resource,
         reason: "rate-limited",
         ...(error.retryAt === undefined ? {} : { retryAt: error.retryAt }),
       };
-    case "SourceControlRateLimitPausedError":
-      return { reason: "rate-limited", retryAt: error.retryAt };
     case "GitHubApiResponseError":
       return {
         reason: GitHubRequestPolicy.isForbiddenResponse(error) ? "forbidden" : "failed",

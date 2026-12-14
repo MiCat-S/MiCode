@@ -140,6 +140,9 @@ jobs:
       - name: Verify preload bundle output
         run: node apps/desktop/scripts/verify-preload-bundle.mjs
 
+      - name: Check the web app's startup chunk budget
+        run: node apps/web/scripts/verify-eager-chunks.ts
+
       # build-exe rejects imports a single-executable cannot resolve.
       - name: Build CLI single-executable
         run: |

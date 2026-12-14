@@ -18,12 +18,12 @@ consume the runtime. Keeping retry and session ownership here prevents competing
 - Foregrounding, network changes, explicit retries, offline reports, and a request the socket
   leaves unanswered probe the established session rather than blindly reconnecting (OS offline
   reports are often wrong, especially for loopback). Only a failed probe replaces the socket, with
-  one exception: a socket that died while a phone was suspended gives no close event, so a mobile
-  resume connects a replacement beside a probe that is slow to answer, and whichever answers first
-  wins. On mobile, a passed probe also keeps
-  shell and thread subscriptions as they are: a socket that answers it has delivered every earlier
-  update.
-- Desktop receives resume and unlock from Electron. Unlock uses the ordinary foreground probe. It
+  one exception: a socket that died during suspension can give no close event. On mobile resume
+  or desktop system wake, a slow probe races a replacement connection. A successful probe keeps
+  the existing subscriptions because the socket has delivered all earlier updates. Ordinary
+  visibility changes still give a busy host time to answer.
+- Desktop receives resume and unlock from Electron, because the window can stay visible across
+  sleep. Unlock uses the ordinary foreground probe. It
   also samples usable IPv4 addresses while the main window is open because a proxy TUN can keep
   the browser online across Wi-Fi changes. A path change restarts an in-progress setup attempt and
   invalidates cached route failures from the old path.
