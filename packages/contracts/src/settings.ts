@@ -1493,6 +1493,8 @@ export const ServerSettings = Schema.Struct({
   providerSessionIdleTimeoutMinutes: ProviderSessionIdleTimeoutMinutes.pipe(
     Schema.withDecodingDefault(Effect.succeed(30)),
   ),
+  /** Claude and Codex get the prompt that routes work for each other through nxbridge. */
+  nxbridgePrompt: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   /** New T3 Connect device keys wait for approval from someone already trusted here. */
   requireConnectDeviceApproval: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
@@ -2257,6 +2259,7 @@ export const ServerSettingsPatch = Schema.Struct({
   continueThreadsAfterServerUpdate: Schema.optionalKey(Schema.Boolean),
   keepAwakeWhileAgentsWork: Schema.optionalKey(Schema.Boolean),
   providerSessionIdleTimeoutMinutes: Schema.optionalKey(ProviderSessionIdleTimeoutMinutes),
+  nxbridgePrompt: Schema.optionalKey(Schema.Boolean),
   requireConnectDeviceApproval: Schema.optionalKey(Schema.Boolean),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
   enablePreviewTunnel: Schema.optionalKey(Schema.Boolean),

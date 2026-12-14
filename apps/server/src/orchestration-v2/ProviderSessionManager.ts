@@ -579,11 +579,14 @@ export const layerWithOptions = (
             Effect.orElseSucceed(() => false),
           );
       // Read per turn, so the feedback instruction follows the setting without a restart.
-      const agentFeedbackMode = Option.isNone(serverSettings)
-        ? Effect.succeed("off" as const)
+      const turnSettings = Option.isNone(serverSettings)
+        ? Effect.succeed({ agentFeedback: "off" as const, nxbridgePrompt: false })
         : serverSettings.value.getSettings.pipe(
-            Effect.map((settings) => settings.agentFeedback.mode),
-            Effect.orElseSucceed(() => "off" as const),
+            Effect.map((settings) => ({
+              agentFeedback: settings.agentFeedback.mode,
+              nxbridgePrompt: settings.nxbridgePrompt,
+            })),
+            Effect.orElseSucceed(() => ({ agentFeedback: "off" as const, nxbridgePrompt: false })),
           );
       const agentAccessSettings = Effect.fn("ProviderSessionManagerV2.agentAccessSettings")(
         function* (threadId: ThreadId) {
@@ -2983,8 +2986,8 @@ export const layerWithOptions = (
           startTurn: (input) =>
             busyTurn(input, () =>
               prepareRtfText(input.message.attachments).pipe(
-                Effect.andThen(agentFeedbackMode),
-                Effect.flatMap((agentFeedback) => runtime.startTurn({ ...input, agentFeedback })),
+                Effect.andThen(turnSettings),
+                Effect.flatMap((settings) => runtime.startTurn({ ...input, ...settings })),
                 turnMetrics("send", input.modelSelection.model),
               ),
             ),
@@ -2993,7 +2996,10 @@ export const layerWithOptions = (
             : {
                 resumeTurn: (input: ProviderAdapter.ProviderAdapterV2ResumeTurnInput) =>
                   busyTurn(input, () =>
-                    runtime.resumeTurn!(input).pipe(
+                    turnSettings.pipe(
+                      Effect.flatMap(({ nxbridgePrompt }) =>
+                        runtime.resumeTurn!({ ...input, nxbridgePrompt }),
+                      ),
                       turnMetrics("resume", input.modelSelection.model),
                     ),
                   ),
@@ -3003,7 +3009,10 @@ export const layerWithOptions = (
             : {
                 compactThread: (input: ProviderAdapter.ProviderAdapterV2TurnInput) =>
                   busyTurn(input, () =>
-                    runtime.compactThread!(input).pipe(
+                    turnSettings.pipe(
+                      Effect.flatMap(({ nxbridgePrompt }) =>
+                        runtime.compactThread!({ ...input, nxbridgePrompt }),
+                      ),
                       turnMetrics("compact", input.modelSelection.model),
                     ),
                   ),

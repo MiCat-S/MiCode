@@ -80,6 +80,7 @@ import { ThreadTitleInstructionsSettings } from "./ThreadTitleInstructionsSettin
 import { PromptEnhancementSettingsSection } from "./PromptEnhancementSettings";
 import { SnoozePresetsRow, sameSnoozePresets } from "./SnoozePresetsSettings";
 import { IdleSessionTimeoutSettingsRow } from "./IdleSessionTimeoutSettingsRow";
+import { NxbridgePromptSettingsRow } from "./NxbridgePromptSettingsRow";
 import { useDesktopUpdateState } from "../../state/desktopUpdate";
 import { managedTelemetryOffMessage, usePrimaryManagedPolicy } from "../../state/managedPolicy";
 import {
@@ -1605,6 +1606,7 @@ export function ChatSettingsPanel() {
             </Select>
           }
         />
+        <NxbridgePromptSettingsRow />
       </SettingsSection>
 
       <SettingsSection id="activity" title={gt`Activity`}>

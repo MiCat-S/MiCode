@@ -95,6 +95,10 @@
       "types": "./src/server/notification.ts",
       "import": "./src/server/notification.ts"
     },
+    "./server/nxbridgeInstructions": {
+      "types": "./src/server/nxbridgeInstructions.ts",
+      "import": "./src/server/nxbridgeInstructions.ts"
+    },
     "./server/orchestrationInstructions": {
       "types": "./src/server/orchestrationInstructions.ts",
       "import": "./src/server/orchestrationInstructions.ts"

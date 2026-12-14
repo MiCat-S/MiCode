@@ -956,6 +956,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "nxbridge-prompt",
+    title: msg("nxbridge collaboration"),
+    to: "/settings/chat",
+    scope: "environment-defaults",
+    searchTerms: [msg("nxbridge claude codex partner subagent delegate prompt chart preview")],
+  },
+  {
     id: "provider-update-checks",
     title: msg("Provider update checks"),
     to: "/settings/maintenance",
