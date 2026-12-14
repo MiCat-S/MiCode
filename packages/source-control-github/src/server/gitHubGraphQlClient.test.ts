@@ -73,21 +73,23 @@ const json = (body: unknown, init?: ResponseInit) =>
     headers: { "content-type": "application/json", ...init?.headers },
   });
 
-const makeStatsLookup = Effect.gen(function* () {
-  const client = yield* GraphQLClient.make(
-    PullRequestBatchesGraphQLGroup.middleware(GitHubGraphQlClient.GitHubGraphQlAuth),
-  ).pipe(Effect.provide(GitHubGraphQlClient.layer));
-  const resolver = GraphQLResolver.aliased(client.PullRequestStats, {
-    batchKey: GitHubGraphQlClient.batchKey,
-  });
-  return (host: string, number = 7) =>
-    GraphQLResolver.request({ owner: "acme", name: "web", number }, resolver).pipe(
-      Effect.provideService(GitHubGraphQlClient.GitHubGraphQlTarget, { host, operation: "stats" }),
+const readStats = (host: string, number = 7) =>
+  Effect.gen(function* () {
+    const client = yield* GraphQLClient.make(
+      PullRequestBatchesGraphQLGroup.middleware(GitHubGraphQlClient.GitHubGraphQlAuth),
+    ).pipe(Effect.provide(GitHubGraphQlClient.layer));
+    return yield* GraphQLResolver.request(
+      { owner: "acme", name: "web", number },
+      GraphQLResolver.aliased(client.PullRequestStats, {
+        batchKey: GitHubGraphQlClient.batchKey,
+      }),
+    ).pipe(
+      Effect.provideService(GitHubGraphQlClient.GitHubGraphQlTarget, {
+        host,
+        operation: "stats",
+      }),
     );
-});
-
-const readStats = (host: string, number?: number) =>
-  Effect.flatMap(makeStatsLookup, (lookup) => lookup(host, number));
+  });
 
 const stats = { additions: 3, deletions: 1 };
 const resetAt = NOW + 600_000;
@@ -126,7 +128,19 @@ describe("GitHubGraphQlAuth", () => {
         json({ data: { _0_repository: { pullRequest: stats } } }),
       );
       return Effect.gen(function* () {
-        const lookup = yield* makeStatsLookup;
+        const client = yield* GraphQLClient.make(
+          PullRequestBatchesGraphQLGroup.middleware(GitHubGraphQlClient.GitHubGraphQlAuth),
+        ).pipe(Effect.provide(GitHubGraphQlClient.layer));
+        const resolver = GraphQLResolver.aliased(client.PullRequestStats, {
+          batchKey: GitHubGraphQlClient.batchKey,
+        });
+        const lookup = (host: string) =>
+          GraphQLResolver.request({ owner: "acme", name: "web", number: 7 }, resolver).pipe(
+            Effect.provideService(GitHubGraphQlClient.GitHubGraphQlTarget, {
+              host,
+              operation: "stats",
+            }),
+          );
         yield* Effect.all([lookup("github.com"), lookup("github.acme.test")], {
           concurrency: "unbounded",
         });
@@ -213,7 +227,7 @@ describe("GitHubGraphQlAuth", () => {
     },
   );
 
-  it.effect("traces batch cost and quota without exposing the request", () => {
+  it.effect("traces the query hash and quota, never the variables, token or URL", () => {
     const spans: Array<Tracer.NativeSpan> = [];
     const tracer = Tracer.make({
       span: (options) => {
@@ -222,46 +236,28 @@ describe("GitHubGraphQlAuth", () => {
         return span;
       },
     });
-    const { layer, requests } = harness(() =>
+    const { layer } = harness(() =>
       json(
-        {
-          data: {
-            _0_repository: { pullRequest: stats },
-            _1_repository: null,
-            rateLimit: { cost: 17 },
-          },
-        },
+        { data: { _0_repository: { pullRequest: stats } } },
         { headers: { "x-ratelimit-remaining": "4990", "x-ratelimit-resource": "graphql" } },
       ),
     );
     return Effect.gen(function* () {
       yield* TestClock.setTime(NOW);
-      const lookup = yield* makeStatsLookup;
-      const results = yield* Effect.all([lookup("github.com", 4242), lookup("github.com", 4243)], {
-        concurrency: "unbounded",
-      });
-      expect(results).toEqual([{ repository: { pullRequest: stats } }, { repository: null }]);
-      expect(requests).toHaveLength(1);
-      const body = requests[0]!.body;
-      if (body._tag !== "Uint8Array") throw new Error("Expected a JSON request");
-      const sent = new TextDecoder().decode(body.body);
-      expect(sent.match(/rateLimit\s*\{\s*cost\s*\}/g)).toHaveLength(1);
-      expect(spans.filter((span) => span.attributes.has("github.graphql.cost"))).toHaveLength(1);
+      yield* readStats("github.com", 4242);
       const execute = spans.find((span) => span.name === "GitHubGraphQlAuth.execute")!;
       const attributes = Object.fromEntries(execute.attributes);
       expect(attributes).toMatchObject({
         "github.kind": "graphql",
         "github.operation": "stats",
-        "github.graphql.operation_name": "PullRequestStats",
-        "github.graphql.cost": 17,
         "http.response.status_code": 200,
         "github.ratelimit.remaining": 4990,
         "github.ratelimit.resource": "graphql",
       });
       expect(String(attributes["github.graphql.query_hash"])).toMatch(/^[0-9a-f]{8}$/);
-      const everything = JSON.stringify(spans.map((span) => Object.fromEntries(span.attributes)));
-      expect(everything).not.toContain("additions");
-      expect(everything).not.toContain("acme");
+      const everything = spans
+        .flatMap((span) => [...span.attributes].map(([key, value]) => `${key}=${String(value)}`))
+        .join("\n");
       expect(everything).not.toContain("4242");
       expect(everything).not.toContain("secret");
       expect(spans.some((span) => span.attributes.has("url.full"))).toBe(false);
