@@ -164,6 +164,10 @@ export interface Preferences {
   readonly crashReportsEnabled?: boolean;
   /** Connection traces are sent only after the user turns them on. */
   readonly connectionTracesEnabled?: boolean;
+  /** Unset means on: the app looks for a newer MI Code package on GitHub when it starts. */
+  readonly checkForAppReleases?: boolean;
+  /** The newer version whose notice was last dismissed on the home screen. */
+  readonly dismissedAppRelease?: string;
   readonly connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
   readonly collapsedProjectGroups?: readonly string[];
   readonly dismissedDatabaseStorageNotices?: readonly string[];
@@ -290,6 +294,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     mathRenderingEnabled?: boolean;
     crashReportsEnabled?: boolean;
     connectionTracesEnabled?: boolean;
+    checkForAppReleases?: boolean;
+    dismissedAppRelease?: string;
     connectOnboardingOptOutAccounts?: ReadonlyArray<string>;
     collapsedProjectGroups?: readonly string[];
     dismissedDatabaseStorageNotices?: readonly string[];
@@ -423,6 +429,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (typeof parsed.connectionTracesEnabled === "boolean") {
     preferences.connectionTracesEnabled = parsed.connectionTracesEnabled;
+  }
+  if (typeof parsed.checkForAppReleases === "boolean") {
+    preferences.checkForAppReleases = parsed.checkForAppReleases;
+  }
+  if (typeof parsed.dismissedAppRelease === "string") {
+    preferences.dismissedAppRelease = parsed.dismissedAppRelease;
   }
   if (Array.isArray(parsed.connectOnboardingOptOutAccounts)) {
     preferences.connectOnboardingOptOutAccounts = parsed.connectOnboardingOptOutAccounts.filter(

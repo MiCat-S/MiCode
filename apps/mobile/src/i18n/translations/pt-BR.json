@@ -12030,6 +12030,7 @@
     " na página de login."
   ],
   "b10ae6065e6c2f3f": "Indisponível nesta plataforma",
+  "881430d46e495e10": [["version"], " disponível"],
   "2c4a1f91841daf05": "Uma thread, mesma conversa",
   "f6073c3a3b8a7b7a": "Uma thread, sessão nova",
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
@@ -12175,6 +12176,10 @@
     "). Tente novamente."
   ],
   "fd5639b545281ae6": "Não foi possível verificar atualizações.",
+  "a5d99e4030cfecbd": ["MI Code ", ["version"], " está disponível"],
+  "66abd2f34c5ac039": "Abra a página da versão para ver o que mudou e baixá-la.",
+  "7675af089a1ff471": "Verificar atualizações automaticamente",
+  "8377ef62ad8105bf": "Procura uma nova versão no GitHub quando o app é iniciado.",
   "caa740edef55246a": "A verificação de atualizações demorou demais. Tente novamente.",
   "843add799b088347": "tamanho da fonte",
   "96cc94129a2d07b1": "código",
@@ -13028,6 +13033,7 @@
   "96e3b0357ff09b65": ["Digite ", ["command"], "."],
   "bd3eb121e41826a9": "Não foi possível carregar os rascunhos.",
   "2fb50136186574af": "Triagem",
+  "dc5db2fa706b1985": "Ver",
   "ca910cc23088a216": "Não foi possível baixar a atualização.",
   "2c04f3c4fc32a199": "Não foi possível salvar o estado pendente.",
   "e73066565ec617af": "Baixado, mas não foi possível reiniciar o app.",

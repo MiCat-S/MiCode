@@ -136,15 +136,16 @@ export function resizeImageAttachmentsFromPreferences(
   return preferences?.resizeImageAttachments !== false;
 }
 
-export async function loadResizeImageAttachments(): Promise<boolean> {
+export async function loadMobilePreferences(): Promise<MobilePreferences.Preferences | undefined> {
   const current = appAtomRegistry.get(mobilePreferencesAtom);
-  if (AsyncResult.isSuccess(current) && !current.waiting) {
-    return resizeImageAttachmentsFromPreferences(current.value);
-  }
-  const loaded = await Runtime.runtime
+  if (AsyncResult.isSuccess(current) && !current.waiting) return current.value;
+  return Runtime.runtime
     .runPromise(
       MobilePreferences.MobilePreferencesStore.pipe(Effect.flatMap((store) => store.load)),
     )
     .catch(() => undefined);
-  return resizeImageAttachmentsFromPreferences(loaded);
+}
+
+export async function loadResizeImageAttachments(): Promise<boolean> {
+  return resizeImageAttachmentsFromPreferences(await loadMobilePreferences());
 }

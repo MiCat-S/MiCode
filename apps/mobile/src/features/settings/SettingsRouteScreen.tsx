@@ -14,6 +14,7 @@ import {
 } from "../layout/workspace/WorkspaceTabsContext";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { useAtomValue } from "@effect/atom-react";
 import { useAuth, useUser } from "@clerk/expo";
 import { useNavigationState } from "@react-navigation/native";
 import { use, type ComponentProps } from "react";
@@ -35,6 +36,7 @@ import { filterSettingsSections } from "./settings-search";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
 import { openAccount } from "../layout/account-presentation";
+import { availableAppReleaseAtom } from "../updates/app-release";
 
 export function SettingsRouteScreen() {
   const list = useSettingsListPlacement();
@@ -225,6 +227,7 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
 
 function useSettingsIndexSections(): SettingsListSection[] {
   const gt = useGT();
+  const appRelease = useAtomValue(availableAppReleaseAtom);
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const noServerTargets = selectedTargets.length === 0;
   const selectedProject = projectGroups.find((group) => group.key === selectedProjectKey);
@@ -292,7 +295,12 @@ function useSettingsIndexSections(): SettingsListSection[] {
       rows: [
         serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`Maintenance`),
         page("SettingsLabs", "flask", gt`Labs`),
-        page("SettingsAbout", "info.circle", gt`About`),
+        page(
+          "SettingsAbout",
+          "info.circle",
+          gt`About`,
+          appRelease ? { value: gt`${{ version: appRelease.version }} available` } : undefined,
+        ),
         page("SettingsArchive", "archivebox", gt`Archive`),
       ],
     },

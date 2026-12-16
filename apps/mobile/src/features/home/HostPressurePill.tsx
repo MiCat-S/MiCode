@@ -20,7 +20,7 @@ import {
 import { formatBytes } from "@t3tools/shared/formatBytes";
 import { AsyncResult } from "effect/reactivity";
 import { useGT, useMessages } from "gt-react-native";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
@@ -55,6 +55,8 @@ type Strained = {
 export function HostPressurePill(props: {
   readonly onOpenThread: OpenThread;
   readonly onCollapsedHeightChange: (height: number) => void;
+  /** Shown while no machine is strained. */
+  readonly fallback?: ReactNode;
 }) {
   const gt = useGT();
   const configs = useServerConfigs();
@@ -88,7 +90,7 @@ export function HostPressurePill(props: {
               ]
             : [];
         });
-  if (strained.length === 0) return null;
+  if (strained.length === 0) return props.fallback ?? null;
   const only = strained.length === 1 ? strained[0]! : null;
   const title =
     only === null ? machinesTitle(gt, strained) : kindTitle(gt, only.kinds[0]!, only.label);

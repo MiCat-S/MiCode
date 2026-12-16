@@ -12064,6 +12064,7 @@
     " auf der Anmeldeseite ein."
   ],
   "b10ae6065e6c2f3f": "Auf dieser Plattform nicht verfügbar",
+  "881430d46e495e10": [["version"], " verfügbar"],
   "2c4a1f91841daf05": "Ein Thread, gleiche Unterhaltung",
   "f6073c3a3b8a7b7a": "Ein Thread, neue Sitzung",
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
@@ -12209,6 +12210,10 @@
     "). Versuch es erneut."
   ],
   "fd5639b545281ae6": "Es konnte nicht nach Updates gesucht werden.",
+  "a5d99e4030cfecbd": ["MI Code ", ["version"], " ist verfügbar"],
+  "66abd2f34c5ac039": "Öffne die Release-Seite, um die Änderungen zu sehen und die Version herunterzuladen.",
+  "7675af089a1ff471": "Automatisch nach Updates suchen",
+  "8377ef62ad8105bf": "Sucht beim Start der App auf GitHub nach einer neuen Version.",
   "caa740edef55246a": "Zeitüberschreitung bei der Suche nach Updates. Versuch es erneut.",
   "843add799b088347": "schriftgröße",
   "96cc94129a2d07b1": "code",
@@ -13075,6 +13080,7 @@
   "96e3b0357ff09b65": ["Gib stattdessen ", ["command"], " ein."],
   "bd3eb121e41826a9": "Entwürfe konnten nicht geladen werden.",
   "2fb50136186574af": "Triage",
+  "dc5db2fa706b1985": "Ansehen",
   "ca910cc23088a216": "Das Update konnte nicht heruntergeladen werden.",
   "2c04f3c4fc32a199": "Ausstehender Zustand konnte nicht gespeichert werden.",
   "e73066565ec617af": "Heruntergeladen, aber die App konnte nicht neu gestartet werden.",

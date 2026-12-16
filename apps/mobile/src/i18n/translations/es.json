@@ -12043,6 +12043,7 @@
     " en la página de inicio de sesión."
   ],
   "b10ae6065e6c2f3f": "No disponible en esta plataforma",
+  "881430d46e495e10": [["version"], " disponible"],
   "2c4a1f91841daf05": "Un solo hilo, misma conversación",
   "f6073c3a3b8a7b7a": "Un solo hilo, sesión nueva",
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
@@ -12188,6 +12189,10 @@
     "). Inténtalo de nuevo."
   ],
   "fd5639b545281ae6": "No se pudo buscar actualizaciones.",
+  "a5d99e4030cfecbd": ["MI Code ", ["version"], " está disponible"],
+  "66abd2f34c5ac039": "Abre la página de la versión para ver los cambios y descargarla.",
+  "7675af089a1ff471": "Buscar actualizaciones automáticamente",
+  "8377ef62ad8105bf": "Busca una versión nueva en GitHub al iniciar la aplicación.",
   "caa740edef55246a": "Se agotó el tiempo de búsqueda de actualizaciones. Inténtalo de nuevo.",
   "843add799b088347": "tamaño de fuente",
   "96cc94129a2d07b1": "código",
@@ -13031,6 +13036,7 @@
   "96e3b0357ff09b65": ["Escribe ", ["command"], " en su lugar."],
   "bd3eb121e41826a9": "No se pudieron cargar los borradores.",
   "2fb50136186574af": "Triaje",
+  "dc5db2fa706b1985": "Ver",
   "ca910cc23088a216": "No se pudo descargar la actualización.",
   "2c04f3c4fc32a199": "No se pudo guardar el estado pendiente.",
   "e73066565ec617af": "Descargada, pero no se pudo reiniciar la app.",

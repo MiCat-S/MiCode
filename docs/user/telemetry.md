@@ -14,7 +14,7 @@ When enabled, the server sends usage events to T3 Code's endpoint at `ingest.t3.
 
 ## Mobile app
 
-The mobile app sends no crash reports or connection traces. Mobile builds from this repository also turn Expo over-the-air updates off. Install a new build to update, or opt in at build time with `T3CODE_MOBILE_UPDATES_ENABLED=1` and your own `T3CODE_EAS_PROJECT_ID`.
+The mobile app sends no crash reports or connection traces. Mobile builds from this repository also turn Expo over-the-air updates off. Install a new build to update: when it starts, the app asks MI Code's GitHub releases page whether one is out, which you can turn off under **Settings → About → Check for updates automatically**. To get over-the-air updates as well, opt in at build time with `T3CODE_MOBILE_UPDATES_ENABLED=1` and your own `T3CODE_EAS_PROJECT_ID`.
 
 ## Desktop app updates
 
