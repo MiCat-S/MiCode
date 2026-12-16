@@ -2,7 +2,7 @@ import {
   createAdvertisedEndpoint,
   type CreateAdvertisedEndpointInput,
 } from "@t3tools/shared/advertisedEndpoint";
-import { isFakeIpHost } from "@t3tools/shared/hostClassification";
+import { isBenchmarkingAddressHost } from "@t3tools/shared/hostClassification";
 import {
   DesktopServerExposureModeSchema,
   type AdvertisedEndpoint,
@@ -71,7 +71,7 @@ const normalizeOptionalHost = (value: string | undefined): string | undefined =>
 const isUsableLanIpv4Address = (address: string): boolean =>
   !address.startsWith("127.") &&
   !address.startsWith("169.254.") &&
-  !isFakeIpHost(address) &&
+  !isBenchmarkingAddressHost(address) &&
   !isTailscaleIpv4Address(address);
 
 // Private bridges and VM adapters are fallbacks; host bridges can carry the real LAN address.

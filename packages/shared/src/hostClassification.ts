@@ -53,15 +53,6 @@ const ipv6PrefixMatches = (
   return (address[fullHextets]! & mask) === (prefix[fullHextets]! & mask);
 };
 
-const isFakeIpIpv4Address = (parts: readonly number[]): boolean =>
-  parts[0] === 198 && (parts[1] === 18 || parts[1] === 19);
-
-/** The IPv4 range commonly used by local proxies for fake DNS answers and TUN addresses. */
-export const isFakeIpHost = (host: string): boolean => {
-  const parts = parseIpv4Address(host);
-  return parts !== null && isFakeIpIpv4Address(parts);
-};
-
 // Docker bridges are `br-` plus 12 hex digits of the network ID; host bridges such as br0,
 // br-lan and vmbr0 can carry a real LAN address.
 const VIRTUAL_INTERFACE =
@@ -79,7 +70,7 @@ const isPrivateIpv4Address = (parts: readonly number[]): boolean =>
   (parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 31) ||
   (parts[0] === 192 && parts[1] === 168) ||
   (parts[0] === 169 && parts[1] === 254) ||
-  isFakeIpIpv4Address(parts);
+  (parts[0] === 198 && parts[1]! >= 18 && parts[1]! <= 19);
 
 export const isLocalLoopbackHost = (host: string): boolean => {
   const normalized = normalizeHostname(host);
@@ -98,6 +89,12 @@ export const isTailnetHost = (host: string): boolean => {
 export const isSharedAddressSpaceHost = (host: string): boolean => {
   const parts = parseIpv4Address(host);
   return parts !== null && parts[0] === 100 && parts[1]! >= 64 && parts[1]! <= 127;
+};
+
+/** RFC 2544 198.18.0.0/15: proxy and VPN TUN adapters use it for fake-IP routing, so other devices cannot reach it. */
+export const isBenchmarkingAddressHost = (host: string): boolean => {
+  const parts = parseIpv4Address(host);
+  return parts !== null && parts[0] === 198 && parts[1]! >= 18 && parts[1]! <= 19;
 };
 
 export const isPrivateNetworkHost = (host: string): boolean => {

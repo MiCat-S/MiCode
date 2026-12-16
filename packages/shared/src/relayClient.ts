@@ -12,10 +12,12 @@ import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Data from "effect/Data";
 import * as Duration from "effect/Duration";
+import { resolveEntryType } from "./directoryEntries.ts";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
@@ -361,21 +363,22 @@ export const makeCloudflaredRelayClient = Effect.fn("cloudflared.make")(function
   // Newer managed folders may belong to another server; never use or prune them.
   const olderManagedVersions = Effect.gen(function* () {
     const entries = yield* fileSystem
-      .readDirectory(managedRoot)
+      .readDirectoryEntries(managedRoot)
       .pipe(Effect.orElseSucceed(() => []));
-    const candidates = entries
-      .filter(
-        (entry) =>
-          MANAGED_VERSION_PATTERN.test(entry) &&
-          compareCloudflaredVersions(entry, CLOUDFLARED_VERSION) < 0,
-      )
-      .sort((left, right) => compareCloudflaredVersions(right, left));
-    return yield* Effect.filter(candidates, (entry) =>
-      fileSystem.stat(path.join(managedRoot, entry)).pipe(
-        Effect.map((info) => info.type === "Directory"),
+    const candidates = entries.filter(
+      ({ name }) =>
+        MANAGED_VERSION_PATTERN.test(name) &&
+        compareCloudflaredVersions(name, CLOUDFLARED_VERSION) < 0,
+    );
+    const directories = yield* Effect.filter(candidates, ({ name, type }) =>
+      resolveEntryType(fileSystem, path.join(managedRoot, name), type).pipe(
+        Effect.map((kind) => kind === "Directory"),
         Effect.orElseSucceed(() => false),
       ),
     );
+    return directories
+      .map(({ name }) => name)
+      .sort((left, right) => compareCloudflaredVersions(right, left));
   });
 
   const resolvePathExecutable = Effect.gen(function* () {
@@ -727,3 +730,6 @@ export const makeCloudflaredRelayClient = Effect.fn("cloudflared.make")(function
 
   return RelayClient.of({ resolve, install, installWithProgress, pruneManagedVersions });
 });
+
+export const layerCloudflared = (options: CloudflaredRelayClientOptions) =>
+  Layer.effect(RelayClient, makeCloudflaredRelayClient(options));

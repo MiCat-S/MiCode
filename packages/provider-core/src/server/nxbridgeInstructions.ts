@@ -1,5 +1,3 @@
-import { T3_CODE_ORCHESTRATION_INSTRUCTIONS } from "./orchestrationInstructions.ts";
-
 const COUNTERPART =
   "With nxbridge loaded, your counterpart (Codex for Claude, Claude for Codex) is your nxbridge peer, not a T3 child: work, reviews and background jobs for it go through nxbridge under nxbridge's rules, which also decide whether to involve it at all, and this is not a fallback. Use `delegate_task` for it only when the user asks in their own words for a subagent, a delegate or `delegate_task`.";
 
@@ -41,7 +39,3 @@ export const withNxbridgePrompt = (text: string): string =>
     (edited, [original, replacement]) => edited.split(original).join(replacement),
     text,
   );
-
-export const T3_CODE_NXBRIDGE_ORCHESTRATION_INSTRUCTIONS = withNxbridgePrompt(
-  T3_CODE_ORCHESTRATION_INSTRUCTIONS,
-);

@@ -1,6 +1,6 @@
 import type { DesktopConnectionSignal } from "@t3tools/contracts";
 import {
-  isFakeIpHost,
+  isBenchmarkingAddressHost,
   isTailnetHost,
   isVirtualInterface,
 } from "@t3tools/shared/hostClassification";
@@ -27,7 +27,7 @@ function interfaceAddresses(interfaces: NetworkInterfaces, platform: NodeJS.Plat
         internal ||
         (family !== "IPv4" && family !== 4) ||
         address.startsWith("169.254.") ||
-        isFakeIpHost(address)
+        isBenchmarkingAddressHost(address)
           ? []
           : [`${name}:${address}`],
       );

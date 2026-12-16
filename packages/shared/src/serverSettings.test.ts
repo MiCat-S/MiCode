@@ -53,6 +53,15 @@ describe("fallbackModelSelection", () => {
 });
 
 describe("serverSettings helpers", () => {
+  it("replaces the sidebar row layout whole, so an empty one restores the stock layout", () => {
+    const custom = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      defaultSidebarRowLayout: { top: ["title"], keep: ["middle"] },
+    });
+    expect(
+      applyServerSettingsPatch(custom, { defaultSidebarRowLayout: {} }).defaultSidebarRowLayout,
+    ).toEqual({});
+  });
+
   it("translates a shipped client's idle compaction switch into a mode", () => {
     const off = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, { idleCompaction: "off" });
     expect([off.idleCompaction, off.compactIdleThreads]).toEqual(["off", false]);
