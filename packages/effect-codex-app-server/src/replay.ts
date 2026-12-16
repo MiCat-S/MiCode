@@ -203,6 +203,9 @@ function normalizeReplayFrame(value: unknown): unknown {
     normalized.params !== null
   ) {
     const params = { ...(normalized.params as Record<string, unknown>) };
+    // Recordings predate these, and a message id is new on every run.
+    delete params.clientUserMessageId;
+    delete params.turnTrigger;
     // Older recordings used `never` for full access, before MCP prompts were kept interactive.
     if (
       params.approvalPolicy === "never" ||

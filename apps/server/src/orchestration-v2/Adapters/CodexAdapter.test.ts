@@ -26,6 +26,7 @@ import {
   ProviderTurnId,
   RunAttemptId,
   RunId,
+  ScheduledTaskId,
   ServerSettingsError,
   ThreadId,
   TurnItemId,
@@ -1311,6 +1312,30 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
+  it.effect("reports only a prompt the user typed as started by the user", () =>
+    Effect.gen(function* () {
+      const { thread, controller } = yield* openCodexHarness({ scenario: "turn-trigger" });
+      const typed = MessageId.make("typed");
+      yield* thread.turn("work", { messageId: typed });
+      yield* thread.turn("work", { scheduledTaskId: ScheduledTaskId.make("nightly") });
+      yield* thread.turn("work", { createdBy: "agent", creationSource: "mcp" });
+      assert.deepEqual(
+        controller
+          .requests()
+          .filter((request) => request.method === "turn/start")
+          .map(({ params }) => {
+            const { turnTrigger, clientUserMessageId } = params as CodexSchema.V2TurnStartParams;
+            return [turnTrigger, clientUserMessageId];
+          }),
+        [
+          ["user", typed],
+          [undefined, undefined],
+          [undefined, undefined],
+        ],
+      );
+    }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
   it.effect("resumes Codex without a prompt for an existing conversation", () =>
     Effect.gen(function* () {
       const { harness, thread, controller } = yield* openCodexHarness({
@@ -1335,6 +1360,7 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       yield* harness.awaitEventOf("turn.terminal");
       const startReq = controller.requests().find((request) => request.method === "turn/start");
       assert.deepEqual((startReq?.params as { readonly input?: unknown })?.input, []);
+      assert.notProperty(startReq?.params, "turnTrigger");
       assert.equal(harness.terminals()[0]?.status, "completed");
       void now;
     }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),

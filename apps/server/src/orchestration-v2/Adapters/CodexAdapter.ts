@@ -9123,14 +9123,23 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
             }
             pendingTurn.hasPrompt = input.length > 0;
             pendingTurn.startSent = true;
+            const { message } = turnInput;
+            // Retries and continuations resend no prompt, so the user did not start them.
+            const startedByUser =
+              codexInput.length > 0 &&
+              message.createdBy === "user" &&
+              message.scheduledTaskId === undefined;
             const started = yield* client
               .request("turn/start", {
                 ...turnStartParams,
                 input,
-                // Retries and continuations resend no prompt, so they carry no steers to confirm.
-                ...(turnInput.message.carriedSteerMessageIds === undefined || input.length === 0
-                  ? {}
-                  : { clientUserMessageId: turnInput.message.messageId }),
+                // What Codex's own terminal sends with a typed prompt. For `codex-tui` the id also
+                // makes Codex report the thread's workspace kind.
+                ...(startedByUser ? { turnTrigger: "user" } : {}),
+                ...(startedByUser ||
+                (message.carriedSteerMessageIds !== undefined && input.length > 0)
+                  ? { clientUserMessageId: message.messageId }
+                  : {}),
               })
               .pipe(withAppServerDeadline("turn/start"), (request) =>
                 continuation === undefined
