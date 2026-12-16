@@ -11,6 +11,7 @@ import {
   type CodexSettings,
   DEFAULT_TEXT_GENERATION_REASONING_EFFORT,
   type ServerProvider,
+  type ServerProviderModel,
   TextGenerationError,
 } from "@t3tools/contracts";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
@@ -33,6 +34,7 @@ import {
 import {
   codexModelFamily,
   getModelSelectionStringOptionValue,
+  getProviderOptionCurrentValue,
   readCustomModelEntries,
 } from "@t3tools/shared/model";
 import { getCodexServiceTierOptionValue } from "../codexModelOptions.ts";
@@ -54,6 +56,13 @@ const CodexMcpServers = Schema.fromJsonString(
   Schema.Array(Schema.Struct({ name: Schema.String, enabled: Schema.Boolean })),
 );
 const decodeCodexMcpServers = Schema.decodeEffect(CodexMcpServers);
+
+function catalogReasoningEffort(model: ServerProviderModel | undefined): string | undefined {
+  const value = getProviderOptionCurrentValue(
+    model?.capabilities?.optionDescriptors?.find(({ id }) => id === "reasoningEffort"),
+  );
+  return typeof value === "string" ? value : undefined;
+}
 
 // mcp_servers={} merges instead of replacing; disable named entries and quote dotted names.
 const codexMcpServersOff = (names: ReadonlyArray<string>): string | null =>
@@ -320,6 +329,8 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
         (fellBack
           ? undefined
           : getModelSelectionStringOptionValue(modelSelection, "reasoningEffort")) ??
+        // The model pickers save no effort when the user keeps the one the catalog shows.
+        catalogReasoningEffort(models.find((candidate) => candidate.slug === model)) ??
         DEFAULT_TEXT_GENERATION_REASONING_EFFORT;
       const serviceTier =
         resolved || fellBack ? undefined : getCodexServiceTierOptionValue(modelSelection);

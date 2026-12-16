@@ -437,7 +437,7 @@ export function resolveAppModelSelectionState(
   );
   if (entry) {
     const selectedModel = selection.model;
-    // Use the cheap generation default; the catalog default is the expensive chat flagship.
+    // Prefer the generation default; most catalogs default to their expensive chat flagship.
     const options = getTextGenerationModelOptionsForInstance(settings, entry);
     const model =
       resolveSelectableModel(entry.driverKind, selectedModel, options) ??

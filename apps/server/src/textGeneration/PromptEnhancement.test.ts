@@ -97,6 +97,7 @@ it.effect("enhances only the draft, with bounded, settled context when a thread 
               },
             },
             textGenerationModelSelection: modelSelection,
+            promptEnhancementModelSelection: null,
             promptEnhancementPrompt: { mode: "custom", customInstructions: "Use short sentences." },
           }),
           NodeServices.layer,

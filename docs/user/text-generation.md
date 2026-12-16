@@ -2,6 +2,8 @@
 
 T3 Code uses an LLM for lightweight background text tasks: thread titles, branch names, commit messages, PR titles/descriptions, voice transcript cleanup, and [prompt enhancement](./composer.md#enhance-a-prompt). Configure the default in **Settings → Threads → Text generation model** (overridable separately in **Settings → Source control & issues**, **Settings → Voice**, and **Settings → Threads → Prompt enhancement**).
 
+The default is GPT-6.3 Astra at medium reasoning, run through Codex. Prompt enhancement keeps its own model selection: if you change the text generation model, or do not use Codex, change the enhancement model too, or turn its switch off to follow the text generation model.
+
 By default, a coding agent handles these tasks by starting a session per request. Adding a dedicated **text generator** API is usually much faster and cheaper.
 
 ## Add a text generator

@@ -9,7 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { createModelSelection } from "@t3tools/shared/model";
+import { createModelCapabilities, createModelSelection } from "@t3tools/shared/model";
 import { expect } from "vite-plus/test";
 
 import { CodexSettings, ProviderInstanceId } from "@t3tools/contracts";
@@ -162,6 +162,7 @@ function withFakeCodexEnv<A, E, R>(
     launchArgs?: string;
     models?: ReadonlyArray<string>;
     defaultModel?: string;
+    catalogEffort?: string;
     cliVersion?: string | null;
   },
   effectFn: (textGeneration: TextGeneration.TextGeneration["Service"]) => Effect.Effect<A, E, R>,
@@ -184,7 +185,19 @@ function withFakeCodexEnv<A, E, R>(
           name: slug,
           isCustom: false,
           ...(slug === input.defaultModel ? { isDefault: true } : {}),
-          capabilities: null,
+          capabilities: input.catalogEffort
+            ? createModelCapabilities({
+                optionDescriptors: [
+                  {
+                    id: "reasoningEffort",
+                    label: "Reasoning",
+                    type: "select",
+                    options: [{ id: input.catalogEffort, label: input.catalogEffort }],
+                    currentValue: input.catalogEffort,
+                  },
+                ],
+              })
+            : null,
         })),
       }),
     );
@@ -243,6 +256,36 @@ it.layer(layerCodexTextGenerationTest)("CodexTextGeneration", (it) => {
               modelSelection: createModelSelection(ProviderInstanceId.make("codex"), selectedModel),
             });
             expect(result.title).toBe("Live title");
+          }),
+      ),
+  );
+
+  it.effect.each([
+    { options: undefined, catalogEffort: "low", expected: "low" },
+    {
+      options: [{ id: "reasoningEffort", value: "high" }],
+      catalogEffort: "low",
+      expected: "high",
+    },
+  ])(
+    "runs at $expected when the catalog shows $catalogEffort and the selection has $options",
+    ({ options, catalogEffort, expected }) =>
+      withFakeCodexEnv(
+        {
+          output: JSON.stringify({ title: "Live title" }),
+          models: ["gpt-6.3-astra"],
+          catalogEffort,
+          requireArg: `--config model_reasoning_effort="${expected}"`,
+        },
+        (textGeneration) =>
+          textGeneration.generateThreadTitle({
+            cwd: process.cwd(),
+            message: "Describe this change",
+            modelSelection: createModelSelection(
+              ProviderInstanceId.make("codex"),
+              "gpt-6.3-astra",
+              options,
+            ),
           }),
       ),
   );

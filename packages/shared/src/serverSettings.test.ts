@@ -242,6 +242,18 @@ describe("serverSettings helpers", () => {
     });
   });
 
+  it("replaces the default enhancement model without keeping its options", () => {
+    const enhancement = createModelSelection(
+      ProviderInstanceId.make("claudeAgent"),
+      "claude-haiku-5-5",
+    );
+    expect(
+      applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+        promptEnhancementModelSelection: enhancement,
+      }).promptEnhancementModelSelection,
+    ).toEqual(enhancement);
+  });
+
   it("preserves explicit text generation choices even when the target is disabled", () => {
     const instanceId = ProviderInstanceId.make("codex_writer");
     const selection = createModelSelection(instanceId, "gpt-5.4-mini");
