@@ -20,9 +20,17 @@ Do not delete upstream tests because MI Code does not ship the feature. Measured
 
 ## Translation catalogs
 
-The catalogs in `apps/{web,mobile}/src/i18n/translations` conflict on every merge. Merge them per key, taking the side that changed the value since the merge base, then run `vp run i18n:generate` in `apps/web`, `apps/mobile` and `apps/desktop` and `vp fmt` the catalog directories.
+Start the merge with `git merge --no-commit upstream/main` so you can check catalogs even when Git reports no conflicts. Resolve source and GT config conflicts and rename "T3 Code" in the source first. Before editing any catalogs, run `vp run i18n:merge` once at the repo root. It needs the default Git merge strategy's `AUTO_MERGE` snapshot and refuses to overwrite later catalog edits.
 
-A string renamed from "T3 Code" to "MI Code" gets a new key seeded with English in every locale. Copy upstream's translation of the old key into it with the product name replaced. `vp run i18n:check` passes either way, so compare the new keys against `upstream/main`'s catalogs yourself.
+The command compares the merge base, `HEAD` and `MERGE_HEAD` by key in web, mobile and desktop. GT regenerates the keys from the merged source. An exact "T3 Code" to "MI Code" rename carries over the translation of the old key with the name replaced, keeping custom MI translations. Shared keys keep upstream order to reduce conflicts on the next merge.
+
+The command leaves staging to you. A nonzero exit after writing catalogs lists conflicting paths, keys and both values. Resolve conflict markers for keys still in use. For removed keys, check the source decision and any replacement key listed. Review ambiguous rename matches and translate every listed English seed. `i18n:check` cannot tell a seed from a finished translation.
+
+```sh
+vp fmt --write apps/{web,mobile,desktop}/src/i18n/translations
+vp run i18n:check
+git add apps/{web,mobile,desktop}/src/i18n/translations
+```
 
 ## Workflows
 
