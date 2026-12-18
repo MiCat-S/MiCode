@@ -3350,26 +3350,6 @@
   "bea831d808c58a30": "Server update failed:",
   "4794fd5ae2302a97": [["count"], " always allowed"],
   "7d58eea9b7b3617b": "Could not synchronize environment data.",
-  "1f18ce565b54190e": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Kicked off ", ["count"], " subagent"],
-        "other": ["Kicked off ", ["count"], " subagents"]
-      }
-    ]
-  ],
-  "8dcc303435fdb484": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Ran ", ["count"], " subagent"],
-        "other": ["Ran ", ["count"], " subagents"]
-      }
-    ]
-  ],
   "a70213a92747bc79": [["count"], " working"],
   "5cd31e4a180d5252": [["count"], " done"],
   "b68af0dcf56ec1c2": [["count"], " failed"],

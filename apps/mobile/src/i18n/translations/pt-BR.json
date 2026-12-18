@@ -7421,20 +7421,6 @@
   "bea831d808c58a30": "Falha ao atualizar o servidor:",
   "4794fd5ae2302a97": ["Sempre permitidas: ", ["count"]],
   "7d58eea9b7b3617b": "Não foi possível sincronizar os dados do ambiente.",
-  "1f18ce565b54190e": [
-    [
-      "count",
-      "plural",
-      { "one": [["count"], " subagente iniciado"], "other": [["count"], " subagentes iniciados"] }
-    ]
-  ],
-  "8dcc303435fdb484": [
-    [
-      "count",
-      "plural",
-      { "one": [["count"], " subagente executado"], "other": [["count"], " subagentes executados"] }
-    ]
-  ],
   "a70213a92747bc79": [["count"], " trabalhando"],
   "5cd31e4a180d5252": [["count"], " concluídos"],
   "b68af0dcf56ec1c2": [["count"], " com falha"],
@@ -12090,6 +12076,7 @@
   "79e1c2414afe8ab5": "Envia ao reconectar",
   "b0ee53f27b5d15c8": ["Nova thread em ", ["branch"]],
   "ae34c537dfc5679e": "Agente gerenciado pelo provedor",
+  "e42976095384db57": [["label"], ", ", ["summary"]],
   "dcdf040dcbb09692": "Tentar preparar o workspace novamente",
   "63023e9894d35df8": [["summary"], ": ", ["message"]],
   "7d74a624fd65f8a2": "Mantenha pressionado para copiar.",

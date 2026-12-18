@@ -3305,20 +3305,6 @@
   "bea831d808c58a30": "Server-Update fehlgeschlagen:",
   "4794fd5ae2302a97": [["count"], " immer erlaubt"],
   "7d58eea9b7b3617b": "Die Umgebungsdaten konnten nicht synchronisiert werden.",
-  "1f18ce565b54190e": [
-    [
-      "count",
-      "plural",
-      { "one": [["count"], " Subagent gestartet"], "other": [["count"], " Subagenten gestartet"] }
-    ]
-  ],
-  "8dcc303435fdb484": [
-    [
-      "count",
-      "plural",
-      { "one": [["count"], " Subagent ausgeführt"], "other": [["count"], " Subagenten ausgeführt"] }
-    ]
-  ],
   "a70213a92747bc79": [["count"], " arbeiten"],
   "5cd31e4a180d5252": [["count"], " fertig"],
   "b68af0dcf56ec1c2": [["count"], " fehlgeschlagen"],

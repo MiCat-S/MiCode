@@ -346,6 +346,7 @@ import {
   useThreadStatus,
   useThreadHistory,
   useDescendantSubagentShells,
+  useChildThreadInputs,
   useQuietThreadShell,
   useQuietThreadShellSelector,
   useReopenedRemoteTasks,
@@ -2477,8 +2478,9 @@ export default function ChatView(props: ChatViewProps) {
       }));
   // Built only from hook outputs that keep their identity, so the compiler reuses the map and
   // timeline rows skip a render each time this view does.
+  const childThreadInputs = useChildThreadInputs(subagentsOwnerRef);
   let subagentRequests: ReadonlyMap<ThreadId, "approval" | "user_input"> | undefined;
-  if (rawChildSubagentShells.length > 0) {
+  if (rawChildSubagentShells.length > 0 || childThreadInputs.length > 0) {
     const runs = serverProjection?.runs;
     const subagents = serverProjection?.subagents;
     const rolledBack = partitionProjectionSubagents(
@@ -2488,6 +2490,11 @@ export default function ChatView(props: ChatViewProps) {
     for (const shell of filterNonRolledBackSubagentShells(rawChildSubagentShells, rolledBack)) {
       const request = subagentRequest(shell);
       if (request) next.set(shell.id, request);
+    }
+    // The shells above are this environment's; a child on a linked machine asks here too.
+    for (const child of childThreadInputs) {
+      if (child.environmentId === environmentId) continue;
+      next.set(child.id, child.hasPendingApprovals ? "approval" : "user_input");
     }
     if (next.size > 0) subagentRequests = next;
   }

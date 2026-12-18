@@ -4052,30 +4052,6 @@
   "bea831d808c58a30": "Aktualizacja serwera nie powiodła się:",
   "4794fd5ae2302a97": ["Zawsze dozwolone: ", ["count"]],
   "7d58eea9b7b3617b": "Nie udało się zsynchronizować danych środowiska.",
-  "1f18ce565b54190e": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Uruchomiono ", ["count"], " subagenty"],
-        "many": ["Uruchomiono ", ["count"], " subagentów"],
-        "one": ["Uruchomiono ", ["count"], " subagenta"],
-        "other": ["Uruchomiono ", ["count"], " subagentów"]
-      }
-    ]
-  ],
-  "8dcc303435fdb484": [
-    [
-      "count",
-      "plural",
-      {
-        "few": ["Wykonano ", ["count"], " subagenty"],
-        "many": ["Wykonano ", ["count"], " subagentów"],
-        "one": ["Wykonano ", ["count"], " subagenta"],
-        "other": ["Wykonano ", ["count"], " subagentów"]
-      }
-    ]
-  ],
   "a70213a92747bc79": [["count"], " pracuje"],
   "5cd31e4a180d5252": [["count"], " gotowe"],
   "b68af0dcf56ec1c2": [["count"], " nieudanych"],

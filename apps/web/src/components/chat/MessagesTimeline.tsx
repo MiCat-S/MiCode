@@ -2411,7 +2411,6 @@ function TurnFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "turn-
           expanded={row.expanded}
           loading={loading}
           onToggle={toggle}
-          agents={row.agents}
           label={error ? `${row.label} · ${error}` : row.label}
         />
         <TimelineRowTimestamp

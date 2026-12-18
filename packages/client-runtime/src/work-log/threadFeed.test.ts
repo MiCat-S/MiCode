@@ -1517,6 +1517,24 @@ describe("buildThreadFeed", () => {
     const finished = present([subagent("item-done", "2026-06-20T00:00:03.000Z", 2, "completed")]);
     expect(finished.map((entry) => entry.type)).toEqual(["message", "run-fold", "message"]);
 
+    // Once nothing runs the card folds away, but a failure stays in view.
+    const failed = deriveThreadFeedPresentation(
+      buildThreadFeed([
+        projected(userMessage(), 0),
+        projected(subagent("item-done", "2026-06-20T00:00:03.000Z", 1, "completed"), 1),
+        projected(subagent("item-failed", "2026-06-20T00:00:04.000Z", 2, "failed"), 2),
+        projected(assistantMessage("2026-06-20T00:00:05.000Z"), 3),
+      ]),
+      latestRun,
+      new Set(),
+      new Set(),
+      null,
+      false,
+      undefined,
+      { hasSubagents: true, toolCallVisibility: "showAll", revealedMessageId: null },
+    );
+    expect(visibleSubagentIds(failed)).toEqual(["item-failed"]);
+
     const here = EnvironmentId.make("here");
     const there = EnvironmentId.make("there");
     const feed = buildThreadFeed([
@@ -1552,7 +1570,10 @@ describe("buildThreadFeed", () => {
           revealedMessageId: null,
         },
       );
-      expect(visibleSubagentIds(collapsed)).toEqual([expected]);
+      expect(visibleSubagentIds(collapsed)).toEqual(["local", "remote"]);
+      expect(
+        collapsed.flatMap((entry) => (entry.type === "activity-group" ? [entry.agentCard] : [])),
+      ).toMatchObject([{ expanded: false, attentionIds: new Set([expected]) }]);
     }
   });
 
@@ -1831,7 +1852,7 @@ describe("buildThreadFeed", () => {
       opened.flatMap((entry) =>
         entry.type === "activity-group" ? entry.activities.map((a) => a.projectedItem.item.id) : [],
       ),
-    ).toEqual(["loaded"]);
+    ).toEqual(["loaded", "review"]);
     const present = (
       tail: ReadonlyArray<OrchestrationV2TurnItem>,
       toolCallVisibility: "showAll" | "zen" = "showAll",

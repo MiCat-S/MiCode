@@ -696,19 +696,19 @@ describe("MessagesTimeline work rows", () => {
     },
   );
 
-  it("keeps the work disclosure per thread when a fork shares its agents", async () => {
+  it("keeps a subagent card's disclosure per thread and its failed agent in view", async () => {
     setup();
     using _threadAtom = vi
       .spyOn(environmentThreadDetails, "threadAtom")
       .mockReturnValue(Atom.make({ projection: { subagents: [] } }) as never);
-    const subagent = (id: string) =>
+    const subagent = (id: string, status = "running") =>
       ({
         id,
         kind: "event",
         createdAt: CREATED_AT,
         projectedItem: v2Item("subagent", {
           id,
-          status: "running",
+          status,
           subagentId: id,
           origin: "app_owned",
           driver: "codex",
@@ -731,29 +731,30 @@ describe("MessagesTimeline work rows", () => {
           subagent("child-a"),
           subagent("child-b"),
           subagent("child-c"),
-          subagent("child-d"),
+          subagent("child-d", "failed"),
         ]}
       />
     );
     await using screen = await renderElement(timeline(parent));
     const work = screen.getByRole("button", { name: /Working/ });
-    await vi.waitFor(() => expect(screen.buttons("Open Subagent")).toHaveLength(3));
-    await screen.getByRole("button", { name: "Show 1 more" }).click();
+    const group = screen.getByRole("button", { name: /4 subagents/ });
+    // A closed card still shows the agent that failed.
+    await expect.element(group).toHaveAttribute("aria-expanded", "false");
+    await vi.waitFor(() => expect(screen.buttons("Open Subagent")).toHaveLength(1));
+    await group.click();
     await vi.waitFor(() => expect(screen.buttons("Open Subagent")).toHaveLength(4));
-    await screen.getByRole("button", { name: "Show less" }).click();
-    await vi.waitFor(() => expect(screen.buttons("Open Subagent")).toHaveLength(3));
+
+    await screen.rerender(timeline(fork));
+    await expect.element(group).toHaveAttribute("aria-expanded", "false");
+    await screen.rerender(timeline(parent));
+    await expect.element(group).toHaveAttribute("aria-expanded", "true");
+
     await work.click();
     await expect.element(work).toHaveAttribute("aria-expanded", "false");
     await vi.waitFor(() => {
-      expect(screen.text()).toContain("4 active agents");
-      expect(screen.buttons("Open Subagent")).toHaveLength(0);
+      expect(screen.text()).toContain("3 active agents");
+      expect(screen.buttons("Open Subagent")).toHaveLength(1);
     });
-
-    await screen.rerender(timeline(fork));
-    await expect.element(work).toHaveAttribute("aria-expanded", "true");
-
-    await screen.rerender(timeline(parent));
-    await expect.element(work).toHaveAttribute("aria-expanded", "false");
   });
 
   it("wraps fetched file reads and highlights more lines as they scroll into view", async () => {

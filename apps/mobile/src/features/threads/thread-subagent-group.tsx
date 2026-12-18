@@ -1,38 +1,53 @@
 import { useAtomValue } from "@effect/atom-react";
 import * as DateTime from "effect/DateTime";
 import { part, plural, useGT, useMessages } from "gt-react-native";
-import { Pressable } from "react-native";
+import { Pressable, View } from "react-native";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { isActiveSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import type { EnvironmentId, OrchestrationV2TurnItem } from "@t3tools/contracts";
+import { summarizeSubagentStatuses } from "@t3tools/client-runtime/state/subagent-display";
 import { AppText as Text } from "../../components/ui/AppText";
+import { SymbolView } from "../../components/ui/AppSymbol";
+import { cn } from "../../lib/cn";
 import type { ThreadFeedEntry } from "@t3tools/client-runtime/work-log/thread-feed";
 import { environmentThreadDetails } from "../../state/threads";
 import { subagentCardElapsed } from "./subagent-card-presentation";
 import { SubagentProviderMark, useSubagentProvider } from "./SubagentRow";
-import { SubagentStatusDot } from "./SubagentStatusDot";
+import { SUBAGENT_TONE_TEXT_CLASS, SubagentStatusDot } from "./SubagentStatusDot";
 import { resolveSubagentRowPresentation } from "./threadAgentsPresentation";
 import { useVisibleElapsedClock } from "./use-visible-second-clock";
 import { subagentThreadTarget } from "@t3tools/client-runtime/state/thread-subagents";
 import { useLinkedThreadReach } from "../../state/linkedThread";
-import { WorkLogBlock, WorkLogIconSlot, WorkLogPressable } from "./work-log-layout";
+import { WorkLogBlock, WorkLogPressable } from "./work-log-layout";
 
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
 import { useOpenLinkedThreadRead } from "./useOpenLinkedThread";
 
 type SubagentItem = Extract<OrchestrationV2TurnItem, { type: "subagent" }>;
-function AgentMark({ environmentId, item }: { environmentId: EnvironmentId; item: SubagentItem }) {
-  return <SubagentProviderMark provider={useSubagentProvider(environmentId, item)} size={16} />;
+const STACKED_AVATARS = 3;
+
+function AgentMark(props: {
+  readonly environmentId: EnvironmentId;
+  readonly item: SubagentItem;
+  /** The stack leaves account badges to the rows, so the status line keeps its width. */
+  readonly stacked?: boolean;
+}) {
+  const provider = useSubagentProvider(props.environmentId, props.item);
+  return props.stacked ? (
+    <SubagentProviderMark provider={{ ...provider, showBadge: false }} size={13} />
+  ) : (
+    <SubagentProviderMark provider={provider} size={16} />
+  );
 }
 
-function AgentElapsed({ agent }: { agent: SubagentItem }) {
-  const nowMs = useVisibleElapsedClock(
-    isActiveSubagentStatus(agent.status) && agent.startedAt
-      ? DateTime.toEpochMillis(agent.startedAt)
-      : null,
+function AgentElapsed({ agents }: { readonly agents: ReadonlyArray<SubagentItem> }) {
+  const starts = agents.flatMap(({ startedAt }) =>
+    startedAt ? [DateTime.toEpochMillis(startedAt)] : [],
   );
-  const elapsed = subagentCardElapsed([agent], nowMs, useMessages());
+  const live = agents.some(({ status }) => isActiveSubagentStatus(status));
+  const nowMs = useVisibleElapsedClock(live && starts.length > 0 ? Math.min(...starts) : null);
+  const elapsed = subagentCardElapsed(agents, nowMs, useMessages());
   return elapsed ? (
     <Text className="text-xs tabular-nums text-foreground-muted">{elapsed}</Text>
   ) : null;
@@ -48,7 +63,7 @@ export function ThreadSubagentGroup(props: {
   const navigation = useNavigation();
   const openInspector = useOpenThreadInspector();
   const openLinkedRead = useOpenLinkedThreadRead();
-  const { agentToggle: toggle, activities } = props.entry;
+  const { agentCard: card, activities } = props.entry;
   const members = activities.flatMap(({ projectedItem }) =>
     projectedItem.item.type === "subagent" ? [projectedItem.item] : [],
   );
@@ -68,90 +83,147 @@ export function ThreadSubagentGroup(props: {
     };
   });
   const reach = useLinkedThreadReach(props.environmentId, agents);
+  const shown =
+    card === undefined || card.expanded
+      ? agents
+      : agents.filter((agent) => card.attentionIds.has(agent.id));
+  const rows = shown.map((agent) => {
+    const presentation = resolveSubagentRowPresentation(agent, false, messages);
+    // A task in a linked environment opens there, if this app is connected to it.
+    const target = subagentThreadTarget(
+      agent,
+      props.environmentId,
+      reach.ownConnection,
+      reach.isLinked,
+    );
+    return (
+      <WorkLogPressable
+        key={agent.id}
+        accessible
+        accessibilityRole={target === null ? undefined : "link"}
+        accessibilityHint={
+          target === null
+            ? gt`Provider-managed agent`
+            : target.linked === undefined
+              ? gt`Opens this agent's thread`
+              : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`
+        }
+        disabled={target === null}
+        onPress={() => {
+          if (target === null) return;
+          if (target.linked !== undefined) {
+            openLinkedRead(target, target.linked, agent.title, {
+              source: {
+                environmentId: props.environmentId,
+                threadId: members[0]!.threadId,
+              },
+            });
+            return;
+          }
+          if (
+            openInspector(
+              { environmentId: props.environmentId, threadId: members[0]!.threadId },
+              {
+                type: "thread",
+                environmentId: target.environmentId,
+                threadId: target.threadId,
+              },
+            )
+          )
+            return;
+          navigation.dispatch(
+            StackActions.push("Thread", {
+              environmentId: String(target.environmentId),
+              threadId: String(target.threadId),
+            }),
+          );
+        }}
+      >
+        <View className="h-6 min-w-6 shrink-0 items-center justify-center">
+          <AgentMark item={agent} environmentId={props.environmentId} />
+        </View>
+        <Text numberOfLines={1} className="min-w-0 flex-1 font-t3-medium text-sm text-foreground">
+          {presentation.title}
+        </Text>
+        <AgentElapsed agents={[agent]} />
+        <Text className="text-xs text-foreground-muted">{presentation.statusLabel}</Text>
+        <SubagentStatusDot tone={presentation.tone} placement="sheet" />
+      </WorkLogPressable>
+    );
+  });
+  if (card === undefined) {
+    return <WorkLogBlock continues={props.entry.continuesWorkLog}>{rows}</WorkLogBlock>;
+  }
+  const label = gt`${plural(
+    { count: agents.length },
+    {
+      one: part`${{ count: agents.length }} subagent`,
+      other: part`${{ count: agents.length }} subagents`,
+    },
+  )}`;
+  const summary = summarizeSubagentStatuses(
+    agents.map(({ status }) => status),
+    messages,
+  );
   return (
-    <WorkLogBlock continues={props.entry.continuesWorkLog}>
-      {agents.map((agent) => {
-        const presentation = resolveSubagentRowPresentation(agent, false, messages);
-        // A task in a linked environment opens there, if this app is connected to it.
-        const target = subagentThreadTarget(
-          agent,
-          props.environmentId,
-          reach.ownConnection,
-          reach.isLinked,
-        );
-        return (
-          <WorkLogPressable
-            key={agent.id}
-            accessible
-            accessibilityRole={target === null ? undefined : "link"}
-            accessibilityHint={
-              target === null
-                ? gt`Provider-managed agent`
-                : target.linked === undefined
-                  ? gt`Opens this agent's thread`
-                  : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`
-            }
-            disabled={target === null}
-            onPress={() => {
-              if (target === null) return;
-              if (target.linked !== undefined) {
-                openLinkedRead(target, target.linked, agent.title, {
-                  source: {
-                    environmentId: props.environmentId,
-                    threadId: members[0]!.threadId,
-                  },
-                });
-                return;
-              }
-              if (
-                openInspector(
-                  { environmentId: props.environmentId, threadId: members[0]!.threadId },
-                  {
-                    type: "thread",
-                    environmentId: target.environmentId,
-                    threadId: target.threadId,
-                  },
-                )
-              )
-                return;
-              navigation.dispatch(
-                StackActions.push("Thread", {
-                  environmentId: String(target.environmentId),
-                  threadId: String(target.threadId),
-                }),
-              );
-            }}
-          >
-            <WorkLogIconSlot>
-              <AgentMark item={agent} environmentId={props.environmentId} />
-            </WorkLogIconSlot>
-            <Text
-              numberOfLines={1}
-              className="min-w-0 flex-1 font-t3-medium text-sm text-foreground"
-            >
-              {presentation.title}
-            </Text>
-            <AgentElapsed agent={agent} />
-            <Text className="text-xs text-foreground-muted">{presentation.statusLabel}</Text>
-            <SubagentStatusDot tone={presentation.tone} placement="sheet" />
-          </WorkLogPressable>
-        );
-      })}
-      {toggle ? (
+    <WorkLogBlock>
+      <View className="my-1 overflow-hidden rounded-xl border border-border bg-card/30">
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: toggle.expanded }}
-          accessibilityValue={{ text: toggle.summary }}
-          onPress={() => props.onToggle(toggle.groupId, props.entry.id)}
-          className="min-h-[44px] justify-center pl-8 active:opacity-70"
+          accessibilityLabel={gt`${{ label }}, ${{ summary }}`}
+          accessibilityState={{ expanded: card.expanded }}
+          onPress={() => props.onToggle(card.groupId, props.entry.id)}
+          hitSlop={4}
+          className="min-h-11 flex-row items-center gap-2 px-2 active:bg-subtle"
         >
-          <Text className="text-sm text-foreground-muted">
-            {toggle.expanded
-              ? gt`Show less`
-              : gt`${plural({ count: toggle.count }, { one: part`Show ${{ count: toggle.count }} more`, other: part`Show ${{ count: toggle.count }} more` })}`}
-          </Text>
+          <View className="flex-row items-center">
+            {agents.slice(0, STACKED_AVATARS).map((agent, index) => (
+              <View
+                key={agent.id}
+                className={cn(
+                  "h-6 min-w-6 items-center justify-center rounded-full border border-border bg-card",
+                  index > 0 && "-ml-1.5",
+                )}
+              >
+                <AgentMark item={agent} environmentId={props.environmentId} stacked />
+              </View>
+            ))}
+            {agents.length > STACKED_AVATARS ? (
+              <View className="-ml-1.5 h-6 min-w-6 items-center justify-center rounded-full border border-border bg-card">
+                <Text className="text-2xs text-foreground-muted">
+                  +{agents.length - STACKED_AVATARS}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text numberOfLines={1} className="font-t3-medium text-sm text-foreground">
+              {label}
+            </Text>
+            <Text
+              numberOfLines={1}
+              className={cn(
+                "text-2xs text-foreground-muted",
+                agents.some(({ status }) => isActiveSubagentStatus(status))
+                  ? SUBAGENT_TONE_TEXT_CLASS.working
+                  : agents.some(({ status }) => status === "failed") &&
+                      SUBAGENT_TONE_TEXT_CLASS.failed,
+              )}
+            >
+              {summary}
+            </Text>
+          </View>
+          <AgentElapsed agents={agents} />
+          <SymbolView
+            name={card.expanded ? "chevron.up" : "chevron.down"}
+            size={11}
+            tintColorClassName="accent-icon-subtle"
+          />
         </Pressable>
-      ) : null}
+        {rows.length > 0 ? (
+          <View className="border-t border-border px-1.5 py-1">{rows}</View>
+        ) : null}
+      </View>
     </WorkLogBlock>
   );
 }

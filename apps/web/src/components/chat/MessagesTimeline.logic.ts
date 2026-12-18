@@ -553,15 +553,8 @@ export type TimelineLatestRun = Pick<
   "runId" | "status" | "startedAt" | "completedAt" | "turnEnded"
 >;
 
-const INLINE_AGENT_LIMIT = 3;
-
-type TurnAgents = {
-  readonly running: number;
-};
-
 type AgentDisclosure = {
   readonly groupId: string;
-  readonly count: number;
   readonly expanded: boolean;
 };
 
@@ -624,7 +617,7 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "working";
-      agents?: TurnAgents & { groupId: string; expanded: boolean };
+      agents?: AgentDisclosure & { readonly running: number };
       id: string;
       createdAt: string | null;
       /** A running compaction owns the working row, so its divider appears only once it ends. */
@@ -664,7 +657,6 @@ type MessagesTimelineRowContent =
     }
   | {
       kind: "turn-fold";
-      agents?: TurnAgents | undefined;
       deferredWorkItemIds?: ReadonlyArray<string>;
       id: string;
       createdAt: string;
@@ -998,16 +990,13 @@ function deriveUnsettledRunId(
   return isSettled ? null : latestRun.runId;
 }
 
-// Keep small live batches visible when their launching turn settles.
+// Children can outlive their launching turn; keep their card visible until all of them finish.
 function liveSubagentCardEntryIds(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<string> {
   const visible = new Set<string>();
   let batch: Array<Extract<TimelineEntry, { kind: "event" }>> = [];
   const flush = () => {
     if (batch.length === 0) return;
-    if (
-      batch.length <= INLINE_AGENT_LIMIT &&
-      batch.some((entry) => isLiveSubagentTurnItem(entry.projectedItem.item))
-    ) {
+    if (batch.some((entry) => isLiveSubagentTurnItem(entry.projectedItem.item))) {
       for (const entry of batch) visible.add(entry.id);
     }
     batch = [];
@@ -2090,55 +2079,37 @@ export function deriveMessagesTimelineRows(
     ? lastResponseBoundaryIndex(timelineEntries) + 1
     : timelineEntries.length;
 
-  const agentDisclosures = new Map<string, AgentDisclosure>();
-  const agentsByRun = new Map<RunId, TurnAgents>();
   let workingAgents: Extract<MessagesTimelineRow, { kind: "working" }>["agents"];
   for (const [runId, group] of turnGroups?.groupsByRunId ?? []) {
     const active =
       input.isWorking &&
       (runId === unsettledRunId || (runlessWorkActive && turnGroups?.runlessKey === runId));
-    const agentIds: string[] = [];
-    const running: string[] = [];
-    const settled: string[] = [];
+    const groupId = `collapsed-work:${runId}`;
+    const collapsed = active && input.expandedWorkGroupIds?.has(groupId);
     const items: Array<OrchestrationV2ProjectedTurnItem["item"]> = [];
     for (const entry of group.entries) {
       if (entry.kind !== "event" || entry.projectedItem.item.type !== "subagent") continue;
       const item = entry.projectedItem.item;
-      agentIds.push(entry.id);
       items.push(item);
-      const isLive = isLiveSubagentTurnItem(item);
+      const childThreadId = item.childThreadId ?? item.remoteChild?.threadId;
       if (
         item.status === "failed" ||
         item.status === "waiting" ||
-        (item.childThreadId && input.subagentRequests?.has(item.childThreadId))
+        (childThreadId && input.subagentRequests?.has(childThreadId))
       ) {
         collapsedEntryIds.delete(entry.id);
         collapsedSupersededEntryIds.delete(entry.id);
-        continue;
-      }
-      if (!collapsedEntryIds.has(entry.id) && !collapsedSupersededEntryIds.has(entry.id)) {
-        (isLive ? running : settled).push(entry.id);
+      } else if (collapsed) {
+        collapsedEntryIds.add(entry.id);
       }
     }
-    if (agentIds.length === 0) continue;
-    const groupId = `collapsed-work:${runId}`;
-    const collapsed = active && input.expandedWorkGroupIds?.has(groupId);
-    const agents = { running: countLiveSubagentTurnItems(items) };
-    if (active) workingAgents = { ...agents, groupId, expanded: !collapsed };
-    else agentsByRun.set(runId, agents);
-    const count = running.length + settled.length - INLINE_AGENT_LIMIT;
-    const listId = `agents:${runId}`;
-    const expanded = input.expandedWorkGroupIds?.has(listId) ?? false;
-    if (collapsed || (count > 0 && !expanded)) {
-      for (const id of [...running, ...settled].slice(collapsed ? 0 : INLINE_AGENT_LIMIT)) {
-        collapsedEntryIds.add(id);
-      }
-    }
-    if (!collapsed && count > 0) {
-      const last = agentIds.findLast(
-        (id) => !collapsedEntryIds.has(id) && !collapsedSupersededEntryIds.has(id),
-      );
-      if (last) agentDisclosures.set(last, { groupId: listId, count, expanded });
+    if (items.length === 0) continue;
+    if (active) {
+      workingAgents = {
+        groupId,
+        expanded: !collapsed,
+        running: countLiveSubagentTurnItems(items),
+      };
     }
     if (collapsed) {
       for (const entry of group.entries) {
@@ -2407,7 +2378,6 @@ export function deriveMessagesTimelineRows(
             ),
         runId: turnFold.runId,
         label: turnFold.label,
-        agents: agentsByRun.get(turnFold.runId),
         expanded,
       });
     }
@@ -2751,7 +2721,6 @@ export function deriveMessagesTimelineRows(
       ) {
         nextRows[nextRows.length - 1] = {
           ...previous,
-          agentDisclosure: agentDisclosures.get(timelineEntry.id),
           subagents: [
             ...(previous.subagents ?? [previous.projectedItem]),
             timelineEntry.projectedItem,
@@ -2764,7 +2733,14 @@ export function deriveMessagesTimelineRows(
         id: timelineEntry.id,
         createdAt: timelineEntry.createdAt,
         projectedItem: timelineEntry.projectedItem,
-        agentDisclosure: agentDisclosures.get(timelineEntry.id),
+        ...(timelineEntry.projectedItem.item.type === "subagent"
+          ? {
+              agentDisclosure: {
+                groupId: `agents:${timelineEntry.id}`,
+                expanded: input.expandedWorkGroupIds?.has(`agents:${timelineEntry.id}`) ?? false,
+              },
+            }
+          : {}),
       });
       continue;
     }
@@ -2979,7 +2955,8 @@ function timelineRowIsWorkLog(row: MessagesTimelineRow | undefined): boolean {
       row.kind === "thinking" ||
       (row.kind === "event" &&
         (row.projectedItem.item.type === "run_interrupt_result" ||
-          row.projectedItem.item.type === "subagent")))
+          // A group draws its own framed card, so it keeps the space a log row would close.
+          (row.projectedItem.item.type === "subagent" && row.subagents === undefined))))
   );
 }
 
@@ -3334,7 +3311,6 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.createdAt === bf.createdAt &&
         a.label === bf.label &&
         a.expanded === bf.expanded &&
-        (a.kind !== "turn-fold" || (bf.kind === "turn-fold" && shallow(a.agents, bf.agents))) &&
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
       );

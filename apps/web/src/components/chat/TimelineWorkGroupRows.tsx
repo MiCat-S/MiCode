@@ -358,17 +358,16 @@ export function WorkDisclosure({
   expanded,
   loading,
   onToggle,
-  agents,
+  activeAgents: count = 0,
   label,
 }: {
   expanded: boolean;
   loading?: boolean;
   onToggle: () => void;
-  agents: Extract<TimelineRow, { kind: "turn-fold" }>["agents"];
+  activeAgents?: number;
   label: ReactNode;
 }) {
   const gt = useGT();
-  const count = agents?.running ?? 0;
   const Chevron = expanded ? ChevronDownIcon : ChevronRightIcon;
   return (
     <button
@@ -424,7 +423,7 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
           <WorkDisclosure
             label={label}
             expanded={agents.expanded}
-            agents={agents}
+            activeAgents={agents.running}
             onToggle={() => onToggleWorkGroup(agents.groupId, row.id)}
           />
         ) : (
