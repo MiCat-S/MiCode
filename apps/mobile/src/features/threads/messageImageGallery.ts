@@ -1,5 +1,6 @@
 import type { ChatAttachment, EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { imageMimeType } from "@t3tools/shared/image";
+import { isRemoteMarkdownMediaUri } from "@t3tools/shared/markdownLinks";
 import type { FilePreviewItem } from "../../components/ui/FilePreviewModal.types";
 import { remoteAttachmentImageSource } from "../../lib/filePreviewGallery";
 import { markdownImageSources } from "../../lib/markdownImageSources";
@@ -20,7 +21,10 @@ export function messageImageGallery(
   }
   for (const href of markdownImageSources(message.text)) {
     const preview = resolveMarkdownMediaPreview(href, { ...context, imageEmbed: true });
-    if (preview?.kind === "image") images.push(preview.source);
+    if (preview?.kind !== "image") continue;
+    // The viewer loads every page, so an image that waits for a tap to load cannot be one.
+    if ("uri" in preview.source && isRemoteMarkdownMediaUri(preview.source.uri)) continue;
+    images.push(preview.source);
   }
   return images;
 }

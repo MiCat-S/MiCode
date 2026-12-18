@@ -4,6 +4,7 @@ import { it } from "@effect/vitest";
 import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS, SecretProviderId } from "@t3tools/contracts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
@@ -61,13 +62,13 @@ it.effect.each(["openai", "xai", "elevenlabs"] as const)(
             ...DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
             speechLanguage: "en",
             speechCustomWords: ["T3 Code", ...words].map((term) => ({ term, aliases: [] })),
-            speechHints: ["Server"],
+            speechHints: ["Server", "T3 Code"],
           })
           .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream));
       yield* service.setKey(provider === "openai" ? "xai" : "openai", Redacted.make("other"));
       expect((yield* Effect.flip(transcribe()))._tag).toBe("CloudSpeechError");
       yield* service.setKey(provider, Redacted.make("chosen"));
-      expect(yield* service.configured).toEqual({
+      expect(yield* service.configured()).toEqual({
         openai: true,
         xai: provider !== "elevenlabs",
         openrouter: false,
@@ -112,11 +113,11 @@ it.effect.each(["openai", "xai", "elevenlabs"] as const)(
       );
       expect(yield* Effect.flip(transcribe())).toMatchObject({ provider, reason: "rejected-key" });
       yield* service.setKey(provider, null);
-      expect((yield* service.configured)[provider]).toBe(false);
+      expect((yield* service.configured())[provider]).toBe(false);
       yield* Effect.flip(transcribe());
       expect(upstream).toHaveBeenCalledTimes(2);
       yield* service.setKey(provider, reference);
-      expect((yield* service.configured)[provider]).toBe(true);
+      expect((yield* service.configured())[provider]).toBe(true);
       expect(read).not.toHaveBeenCalled();
       resolved = "resolved-fixture";
       expect(yield* transcribe()).toBe("hello");
@@ -290,4 +291,57 @@ it.effect("uploads to OpenRouter only for a listed exact model, as zero-retentio
     expect(wav.toString("ascii", 0, 4)).toBe("RIFF");
     expect(wav.readInt16LE(46)).toBe(16384);
   }),
+);
+
+it.effect(
+  "prewarms the OpenRouter catalog on an OpenRouter key check without weakening the ZDR guard",
+  () => {
+    const catalogRequested = Promise.withResolvers<void>();
+    const catalog = Promise.withResolvers<Response>();
+    let catalogRequests = 0;
+    const upstream = vi.fn<typeof fetch>(async (input) => {
+      if (!new URL(String(input)).pathname.endsWith("/models"))
+        return Response.json({ text: "hello" });
+      catalogRequests += 1;
+      catalogRequested.resolve();
+      return await catalog.promise;
+    });
+    const cloudLayer = CloudSpeech.layer.pipe(
+      Layer.provide(SecretResolverLayer.layer),
+      Layer.provide(NodeCrypto.layerSecureRandom),
+      Layer.provide(NodeServices.layer),
+      Layer.provide(FetchHttpClient.layer),
+      Layer.provide(ServerSettings.ServerSettingsService.layerTest()),
+    );
+    return Effect.gen(function* () {
+      const service = yield* CloudSpeech.CloudSpeech;
+      const pcm = new Uint8Array(new Float32Array([0, 0.5]).buffer);
+      const transcribe = (model: string) =>
+        service.transcribe(
+          "openrouter",
+          pcm,
+          { ...DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS, speechLanguage: "en" },
+          model,
+        );
+
+      expect(yield* service.configured("openrouter")).toMatchObject({ openrouter: false });
+      yield* service.setKey("openrouter", Redacted.make("router-key"));
+      expect(yield* service.configured()).toMatchObject({ openrouter: true });
+      expect(yield* service.configured("openai")).toMatchObject({ openrouter: true });
+      expect(catalogRequests).toBe(0);
+
+      // The key check answers while the catalog fetch is still pending.
+      expect(yield* service.configured("openrouter")).toMatchObject({ openrouter: true });
+      yield* Effect.promise(() => catalogRequested.promise);
+      const pending = yield* transcribe("acme/transcribe-1").pipe(Effect.forkChild);
+      catalog.resolve(Response.json({ data: [{ id: "acme/transcribe-1" }] }));
+      expect(yield* Fiber.join(pending)).toBe("hello");
+
+      expect(yield* Effect.flip(transcribe("acme/delisted"))).toMatchObject({
+        provider: "openrouter",
+        reason: "model-unavailable",
+      });
+      expect(catalogRequests).toBe(1);
+    }).pipe(Effect.provide(cloudLayer), Effect.provideService(FetchHttpClient.Fetch, upstream));
+  },
 );

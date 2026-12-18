@@ -146,10 +146,8 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
   const digest = yield* Digest.Digest;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  const caBundlePath = yield* resolveAntigravityCaBundle(
-    yield* HostProcess.Platform,
-    input.environment,
-  );
+  const platform = yield* HostProcess.Platform;
+  const caBundlePath = yield* resolveAntigravityCaBundle(platform, input.environment);
   const profile = path.join(input.profileDirectory, "antigravity-acp");
   const legacy = "antigravity-oauth-token";
   const unified = `${legacy}-unified`;
@@ -159,8 +157,8 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
   );
   // agy 1.5.30 can keep both accounts. Only the session marker selects the unified one.
   const activeToken = Effect.gen(function* () {
-    const token = allowUnified && (yield* fs.exists(path.join(profile, marker))) ? unified : legacy;
-    return (yield* fs.exists(path.join(profile, token))) ? token : undefined;
+    if (allowUnified && (yield* fs.exists(path.join(profile, marker)))) return unified;
+    return (yield* fs.exists(path.join(profile, legacy))) ? legacy : undefined;
   });
   const tokenIdentity = Effect.fn("AntigravityUsage.tokenIdentity")(function* (file: string) {
     const text = yield* fs.readFileString(file);
@@ -199,8 +197,9 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     }
     yield* removeOldCopy;
     const token = yield* activeToken;
-    // Without the instance credential agy could read another profile's shared keyring login.
-    if (!token) {
+    // Sessions force profile-local file token storage, so a missing profile token must not fall
+    // through to the host Keychain or a terminal login.
+    if (!token || (token === unified && !(yield* fs.exists(path.join(profile, token))))) {
       lastRead = undefined;
       return makeUnavailableUsageLimits({
         checkedAt,
@@ -228,7 +227,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     yield* fs.chmod(copy, 0o600);
     if (token === unified) yield* fs.writeFileString(path.join(dir, marker), "");
     const stored = yield* tokenIdentity(copy);
-    const env = antigravityUsageEnvironment(input.environment, usageHome, caBundlePath);
+    const env = antigravityUsageEnvironment(platform, input.environment, usageHome, caBundlePath);
     const args = ["--log-file", logFile, "usage", "--json"];
     const resolved = yield* resolveSpawnCommand(executable.executablePath, args, { env });
     const child = yield* spawner.spawn(
@@ -262,7 +261,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
       const limits = antigravityUsageOutputToLimits(stdout.text, checkedAt);
       if (!limits.windows.length) return limits;
 
-      // The usage JSON omits identity. The CLI may log an email absent from the copied token.
+      // The JSON omits identity; prefer this invocation's auth log over a token file without an email.
       const log = yield* collectUint8StreamText({
         stream: fs.stream(logFile, { bytesToRead: 256 * 1024 }),
       }).pipe(Effect.orElseSucceed(() => undefined));
@@ -318,11 +317,10 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
       if (input.authMethod !== "oauth-personal" && input.authMethod !== "oauth-business")
         return undefined;
       const token = yield* activeToken;
-      if (!token) return undefined;
-      const stored = yield* tokenIdentity(path.join(profile, token));
-      return lastRead?.token === token && lastRead.fingerprint === stored.fingerprint
+      const stored = token ? yield* tokenIdentity(path.join(profile, token)) : undefined;
+      return lastRead && lastRead.token === token && lastRead.fingerprint === stored?.fingerprint
         ? lastRead.email
-        : stored.email;
+        : stored?.email;
     }).pipe(Effect.orElseSucceed(() => undefined)),
     clear: Effect.gen(function* () {
       lastRead = undefined;

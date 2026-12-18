@@ -67,6 +67,19 @@ describe("image preview groups", () => {
     },
   );
 
+  it("leaves out images on other hosts, which load only when tapped", () => {
+    const gallery = messageImageGallery(
+      { text: "![a](https://example.com/a.png) ![b](/workspace/b.png)" },
+      {
+        environmentId: EnvironmentId.make("test"),
+        threadId: ThreadId.make("thread"),
+        workspaceRoot: "/workspace",
+      },
+    );
+    expect(gallery).toHaveLength(1);
+    expect(filePreviewKey(gallery[0]!)).toContain("b.png");
+  });
+
   it("gives every remote image page its own media actions", () => {
     const environmentId = EnvironmentId.make("test");
     const ids = ["a", "b"];

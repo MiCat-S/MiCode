@@ -7,6 +7,7 @@ import {
 } from "@t3tools/shared/composerInlineTokens";
 import { collectComposerModelMentions } from "@t3tools/shared/composerModelMentions";
 import { markdownMathRanges } from "@t3tools/shared/markdownMath";
+import { pastedSecretReferenceFiles } from "@t3tools/shared/pastedSecretReference";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -27,7 +28,15 @@ const overlaps = (left: ReferenceRange, right: ReferenceRange) =>
 function draftReferences(draft: string) {
   // A confirmed chip can survive at the end of the draft after its trailing space is removed.
   const inline = collectComposerInlineTokens(`${draft} `, { findMath: markdownMathRanges });
-  const links = [...collectAssistantCitations(draft), ...collectComposerContextReferences(draft)];
+  const links = [
+    ...collectAssistantCitations(draft),
+    ...collectComposerContextReferences(draft),
+    ...pastedSecretReferenceFiles(draft).map(({ start, end }) => ({
+      start,
+      end,
+      source: draft.slice(start, end),
+    })),
+  ];
   const models = collectComposerModelMentions(draft);
   const math = models.length === 0 ? [] : composerMathRanges(draft, markdownMathRanges);
   const taken = [...inline, ...links, ...math];

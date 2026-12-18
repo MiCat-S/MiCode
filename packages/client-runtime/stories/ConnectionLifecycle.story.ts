@@ -262,11 +262,12 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
 
   it.effect("rechecks LAN after a failed switch and a stale check on the previous network", () => {
     const lan = "http://192.168.1.20:3773";
+    const otherLan = "http://192.168.1.21:3773";
     const tailnet = "http://100.101.102.20:3773";
     const box = Story.Host.define("env-roaming", {
       label: "Workstation",
       httpBaseUrl: lan,
-      aliasOrigins: [tailnet],
+      aliasOrigins: [otherLan, tailnet],
     });
     return Story.make({
       name: "retry-preferred-lan",
@@ -274,6 +275,8 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
       initialNetworkStatus: "offline",
     })(
       Story.Host.setHttpSilent(box, true, lan),
+      Story.Host.setHttpSilent(box, true, otherLan),
+      Story.Client.registerBearer(box, { httpBaseUrl: otherLan, connectionId: "bearer:other" }),
       Story.Client.registerBearer(box, { httpBaseUrl: lan, connectionId: "bearer:lan" }),
       Story.Client.registerBearer(box, { httpBaseUrl: tailnet, connectionId: "bearer:tailnet" }),
       Story.Client.awaitPhase(box, "offline"),
@@ -283,6 +286,7 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
       Story.Client.awaitConnected(box),
       Connection.expectState(box, { phase: "connected", prepared: { httpBaseUrl: tailnet } }),
       Connection.setEndpoint(box, { origin: lan, httpSilent: false, failSocketOpen: true }),
+      Connection.setEndpoint(box, { origin: otherLan, httpSilent: false, failSocketOpen: true }),
       Story.Network.wakeup("network-changed"),
       Story.advance(1000),
       Story.Client.awaitConnected(box, { minGeneration: 2 }),
@@ -291,17 +295,26 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
         generation: 2,
         prepared: { httpBaseUrl: tailnet },
       }),
+      // Switching to the other LAN must still leave the first one on cooldown.
+      Connection.setEndpoint(box, { origin: lan, failSocketOpen: false }),
+      Story.advance("61 seconds"),
+      Story.Client.awaitConnected(box, { minGeneration: 3 }),
+      Connection.expectState(box, {
+        phase: "connected",
+        generation: 3,
+        prepared: { httpBaseUrl: tailnet },
+      }),
       // The network changes again before the previous LAN check times out.
-      Connection.setEndpoint(box, { origin: lan, httpSilent: true, failSocketOpen: false }),
+      Story.Host.setHttpSilent(box, true, lan),
       Story.Network.wakeup("network-changed"),
       Story.advance(100),
       Story.Host.setHttpSilent(box, false, lan),
       Story.Network.wakeup("network-changed"),
       Story.advance(2600),
-      Story.Client.awaitConnected(box, { minGeneration: 3 }),
+      Story.Client.awaitConnected(box, { minGeneration: 4 }),
       Connection.expectState(box, {
         phase: "connected",
-        generation: 3,
+        generation: 4,
         prepared: { httpBaseUrl: lan },
       }),
     );
@@ -521,15 +534,22 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
         hosts: [box],
       })(
         Story.Relay.linkHost(box, { httpBaseUrl: "https://tunnel-routes.example.test" }),
+        Story.Host.setHttpSilent(box, true, "http://192.168.1.50:3773"),
         Story.Client.registerBearer(box, {
           httpBaseUrl: "http://192.168.1.50:3773",
           connectionId: "bearer:lan-routes",
         }),
         Story.Client.registerRelay(box),
+        Story.advance("3 seconds"),
         Story.Client.awaitConnected(box, { minGeneration: 1 }),
+        Connection.expectState(box, { prepared: { targetTag: "RelayConnectionTarget" } }),
+        Story.do("wait until the fallback is remembered", (state) =>
+          state.storage.awaitLastConnectedRoute(box.environmentId, "relay"),
+        ),
 
         Connection.setEndpoint(box, {
           origin: "http://192.168.1.50:3773",
+          httpSilent: false,
           httpDelay: "600 millis",
         }),
         Story.Client.restart(),
@@ -537,7 +557,10 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
         Story.advance("700 millis"),
         Story.advance("700 millis"),
         Story.Client.awaitConnected(box, { minGeneration: 1 }),
-        Connection.expectState(box, { prepared: { targetTag: "BearerConnectionTarget" } }),
+        Connection.expectState(box, {
+          generation: 1,
+          prepared: { targetTag: "BearerConnectionTarget" },
+        }),
       );
     },
   );

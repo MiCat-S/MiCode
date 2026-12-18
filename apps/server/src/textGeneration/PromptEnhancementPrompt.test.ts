@@ -1,3 +1,4 @@
+import { pastedSecretReference } from "@t3tools/shared/pastedSecretReference";
 import { describe, expect, it } from "vite-plus/test";
 import { buildPromptEnhancementPrompt } from "./PromptEnhancementPrompt.ts";
 
@@ -25,7 +26,7 @@ describe("prompt enhancement references", () => {
     expect(restore(rewritten)).toBe(rewritten);
   });
 
-  it("round-trips literal mentions, skills, models, citations and context chips", () => {
+  it("round-trips literal mentions, skills, models, citations, context and saved key chips", () => {
     const references = [
       '@"src/hello world.ts"',
       "$impeccable",
@@ -33,6 +34,7 @@ describe("prompt enhancement references", () => {
       "[Assistant quote](t3-citation://v1/a/b/c?text=quote&start=0&end=5&prefix=&suffix=)",
       "[Review](t3-context://v1/thread/thread-123)",
       "[file.ts](src/file.ts)",
+      pastedSecretReference("API_KEY", `/state/secrets/files/${"a".repeat(32)}`),
     ].join(" ");
     const original = `整理一下 ${references}`;
     const { prompt, restore } = buildPromptEnhancementPrompt(original, [], "");
