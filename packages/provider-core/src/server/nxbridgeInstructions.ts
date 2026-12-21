@@ -2,8 +2,10 @@ const COUNTERPART =
   "With nxbridge loaded, your counterpart (Codex for Claude, Claude for Codex) is your nxbridge peer, not a T3 child: work, reviews and background jobs for it go through nxbridge under nxbridge's rules, which also decide whether to involve it at all, and this is not a fallback. Use `delegate_task` for it only when the user asks in their own words for a subagent, a delegate or `delegate_task`.";
 
 // MI Code's nxbridge prompt setting swaps these upstream sentences. An edit whose original
-// sentence upstream rewrites no longer applies until this list is updated.
-const NXBRIDGE_PROMPT_EDITS: ReadonlyArray<readonly [original: string, replacement: string]> = [
+// sentence upstream rewrites silently stops applying; orchestrationInstructions.test.ts catches it.
+export const NXBRIDGE_PROMPT_EDITS: ReadonlyArray<
+  readonly [original: string, replacement: string]
+> = [
   [
     "Use `delegate_task` for another provider's model (native types too),",
     `${COUNTERPART} Use \`delegate_task\` for other providers' models (native types too),`,
@@ -17,8 +19,8 @@ const NXBRIDGE_PROMPT_EDITS: ReadonlyArray<readonly [original: string, replaceme
     `${COUNTERPART} Use \`delegate_task\` for other subagents, including when the child uses your provider and model.`,
   ],
   [
-    "- Every new delegate review or re-check is a new `delegate_task`",
-    "- A review or re-check by your counterpart goes to the nxbridge peer; if it is unavailable, report the blocker, keep working, and start a substitute only if the user asks. Every other new delegate review or re-check is a new `delegate_task`",
+    "- Start a new `delegate_task` by default for reviews and re-checks.",
+    "- A review or re-check by your counterpart goes to the nxbridge peer; if it is unavailable, report the blocker, keep working, and start a substitute only if the user asks. Start a new `delegate_task` by default for other reviews and re-checks.",
   ],
   [
     "Start no subagents unless your task says to.",

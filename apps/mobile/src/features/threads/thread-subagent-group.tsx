@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { useFormattingLocale } from "../../i18n/formattingLocale";
 import * as DateTime from "effect/DateTime";
 import { part, plural, useGT, useMessages } from "gt-react-native";
 import { Pressable, View } from "react-native";
@@ -47,7 +48,7 @@ function AgentElapsed({ agents }: { readonly agents: ReadonlyArray<SubagentItem>
   );
   const live = agents.some(({ status }) => isActiveSubagentStatus(status));
   const nowMs = useVisibleElapsedClock(live && starts.length > 0 ? Math.min(...starts) : null);
-  const elapsed = subagentCardElapsed(agents, nowMs, useMessages());
+  const elapsed = subagentCardElapsed(agents, nowMs, useMessages(), useFormattingLocale());
   return elapsed ? (
     <Text className="text-xs tabular-nums text-foreground-muted">{elapsed}</Text>
   ) : null;

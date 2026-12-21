@@ -85,20 +85,33 @@ describe("resolveProjectSettings", () => {
     expect(folded.sources.defaultModelSelection).toBe("environment");
   });
 
-  it("keeps the environment default model when the override's provider is disabled", () => {
+  it("drops only the default model override of a disabled provider, never a text generation one", () => {
+    const envSelection = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.6-mini");
     const disabledSelection = createModelSelection(ProviderInstanceId.make("claudeAgent"), "opus");
     const settings = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      sourceControlWriterModelSelection: envSelection,
+      reviewGuideModelSelection: envSelection,
       providerInstances: {
         [ProviderInstanceId.make("claudeAgent")]: {
           driver: ProviderDriverKind.make("claudeAgent"),
           enabled: false,
         },
       },
-      projectSettingsOverrides: { [projectId]: { defaultModelSelection: disabledSelection } },
+      projectSettingsOverrides: {
+        [projectId]: {
+          defaultModelSelection: disabledSelection,
+          sourceControlWriterModelSelection: disabledSelection,
+          reviewGuideModelSelection: disabledSelection,
+        },
+      },
     });
     const resolved = resolveProjectSettings(settings, projectId);
     expect(resolved.settings.defaultModelSelection).toBeNull();
     expect(resolved.sources.defaultModelSelection).toBe("environment");
+    expect(resolved.settings.sourceControlWriterModelSelection).toEqual(disabledSelection);
+    expect(resolved.sources.sourceControlWriterModelSelection).toBe("project");
+    expect(resolved.settings.reviewGuideModelSelection).toEqual(disabledSelection);
+    expect(resolved.sources.reviewGuideModelSelection).toBe("project");
   });
 
   // regression: #17556 a hidden project default silently became the catalog's first model
