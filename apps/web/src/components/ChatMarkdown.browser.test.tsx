@@ -1000,8 +1000,10 @@ describe("ChatMarkdown media previews", () => {
     const stopLoadError = (event: Event) => event.stopPropagation();
     document.addEventListener("error", stopLoadError, true);
     onTestFinished(() => document.removeEventListener("error", stopLoadError, true));
+    // Audio on another host waits for consent, so these use the app's own origin.
+    const { origin } = window.location;
     await using screen = await renderText(
-      "![](https://example.com/My%20Song.mp3?v=1)\n\n![](https://example.com/bad%E0%A4%A.mp3)",
+      `![](${origin}/My%20Song.mp3?v=1)\n\n![](${origin}/bad%E0%A4%A.mp3)`,
     );
 
     await vi.waitFor(() => {
@@ -1010,7 +1012,7 @@ describe("ChatMarkdown media previews", () => {
         "My Song.mp3",
         "bad%E0%A4%A.mp3",
       ]);
-      expect(audio[0]!.getAttribute("src")).toBe("https://example.com/My%20Song.mp3?v=1");
+      expect(audio[0]!.getAttribute("src")).toBe(`${origin}/My%20Song.mp3?v=1`);
     });
   });
 });
