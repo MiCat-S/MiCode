@@ -20,7 +20,7 @@ Usage aggregates history across Codex, Claude Code, Grok Build, OpenCode, Antigr
 
 ## Read usage from the CLI
 
-Run these commands on the machine hosting your MI Code server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/t3-home` or `T3CODE_HOME` to select another local server.
+Run these commands on the machine hosting your MI Code server. Each prints one JSON object for the running local environment. Use `--base-dir /path/to/t3-home` or `T3CODE_HOME` to select another local server. All three need **Read provider usage** turned on in that environment.
 
 ```sh
 t3 usage limits

@@ -4984,7 +4984,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       />
     ) : null;
   const composerAttachButton =
-    showComposerAttachAction && !speechInput.freezesEditor ? (
+    showComposerAttachAction && !speechInput.freezesEditor && !promptEnhancer.freezesEditor ? (
       <ComposerAttachButton
         onOpenPicker={() => composerAttachInputRef.current?.click()}
         onPickFolder={canPickLocalFolder ? pickComposerFolderStable : undefined}

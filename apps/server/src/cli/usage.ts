@@ -5,6 +5,7 @@ import {
   CLIENT_CAPABILITIES_QUERY_PARAM,
   HTTP_USAGE_LIMIT_SOURCES_CAPABILITY,
   UsageDay,
+  UsageReadError,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
   ORCHESTRATION_PROTOCOL_VERSION,
   WS_METHODS,
@@ -49,6 +50,7 @@ class UsageCommandError extends Schema.TaggedError<UsageCommandError>()("UsageCo
 
 const encodeReport = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 const isUsageCommandError = Schema.is(UsageCommandError);
+const isUsageReadError = Schema.is(UsageReadError);
 const CalendarDay = UsageDay.check(
   Schema.makeFilter(
     (day) => {
@@ -223,7 +225,9 @@ const runUsage = Effect.fn("cli.usage")(
                   Stream.filter(
                     (snapshot) =>
                       snapshot !== undefined &&
-                      (!snapshot.environment.capabilities.usageLimitSources ||
+                      // Off, the server publishes no hub readings to wait for.
+                      (!snapshot.settings.providerUsageEnabled ||
+                        !snapshot.environment.capabilities.usageLimitSources ||
                         (snapshot.usageLimitSources !== undefined &&
                           Object.entries(snapshot.settings.usageLimitSources).every(
                             ([id, source]) =>
@@ -237,6 +241,10 @@ const runUsage = Effect.fn("cli.usage")(
                 if (!snapshot)
                   return yield* new UsageCommandError({
                     message: "The server did not return a limits snapshot.",
+                  });
+                if (!snapshot.settings.providerUsageEnabled)
+                  return yield* new UsageCommandError({
+                    message: "Turn on Read provider usage in this environment's settings.",
                   });
                 return limitsReport(snapshot, DateTime.formatIso(yield* DateTime.now));
               }
@@ -255,8 +263,9 @@ const runUsage = Effect.fn("cli.usage")(
                   ? cause
                   : new UsageCommandError({
                       cause,
-                      message:
-                        "Could not read usage from the running MI Code server. Check that it is running and up to date.",
+                      message: isUsageReadError(cause)
+                        ? cause.detail
+                        : "Could not read usage from the running MI Code server. Check that it is running and up to date.",
                     }),
               ),
             );

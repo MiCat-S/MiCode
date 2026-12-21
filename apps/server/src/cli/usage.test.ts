@@ -16,6 +16,7 @@ import {
   UsageLimitSourceId,
   UsageTokenTotals,
   ServerConfig,
+  WS_METHODS,
   type UsageSummary,
 } from "@t3tools/contracts";
 import * as NetService from "@t3tools/shared/Net";
@@ -116,6 +117,7 @@ const config: ServerConfig = {
   },
   settings: {
     ...DEFAULT_SERVER_SETTINGS,
+    providerUsageEnabled: true,
     usageLimitSources: {
       [UsageLimitSourceId.make("budget")]: {
         kind: "http",
@@ -177,7 +179,9 @@ const runCli = (args: ReadonlyArray<string>) =>
   );
 
 // A local RPC fixture, not provider data. All CLI parsing, transport and auth storage are real.
-const setupServer = Effect.fn(function* (streamConfig: boolean | "empty" | "failure" = false) {
+const setupServer = Effect.fn(function* (
+  streamConfig: boolean | "empty" | "failure" | "usageOff" = false,
+) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const baseDir = yield* fs.makeTempDirectoryScoped();
@@ -221,6 +225,46 @@ const setupServer = Effect.fn(function* (streamConfig: boolean | "empty" | "fail
       const request = decodeRequest(data.toString());
       requests.push(request);
       if (request._tag !== "Request") return;
+      if (streamConfig === "usageOff") {
+        // What the server answers with Read provider usage off: no hub readings, no summary.
+        socket.send(
+          encodeJson(
+            request.tag === WS_METHODS.subscribeServerConfig
+              ? {
+                  _tag: "Chunk",
+                  requestId: request.id,
+                  values: [
+                    {
+                      version: 1,
+                      type: "snapshot",
+                      config: encodeConfig({
+                        ...config,
+                        settings: { ...config.settings, providerUsageEnabled: false },
+                      }),
+                    },
+                  ],
+                }
+              : {
+                  _tag: "Exit",
+                  requestId: request.id,
+                  exit: {
+                    _tag: "Failure",
+                    cause: [
+                      {
+                        _tag: "Fail",
+                        error: {
+                          _tag: "UsageReadError",
+                          reason: "scanFailed",
+                          detail: "Turn on Read provider usage in this environment's settings.",
+                        },
+                      },
+                    ],
+                  },
+                },
+          ),
+        );
+        return;
+      }
       if (streamConfig === "empty" || streamConfig === "failure") {
         socket.send(
           encodeJson({
@@ -362,6 +406,17 @@ describe("t3 usage", () => {
       }
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
   );
+  it.effect("says which setting to turn on while provider usage is off", () =>
+    Effect.gen(function* () {
+      const { baseDir } = yield* setupServer("usageOff");
+      for (const command of ["limits", "tokens", "cost"]) {
+        const result = yield* Effect.result(runCli(["usage", command, "--base-dir", baseDir]));
+        assert.equal(result._tag, "Failure");
+        if (result._tag === "Failure")
+          assert.include(String(result.failure), "Turn on Read provider usage", command);
+      }
+    }).pipe(Effect.scoped, Effect.provide(testLayer)),
+  );
   it.effect("rejects invalid and reversed date windows before opening the environment", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -469,7 +524,7 @@ describe("t3 usage", () => {
       const result = yield* Effect.result(runCli(["usage", "limits", "--base-dir", baseDir]));
       assert.equal(result._tag, "Failure");
       if (result._tag === "Failure")
-        assert.include(String(result.failure), "running T3 Code server");
+        assert.include(String(result.failure), "running MI Code server");
       assert.isFalse(yield* fs.exists(path.join(baseDir, "userdata", "statev2.sqlite")));
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
