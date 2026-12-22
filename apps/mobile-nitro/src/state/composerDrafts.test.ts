@@ -218,7 +218,8 @@ it("keeps a queued message's existing mention when the run starts during the edi
   expect(composerDraftKey(target)).toBe(threadKey);
   expect(readComposerDraft(threadKey).text).toBe(revised);
   expect(composerDraftContext(threadKey, revised)).toEqual([record]);
-});
+  // The first import of threadRun.ts can take over five seconds on a busy CI runner.
+}, 20_000);
 
 const shell = Atom.make<{ handoff: (typeof ref & { state: "departed" }) | null }>({
   handoff: null,
