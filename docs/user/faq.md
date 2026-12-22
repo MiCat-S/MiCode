@@ -61,7 +61,7 @@ Product usage reporting is off by default. If you opt in with `T3CODE_TELEMETRY_
 
 ## Worktrees are eating my disk. How do I clean them up?
 
-Enable automatic cleanup or run **Delete now** in **Settings → Worktrees → Cleanup**. See [Storage cleanup](./project-settings.md#storage-cleanup).
+Enable automatic cleanup in **Settings → Worktrees → Cleanup**, or run **Delete now** in **Settings → Maintenance → Cleanup**. See [Storage cleanup](./project-settings.md#storage-cleanup).
 
 ## Is there voice input?
 

@@ -3,8 +3,10 @@ import { ExternalLinkIcon, PaperclipIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { markdownImageSourceFragment } from "@t3tools/client-runtime/markdown-images";
 import { makePullRequestMediaKindAtom } from "@t3tools/client-runtime/pull-request-markdown";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { isRemoteMarkdownMediaUri } from "@t3tools/shared/markdownLinks";
+import {
+  hostMediaNeedsConsent,
+  sourceControlClients,
+} from "@t3tools/client-runtime/source-control-clients";
 import {
   SOURCE_CONTROL_MEDIA_ASSET,
   type AssetResource,
@@ -151,6 +153,13 @@ function PullRequestBodySegmentView({
   }
   const hostMedia =
     segment.kind === "attachment" ? sourceControlClients.mediaUrl(segment.url) : null;
+  const needsConsent =
+    segment.kind === "attachment" &&
+    hostMediaNeedsConsent(
+      segment.url,
+      (context?.extensions.changeRequest ?? context?.extensions.mediaPage)?.url,
+      window.location.origin,
+    );
   if (segment.kind === "markdown" || segment.media !== "video") {
     const markdown = (
       <ChatMarkdown
@@ -190,7 +199,7 @@ function PullRequestBodySegmentView({
         label={segment.label}
       />
     );
-    return hostMedia === null ? (
+    return hostMedia === null || needsConsent ? (
       fallback
     ) : (
       <PullRequestHostMedia
@@ -206,20 +215,17 @@ function PullRequestBodySegmentView({
       />
     );
   }
-  if (hostMedia !== null) {
-    return (
-      <PullRequestHostMedia
-        key={`${segment.id}:${segment.url}`}
-        environmentId={environmentId}
-        cwd={cwd}
-        url={segment.url}
-        fetchUrl={hostMedia.fetchUrl}
-        repository={repository}
-        label={segment.label}
-      />
-    );
-  }
-  const video = (
+  const video = hostMedia ? (
+    <PullRequestHostMedia
+      key={`${segment.id}:${segment.url}`}
+      environmentId={environmentId}
+      cwd={cwd}
+      url={segment.url}
+      fetchUrl={hostMedia.fetchUrl}
+      repository={repository}
+      label={segment.label}
+    />
+  ) : (
     <MediaVideoPlayer
       key={`${segment.id}:${segment.url}`}
       src={segment.url}
@@ -229,7 +235,7 @@ function PullRequestBodySegmentView({
       videoClassName="rounded-lg border border-border/60"
     />
   );
-  return isRemoteMarkdownMediaUri(segment.url, window.location.origin) ? (
+  return needsConsent ? (
     <ChatMarkdownRemoteMedia
       key={segment.url}
       uri={segment.url}

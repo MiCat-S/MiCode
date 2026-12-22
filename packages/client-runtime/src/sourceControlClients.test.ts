@@ -1,7 +1,11 @@
 import { SourceControlProviderKind } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { appSignInTargetForRemote, sourceControlClients } from "./sourceControlClients.ts";
+import {
+  appSignInTargetForRemote,
+  hostMediaNeedsConsent,
+  sourceControlClients,
+} from "./sourceControlClients.ts";
 
 const parse = (url: string) => {
   const parsed = sourceControlClients.parseChangeRequestUrl(url);
@@ -243,5 +247,23 @@ describe("appSignInTargetForRemote", () => {
         repository: "octocat/Hello-World",
       });
     }
+  });
+});
+
+describe("hostMediaNeedsConsent", () => {
+  const upload = `/group/app/uploads/${"0123456789abcdef".repeat(2)}/shot.png`;
+  const mergeRequest = "https://gitlab.example.com/group/app/-/merge_requests/3";
+
+  it("loads the host's own and local media right away but asks before other sites", () => {
+    const github = "https://github.com/user-attachments/assets/abc-123";
+    expect(hostMediaNeedsConsent(github, undefined)).toBe(false);
+    expect(hostMediaNeedsConsent("http://192.168.1.20/shot.png", undefined)).toBe(false);
+    expect(hostMediaNeedsConsent("https://tracker.example.com/pixel.png", mergeRequest)).toBe(true);
+  });
+
+  it("trusts a GitLab upload path only on the merge request's own site", () => {
+    expect(hostMediaNeedsConsent(`https://gitlab.example.com${upload}`, mergeRequest)).toBe(false);
+    expect(hostMediaNeedsConsent(`https://tracker.example.com${upload}`, mergeRequest)).toBe(true);
+    expect(hostMediaNeedsConsent(`https://gitlab.example.com${upload}`, undefined)).toBe(true);
   });
 });

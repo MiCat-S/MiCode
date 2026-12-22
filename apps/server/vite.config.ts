@@ -1,4 +1,6 @@
 import "vite-plus/test/config";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- tsdown embeds the server assets and Pi extension as source text.
+import * as NodeFS from "node:fs";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- tsdown needs the asset path when it reads this config.
 import * as NodePath from "node:path";
 import { defineConfig, mergeConfig } from "vite-plus";
@@ -18,6 +20,15 @@ import {
 
 export { shouldBundleCliDependency };
 
+const sourceDir = NodePath.join(import.meta.dirname, "src");
+const serverAssets = Object.fromEntries(
+  NodeFS.globSync("**/*.raw.{html,js,mjs,cjs}", { cwd: sourceDir })
+    .sort()
+    .map((file) => [
+      file.replaceAll("\\", "/"),
+      NodeFS.readFileSync(NodePath.join(sourceDir, file), "utf8"),
+    ]),
+);
 const serverManifestPath = NodePath.join(import.meta.dirname, "package.json");
 // The desktop packager passes APP_VERSION; it can equal the manifest at a commit tagged otherwise.
 const buildVersion =
@@ -147,6 +158,13 @@ export default mergeConfig(
         js: "#!/usr/bin/env node\n",
       },
       define: {
+        __T3CODE_SERVER_ASSETS__: JSON.stringify(serverAssets),
+        __T3CODE_PI_MCP_EXTENSION__: JSON.stringify(
+          NodeFS.readFileSync(
+            new URL("../../packages/provider-pi/src/server/mcpExtension.ts", import.meta.url),
+            "utf8",
+          ),
+        ),
         __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
         __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
       },

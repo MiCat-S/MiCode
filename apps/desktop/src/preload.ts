@@ -372,6 +372,16 @@ contextBridge.exposeInMainWorld("desktopBridge", {
       connectionSignalListeners.delete(listener);
     };
   },
+  onWindowHiddenStateChange: (listener) => {
+    const wrappedListener = (_event: Electron.IpcRendererEvent, hidden: unknown) => {
+      if (typeof hidden === "boolean") listener(hidden);
+    };
+
+    ipcRenderer.on(IpcChannels.WINDOW_HIDDEN_STATE_CHANNEL, wrappedListener);
+    return () => {
+      ipcRenderer.removeListener(IpcChannels.WINDOW_HIDDEN_STATE_CHANNEL, wrappedListener);
+    };
+  },
   getUpdateState: () => ipcRenderer.invoke(IpcChannels.UPDATE_GET_STATE_CHANNEL),
   setAutomaticUpdateChecksEnabled: (enabled) =>
     ipcRenderer.invoke(IpcChannels.UPDATE_SET_AUTOMATIC_CHECKS_CHANNEL, enabled),

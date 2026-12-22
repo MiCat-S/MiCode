@@ -1,5 +1,6 @@
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { type AssetResource, EnvironmentId } from "@t3tools/contracts";
+import { type AssetResource, EnvironmentId, SOURCE_CONTROL_MEDIA_ASSET } from "@t3tools/contracts";
+import type { ComponentProps } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { cdp } from "vite-plus/test/browser";
 
@@ -21,11 +22,11 @@ function setup() {
 
 async function renderBody(
   host: string,
-  options: { lineBreaks?: boolean; repository?: string; text?: string } = {},
+  options: { lineBreaks?: boolean; repository?: string; text?: string; pageUrl?: string } = {},
 ) {
-  const { repository = null, text = "first line\nsecond line", ...props } = options;
-  const context = {
-    extensions: {},
+  const { repository = null, text = "first line\nsecond line", pageUrl, ...props } = options;
+  const context: ComponentProps<typeof PullRequestMarkdownContext>["value"] = {
+    extensions: pageUrl ? { mediaPage: { provider: host, url: pageUrl } } : {},
     lineBreaks: sourceControlClients.get(host).hardLineBreaks ?? false,
     threadRef: null,
     repository,
@@ -100,6 +101,29 @@ it("waits for a click before creating a player for an external video", async () 
     session.off("Fetch.requestPaused", paused);
     await session.send("Fetch.disable");
   }
+});
+
+it("asks before a GitLab upload path on a site other than the merge request's", async () => {
+  setup();
+  const upload = `/group/app/uploads/${"0123456789abcdef".repeat(2)}`;
+  await using screen = await renderBody("gitlab", {
+    pageUrl: "https://gitlab.example.com/group/app/-/merge_requests/3",
+    text: [
+      `![own](https://gitlab.example.com${upload}/own.png)`,
+      `![other](https://tracker.example.com${upload}/other.png)`,
+      `https://tracker.example.com${upload}/other.mp4`,
+    ].join("\n\n"),
+  });
+  await expect
+    .element(screen.getByRole("button", { name: "Load image from tracker.example.com · other" }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("button", { name: "Load video from tracker.example.com" }))
+    .toBeVisible();
+  const urls = requested.flatMap((resource) =>
+    resource?._tag === SOURCE_CONTROL_MEDIA_ASSET ? [resource.url] : [],
+  );
+  expect(new Set(urls)).toEqual(new Set([`https://gitlab.example.com${upload}/own.png`]));
 });
 
 it("decodes a media link label's character references as the host does", async () => {

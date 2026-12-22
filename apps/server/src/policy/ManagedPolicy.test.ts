@@ -458,6 +458,37 @@ it.layer(NodeServices.layer)("ManagedPolicy.load", (it) => {
     }),
   );
 
+  it.effect("keeps speech cleanup pinned so a blocked driver cannot redirect a transcript", () =>
+    Effect.gen(function* () {
+      const policy = yield* loadFrom(
+        JSON.stringify({
+          schemaVersion: 1,
+          organization: "Example Corp",
+          limits: { providers: { allowedDrivers: ["codex"] } },
+        }),
+      );
+      const allowed = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-5.4-mini" };
+      const blocked = {
+        instanceId: ProviderInstanceId.make("claudeAgent"),
+        model: "claude-haiku-4-5",
+      };
+      assert.deepEqual(
+        policy.providers.applyLimits({
+          ...DEFAULT_SERVER_SETTINGS,
+          speechPostProcessingModelSelection: blocked,
+        }).speechPostProcessingModelSelection,
+        blocked,
+      );
+      assert.deepEqual(
+        policy.providers.applyLimits({
+          ...DEFAULT_SERVER_SETTINGS,
+          speechPostProcessingModelSelection: allowed,
+        }).speechPostProcessingModelSelection,
+        allowed,
+      );
+    }),
+  );
+
   it.effect(
     "tells clients how updates are managed and refuses an update feed it cannot trust",
     () =>

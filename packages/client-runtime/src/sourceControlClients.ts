@@ -13,6 +13,7 @@ import {
   type SourceControlProviderKind,
 } from "@t3tools/contracts";
 import { parseGitRemoteRepository } from "@t3tools/shared/git";
+import { isRemoteMarkdownMediaUri } from "@t3tools/shared/markdownLinks";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { mSource, msg, type M } from "gt-i18n";
@@ -36,6 +37,25 @@ export {
 } from "@t3tools/source-control-core/shared/definition";
 
 export const sourceControlClients = builtInSourceControlDefinitions;
+
+/**
+ * Whether media waits for the user to load it. A host's own media does not, but a URL matched by
+ * path alone counts as the host's only on the site `pageUrl`, the change request or issue, is on.
+ */
+export function hostMediaNeedsConsent(
+  url: string,
+  pageUrl: string | undefined,
+  appOrigin?: string,
+): boolean {
+  const media = sourceControlClients.mediaUrl(url);
+  if (media !== null) {
+    if (!media.anyHost) return false;
+    if (pageUrl !== undefined && URL.canParse(pageUrl)) {
+      if (new URL(pageUrl).origin === new URL(media.fetchUrl).origin) return false;
+    }
+  }
+  return isRemoteMarkdownMediaUri(url, appOrigin);
+}
 
 const isPullRequestUnavailable = Schema.is(PullRequestUnavailableError);
 

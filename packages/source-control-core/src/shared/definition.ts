@@ -134,6 +134,8 @@ export interface SourceControlMediaUrl {
   readonly kind?: "image" | "video" | "unknown";
   /** Set when the bytes behind `fetchUrl` can never change, so a client may cache them by it. */
   readonly immutable?: true;
+  /** Set when only the path was matched, so any site could have written the URL. */
+  readonly anyHost?: true;
 }
 
 export interface ReferenceAutolink {
@@ -373,6 +375,13 @@ export interface SourceControlDefinition {
   };
   /** True when the host renders a single newline in change request text as a line break. */
   readonly hardLineBreaks?: boolean;
+  /** True when the host renders GitHub's `:alias:` emoji in change request text. */
+  readonly githubEmoji?: boolean;
+  /**
+   * True for a root-relative path in change request text that the host resolves against the
+   * repository's web URL rather than its origin.
+   */
+  readonly isRepositoryRelativePath?: (path: string) => boolean;
   /** True when the host's change request activity carries no review verdicts, so who approved is unknown. */
   readonly omitsReviewVerdicts?: boolean;
   /** Where the host lists a change request's checks. Absent means the change request's own page. */

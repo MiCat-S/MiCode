@@ -99,8 +99,7 @@ import { parseThreadLinkHref } from "@t3tools/shared/threadLinks";
 import { parseWorkflowRunHref } from "@t3tools/shared/workflowRunLinks";
 import { Link } from "@tanstack/react-router";
 import { AssistantCitationEmbed } from "./chat/AssistantCitationChip";
-import { MarkdownThreadLink } from "./chat/MarkdownThreadLink";
-import { hostedAppUrlOverride } from "../hostedPairing";
+import { MarkdownThreadLink, threadLinkOrigins } from "./chat/MarkdownThreadLink";
 import { artifactTemplateFromHastProperties } from "@t3tools/shared/codexArtifactTemplates";
 import {
   decodeMarkdownLinkEscapes,
@@ -198,7 +197,10 @@ import {
   mayContainStandaloneIssueLink,
   resolveIssueLinkTarget,
 } from "@t3tools/client-runtime/issue-links";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import {
+  hostMediaNeedsConsent,
+  sourceControlClients,
+} from "@t3tools/client-runtime/source-control-clients";
 import {
   pullRequestLinkPanelTarget,
   startDeferredChangeRequestLinkOpen,
@@ -469,13 +471,8 @@ function safeUrl(value: string): string {
     : "";
 }
 
-// A thread route on this page's origin, the configured hosted app, or the message's own server.
 const parseChatThreadLinkHref = (href: string, environmentId: EnvironmentId | null) =>
-  parseThreadLinkHref(href, [
-    window.location.origin,
-    hostedAppUrlOverride() ?? "",
-    ...(environmentId ? [readPreparedConnection(environmentId)?.httpBaseUrl ?? ""] : []),
-  ]);
+  parseThreadLinkHref(href, threadLinkOrigins(environmentId));
 
 function markdownUrlTransform(href: string) {
   if (parseAssistantCitationHref(href)) return href;
@@ -779,6 +776,7 @@ function useChatMarkdownState(
     headingLevelOffset = 0,
     sourceControlMedia = false,
     sourceControlMediaRepository,
+    extensions,
   }: ChatMarkdownProps,
   streamingBlocks: MarkdownStreamBlocks | null | undefined,
 ) {
@@ -1350,6 +1348,7 @@ function useChatMarkdownState(
     fileLinkChip,
     sourceControlMedia,
     sourceControlMediaRepository,
+    mediaPageUrl: (extensions?.changeRequest ?? extensions?.mediaPage)?.url,
     renderContextReference,
     headingLevelOffset,
     homeDirectory,
@@ -1987,6 +1986,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       environmentId,
       sourceControlMedia,
       sourceControlMediaRepository,
+      mediaPageUrl,
       homeDirectory,
       imageBaseDir,
       mediaSizes,
@@ -2092,7 +2092,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
       directUri !== null &&
       hostMediaUrl !== null
     ) {
-      return (
+      const mediaSrc = resolveProtocolRelativeMediaUrl(directUri);
+      const hostMedia = (
         <ChatMarkdownAssetImage
           environmentId={environmentId}
           resource={{
@@ -2109,11 +2110,24 @@ const CHAT_MARKDOWN_COMPONENTS = {
           style={authoredSizeStyle}
           imageProps={imageProps}
           srcFragment={markdownImageSourceFragment(classifiedSrc)}
-          originalUrl={resolveProtocolRelativeMediaUrl(directUri)}
+          originalUrl={mediaSrc}
           framed={false}
           fallbackSrc={hostMediaUrl}
           onImageExpand={imageExpand}
         />
+      );
+      return hostMediaNeedsConsent(mediaSrc, mediaPageUrl, appOrigin) ? (
+        <ChatMarkdownRemoteMedia
+          key={mediaSrc}
+          uri={mediaSrc}
+          kind={kind}
+          alt={altText}
+          copyMarkdown={copyMarkdown}
+        >
+          {hostMedia}
+        </ChatMarkdownRemoteMedia>
+      ) : (
+        hostMedia
       );
     }
     if (imageSource._tag === "Direct") {
@@ -2607,7 +2621,7 @@ function ChatMarkdown({
   const streamingBlocks = canSplitStreamingBlocks ? splitMarkdownStreamBlocks(text) : null;
   const { componentState, handleCopy, markdownRef, localMediaPreview, closeLocalMediaPreview } =
     useChatMarkdownState(
-      { text, inline, ...props },
+      { text, inline, extensions, ...props },
       canSplitStreamingBlocks ? streamingBlocks : undefined,
     );
   const Root = inline ? "span" : "div";
