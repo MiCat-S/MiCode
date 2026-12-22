@@ -8,6 +8,7 @@ Textual conflicts are the small part. Upstream changes that merge cleanly can st
 
 - New call sites for T3 Connect, the relay, or telemetry export, and new requests to third-party hosts (icons, favicons, release checks pointing at upstream).
 - New user-facing copy that says "T3 Code". MI Code renames it in source, which changes the catalog key (see below).
+- New or changed artwork that draws the T3 mark, which no text search finds. Look at every image the merge adds or changes. The iOS launch image (`apps/mobile/assets/splash`) is the first frame of the welcome animation, so change it together with `mark.png` in `apps/mobile/assets/welcome-motion`.
 - Tests that only pass with a relay configured. Skip them when the build has none, as `apps/mobile/src/features/cloud/linkEnvironment.test.ts` does, instead of deleting them.
 - Imports of code MI Code removed or reverted.
 - Workflows and their helper scripts that MI Code deleted, added back or changed by upstream (see [Workflows](#workflows)).
