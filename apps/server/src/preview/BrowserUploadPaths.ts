@@ -1,4 +1,5 @@
-import { OrchestratorMcpFailure, type OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
+import { type OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";

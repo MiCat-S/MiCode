@@ -1,5 +1,7 @@
 # Mobile notifications
 
+> This page describes upstream T3 Code. MI Code does not include T3 Connect or features that require its relay. See [Remote access](./remote-access.md) to pair a device directly.
+
 Get push alerts, Live Activities, and home-screen widgets on iOS and Android when agents finish, fail, or need your approval or input.
 
 ## Prerequisites

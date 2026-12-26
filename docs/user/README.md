@@ -14,8 +14,8 @@ MI Code is an open-source control plane for coding agents. It gives the coding a
 
 ### Core concepts
 
-- **Host (Environment) vs. Clients**: A MI Code **server** runs on the machine that holds your code and provider CLIs (your laptop, desktop, workstation, or VPS). Your desktop app, browser, and phone are **clients** connected to one or more environments.
-- **Use your installed agents**. MI Code drives the agent harnesses you already have, including Claude Code, Codex, Grok Build, Google Antigravity, OpenCode, Kiro, Pi, Muse Code, fx, or any [ACP](./providers-acp.md) agent. You can switch providers or models mid-thread and even let one agent delegate tasks to another.
+- **Host (Environment) vs. Clients**: The MI Code **server** runs on the machine that holds your code and provider CLIs (your laptop, desktop, workstation, or VPS). Your desktop app, browser, and phone are **clients** connected to one or more environments.
+- **Use your installed agents**. MI Code drives the agent harnesses you already have, including Claude Code, Codex, Grok Build, Google Antigravity, GitHub Copilot, OpenCode, Kiro, Pi, Muse Code, fx, or any [ACP](./providers-acp.md) agent. You can switch providers or models mid-thread and even let one agent delegate tasks to another.
 - **Projects**: A project points to a folder on an environment (a single Git repo, a [multi-repo folder](./multi-repo-projects.md), or a plain folder). You can also start scratch threads [without a project](./thread-sidebar.md#start-without-a-project).
 - **Threads & Worktrees**: Each task gets its own **thread**. Run a thread in the project's main checkout, or choose **New worktree** to give it an isolated Git branch and working directory so multiple agents can work in parallel without stepping on each other.
 - **Permission modes**: Control per thread whether an agent asks before acting (**Supervised**), auto-approves file edits (**Auto-accept edits**), uses provider auto-review (**Auto**), or runs without prompts (**Full access**).
@@ -34,7 +34,7 @@ MI Code is an open-source control plane for coding agents. It gives the coding a
 1. **Install MI Code** on the machine where your agents will run ([Install MI Code](./install.md)).
 2. **Set up at least one agent** via the [Welcome page](./welcome-page.md) or **Settings → Providers** (for example, `claude auth login` or `codex login`).
 3. **Open or clone a project** and start a thread ([Working with threads](./thread-sidebar.md)).
-4. **Connect another device** if you want to use the app remotely. Run `t3 up` on the host and pair over your network or VPN, or connect from a desktop through SSH. [Remote access](./remote-access.md)
+4. **Connect another device** if you want to use the app remotely. Run `t3 up --lan` on the host and pair over your network or VPN, or connect from a desktop through SSH. [Remote access](./remote-access.md)
 
 ---
 
@@ -45,7 +45,7 @@ MI Code is an open-source control plane for coding agents. It gives the coding a
 - [Install MI Code](./install.md) — Desktop app, `t3` CLI, mobile app, WSL, and provider setup.
 - [Welcome page](./welcome-page.md) — First-run setup and importing existing Claude, Codex, and Pi sessions.
 - [FAQ](./faq.md) — Common questions on pricing, subscriptions, privacy, limits, and troubleshooting.
-- [Threads from older MI Code versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
+- [Threads from older T3 Code versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
 
 ### Everyday workflow
 
@@ -53,9 +53,9 @@ MI Code is an open-source control plane for coding agents. It gives the coding a
 - [Messages and context](./composer.md) — Composer formatting, attachments, queueing/steering, `@` threads/models, `#` PRs, `/goal`, stash, and rewind.
 - [Permission modes](./permission-modes.md) — Supervised, Auto-accept edits, Auto, Full access, push-hook prompts, and provider differences.
 - [Diffs and workspace files](./diffs.md) — Turn diffs, branch comparisons, commits view, file editor, and inline review comments.
-- [Source control](./source-control.md) — GitHub, GitLab, Forgejo/Gitea, Bitbucket, Azure DevOps, GitCafe, Cursor Origin, Linear issues, PR review guides, stacks, and PR watching.
+- [Source control](./source-control.md) — GitHub, GitLab, Forgejo/Gitea, Bitbucket (Cloud and Data Center), Azure DevOps, GitCafe, Cursor Origin, TanStack Source, Linear issues, PR review guides, stacks, and PR watching.
 - [Activity log](./activity-log.md) — Inspecting tool calls, hiding work logs / Zen mode, and screen reader announcements.
-- [Subagents and delegation](./subagents.md) — Parallel T3-delegated and provider-native subagents.
+- [Subagents and delegation](./subagents.md) — Delegation through MI Code or a provider’s own subagents.
 - [Context in portable handoffs](./portable-handoffs.md) — How conversation context transfers across provider switches and forks.
 - [Files in question answers](./question-attachments.md) — Attaching files and images when answering agent questions.
 - [Terminal](./terminal.md) — Integrated host terminals, scrollback limits, custom shells, and fish config.
@@ -86,7 +86,7 @@ MI Code is an open-source control plane for coding agents. It gives the coding a
 
 ### Providers
 
-- [Codex](./providers-codex.md) — ChatGPT sign-in, CLI/shadow-home multi-account, image generation, async questions, Daybreak.
+- [Codex](./providers-codex.md) — ChatGPT sign-in, multiple CLI accounts, image generation, async questions, Daybreak.
 - [Claude](./providers-claude.md) — Multi-account `CLAUDE_CONFIG_DIR`, idle compaction, skills, MCP OAuth, Claude in Chrome, OpenRouter.
 - [Grok Build](./providers-grok.md) — SDK sign-in, existing threads, MCP/plugins, and permissions.
 - [Antigravity](./providers-antigravity.md) — Managed runtime, Google/Vertex sign-in methods, skills, and quotas.
@@ -95,6 +95,7 @@ MI Code is an open-source control plane for coding agents. It gives the coding a
 - [Pi](./providers-pi.md) — Pi setup, extensions, thinking/speed tiers, and folder trust.
 - [Muse Code](./providers-muse.md) — Muse CLI, `META_API_KEY`, and limitations.
 - [fx](./providers-fx.md) — fx backends, effort, skills, and permissions.
+- [GitHub Copilot](./providers-copilot.md) — Copilot CLI sign-in, context window, permissions, and moving from ACP.
 - [ACP providers](./providers-acp.md) — ACP Registry agents and local ACP commands.
 
 ### Remote, mobile & integrations
@@ -112,6 +113,6 @@ MI Code is an open-source control plane for coding agents. It gives the coding a
 - [Usage and limits](./usage.md) — Token/cost tracking, custom model pricing, pooled subscription quotas, CLIProxyAPI hubs, and HTTP quota sources.
 - [Maintenance, power, and diagnostics](./diagnostics.md) — Background activity profiles, keep awake, Diagnostics UI, and `t3 trace`.
 - [CLI reference (`t3`)](./cli.md) — Complete overview of `t3` subcommands.
-- [Product usage data and diagnostics](./telemetry.md) — Telemetry opt-outs, agent feedback, mobile diagnostics, and OTLP export.
+- [Product usage data and diagnostics](./telemetry.md) — Privacy levels, agent feedback, mobile diagnostics, and OTLP export.
 - [Managed policy](./managed-policy.md) — Machine-wide enterprise configuration via JSON, macOS profiles, and Windows GPO/registry.
 - [Open source licenses](./open-source-licenses.md) — Viewing third-party license notices in the app.

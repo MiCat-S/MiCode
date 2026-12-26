@@ -1,5 +1,7 @@
 # T3 Connect troubleshooting
 
+> This page describes upstream T3 Code. MI Code does not include T3 Connect or features that require its relay. See [Remote access](./remote-access.md) to pair a device directly.
+
 A T3 Connect connection passes through four stages:
 
 1. **This device** reaches T3 Connect over the internet.
@@ -30,13 +32,22 @@ The tunnel is up, but T3 Code didn't respond on `127.0.0.1` (crashed, starting u
 
 Restart T3 Code on the host (`t3 service restart` for a background service) and run `t3 connect status`.
 
+## T3 Code on the host returned an error
+
+The host answered but couldn't complete the request. A full disk on the host is one cause.
+
+1. Check that the host has free disk space.
+2. Restart T3 Code on the host (`t3 service restart` for a background service).
+3. If it keeps failing, copy the diagnostics from **Details** and look for the trace ID in T3 Code's log on the host.
+
 ## The T3 Connect address does not resolve or answer
 
 The host's T3 Connect address failed DNS, TLS, connection, or timed out.
 
 1. Confirm the host is online and run `t3 connect status`.
 2. If only the host fails, check DNS/VPN/proxy (stale DNS caches clear in ~30 minutes).
-3. If the address no longer points to this host, re-link it: toggle **T3 Connect** off and on in **Settings → Sharing & access**, or run `t3 connect link` and restart the server.
+3. If the address is missing from public DNS, wait: the host asks T3 Connect to publish it again after 5 minutes, and it can take 30 more to appear everywhere.
+4. If the address no longer points to this host, re-link it: toggle **T3 Connect** off and on in **Settings → Sharing & access**, or run `t3 connect link` and restart the server.
 
 ## This device can't reach T3 Connect
 
@@ -52,8 +63,8 @@ The issue is on the client device's network:
 - **T3 Connect disabled on host**: Turn on **Settings → Sharing & access → T3 Connect** or run `t3 connect`.
 - **Link not yet applied**: Restart T3 Code on the host (`t3 service restart` or restart desktop app).
 - **Expired session**: Sign out of T3 Connect and sign back in.
-- **Waiting for device approval**: Approve the displayed code from an existing device or run `t3 auth connect-device approve <code>` on the host ([Approve new devices](./remote-access.md#approve-new-devices)).
-- **Machine limit reached**: Deregister an unused host or [link a paid T3 Chat account](./remote-access.md#more-machines-with-t3-chat), then restart the host.
+- **Waiting for device approval**: Approve the displayed code from an existing device or run `t3 auth connect-device approve <code>` on the host ([Approve new devices](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md#approve-new-devices)).
+- **Machine limit reached**: Deregister an unused host or [link a paid T3 Chat account](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md#more-machines-with-t3-chat), then restart the host.
 
 ## The clock is off
 

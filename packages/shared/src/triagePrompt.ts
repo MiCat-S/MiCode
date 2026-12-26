@@ -1,4 +1,4 @@
-import { TRIAGE_PROMPT_FILE_NAME } from "@t3tools/contracts";
+import { TRIAGE_PROMPT_FILE_NAME } from "@t3tools/contracts/server";
 
 // MI Code does not run the upstream triage playbook or file reports in its repository.
 export const UPSTREAM_TRIAGE_ENABLED = false;

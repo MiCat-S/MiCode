@@ -8,7 +8,7 @@ import type {
   AuthMcpApprovalDecisionRequest,
   AuthMcpApprovalDetails,
   AuthMcpAuthorizationRequest,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
 import * as Schema from "effect/Schema";
 
 /** The environment cannot be reached through T3 Connect with this account. */

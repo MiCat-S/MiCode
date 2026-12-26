@@ -1,4 +1,4 @@
-import type { ToolActivityIcon } from "@t3tools/contracts";
+import type { ToolActivityIcon } from "@t3tools/contracts/providerRuntime";
 
 // A remote icon URL tells its host which page or tool the agent used, so only inline images load.
 function inlineImageUrl(rawUrl: string | undefined): string | null {

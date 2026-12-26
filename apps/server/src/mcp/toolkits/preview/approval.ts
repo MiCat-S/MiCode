@@ -1,4 +1,4 @@
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import { randomUuidV4 } from "@t3tools/provider-core/server/randomUuid";
 import { normalizePreviewUrl } from "@t3tools/shared/preview";

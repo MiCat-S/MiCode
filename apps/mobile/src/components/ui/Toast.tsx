@@ -30,16 +30,16 @@ import { GlassSurface } from "./GlassSurface";
 import { useControlTheme } from "./useControlTheme";
 import { IconButton } from "./IconButton";
 import { AppActivityIndicator } from "./AppActivityIndicator";
-import { SymbolView, type AppSymbolName } from "./AppSymbol";
+import { type AppSymbolName, SymbolView } from "./AppSymbol";
 
 export type ToastProps = {
   readonly message: string;
   readonly description?: string;
   readonly singleLine?: boolean;
   readonly tone?: "default" | "success" | "warning" | "danger";
-  readonly busy?: boolean;
-  /** Replaces the mark the tone would show. */
+  /** Replaces the icon the tone gives. */
   readonly icon?: AppSymbolName;
+  readonly busy?: boolean;
   readonly action?: { readonly label: string; readonly onPress: () => void };
   /** Details a chevron beside the message reveals below it while `expanded`. */
   readonly children?: ReactNode;

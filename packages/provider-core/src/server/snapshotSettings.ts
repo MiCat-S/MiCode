@@ -1,9 +1,9 @@
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   resolveProjectProviderInstanceEnabled,
-  type ProviderInstanceId,
   type ServerSettings,
   type ServerSettingsError,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/settings";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Stream from "effect/Stream";

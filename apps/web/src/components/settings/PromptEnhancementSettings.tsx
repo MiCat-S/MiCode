@@ -1,4 +1,4 @@
-import { DEFAULT_PROMPT_ENHANCEMENT_PROMPT } from "@t3tools/contracts";
+import { DEFAULT_PROMPT_ENHANCEMENT_PROMPT } from "@t3tools/contracts/promptEnhancement";
 import { resolvePromptEnhancementModelSelection } from "@t3tools/shared/serverSettings";
 import { T, useGT } from "gt-react";
 import { useRef } from "react";

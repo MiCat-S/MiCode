@@ -1,6 +1,6 @@
 # Prompt links
 
-A prompt link opens T3 Code with a prefilled draft—useful for sharing prompts or adding one-click fixes in pull request comments.
+A prompt link opens MI Code with a prefilled draft—useful for sharing prompts or adding one-click fixes in pull request comments.
 
 Links **never** auto-send or change your permission mode, branch, or worktree. They only open a draft for you to review and send.
 
@@ -34,9 +34,9 @@ Links open the installed desktop or mobile app directly, so the prompt never pas
 - **`pr`**: Opens the thread linked to that PR, or prepares a new worktree draft on the PR branch after you confirm checkout.
 - **Thread prompt link** (`t3code://threads/<environment>/<thread>?prompt=…`): Prefills that thread's composer (asks before overwriting an existing draft).
 
-`repo` and `pr` URLs work on any source control host T3 Code supports, such as GitLab or Bitbucket Cloud. Links to other hosts are refused, and a repository off GitHub is always shown with its host.
+`repo` and `pr` URLs work on any source control host MI Code supports, such as GitLab or Bitbucket Cloud. Links to other hosts are refused, and a repository off GitHub is always shown with its host.
 
-T3 Code strips invisible characters (such as zero-width and hidden tag characters) and warns you if a prompt contained them.
+MI Code strips invisible characters (such as zero-width and hidden tag characters) and warns you if a prompt contained them.
 
 ## Share a thread
 

@@ -56,7 +56,7 @@ const ipv6PrefixMatches = (
 // Docker bridges are `br-` plus 12 hex digits of the network ID; host bridges such as br0,
 // br-lan and vmbr0 can carry a real LAN address.
 const VIRTUAL_INTERFACE =
-  /^(docker|br-[0-9a-f]{12}$|veth|virbr|vmnet|vboxnet|vEthernet|podman|cni|flannel|cali|tunl|kube-ipvs|lxcbr|lxdbr|bridge[1-9]\d\d)/;
+  /^(docker|br-[0-9a-f]{12}$|veth|virbr|vmnet|vboxnet|vEthernet|podman|cni|flannel|cali|tunl|kube-ipvs|lxcbr|lxdbr|bridge[1-9]\d\d)|\* \d+$/;
 const LINUX_CONTAINER_INTERFACE = /^(ve-|vb-|vz-)/;
 
 export const isVirtualInterface = (name: string, platform: string): boolean =>

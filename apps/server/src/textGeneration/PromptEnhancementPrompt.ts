@@ -1,4 +1,4 @@
-import { DEFAULT_PROMPT_ENHANCEMENT_PROMPT } from "@t3tools/contracts";
+import { DEFAULT_PROMPT_ENHANCEMENT_PROMPT } from "@t3tools/contracts/promptEnhancement";
 import { collectAssistantCitations } from "@t3tools/shared/assistantCitations";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import {

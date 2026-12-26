@@ -4,7 +4,7 @@
 
 No. A harness turns an LLM into an agent (tools, execution loop, and results)—like Claude Code's Agent SDK or Codex App Server. MI Code drives those harnesses through one fast interface; it does not work without at least one installed agent.
 
-Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Kiro, Pi, Muse Code, fx, or any [ACP agent](./providers-acp.md). See [Provider setup](./install.md#providers). (Longer read: [What is a harness?](https://t3.gg/blog/post/what-is-a-harness))
+Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Kiro, Pi, Muse Code, fx, GitHub Copilot, or any [ACP agent](./providers-acp.md). See [Provider setup](./install.md#providers). (Longer read: [What is a harness?](https://t3.gg/blog/post/what-is-a-harness))
 
 ## Why use MI Code instead of Claude Code or the Codex app?
 
@@ -31,7 +31,7 @@ Since v0.1.7, Claude in MI Code drains your 5-hour limit at the same rate as Cla
 
 ## How do I use MI Code remotely?
 
-Your agents run wherever the MI Code server runs (desktop, server, or VPS). Run `t3 up` on that machine and connect over LAN, Tailscale, or SSH. See [Remote access](./remote-access.md).
+Your agents run wherever the MI Code server runs (desktop, server, or VPS). Run `t3 up --lan` on that machine to pair over your LAN or Tailscale, or connect from the desktop app over SSH. See [Remote access](./remote-access.md).
 
 ## How do I use MI Code on my phone?
 
@@ -55,9 +55,9 @@ No. MI Code focuses on frontier coding agents.
 
 ## Does my code go to T3 servers?
 
-No. Code and prompts go directly from your machine to your chosen provider. MI Code clients connect to your server over your LAN, Tailscale, or SSH.
+Your host sends code and prompts directly to your chosen provider. MI Code clients connect to your server over your LAN, VPN, or SSH.
 
-Product usage reporting is off by default. If you opt in with `T3CODE_TELEMETRY_ENABLED=true`, the server sends basic usage events (provider, model, token totals—no prompts or file contents) to the upstream T3 Code endpoint. `DO_NOT_TRACK=1` overrides the opt-in. See [Product usage data](./telemetry.md).
+Product usage reporting is **Off** by default. Choose **Off**, **Minimal**, or **Full** in **Settings → General → Privacy & telemetry** on web or desktop. The host uses the level you choose even when you connect from a phone. If you turn it on, the host sends usage events to the upstream T3 team. These events exclude prompts and file contents. You can include conversation text in a separate feedback report you preview and approve. See [Product usage data](./telemetry.md).
 
 ## Worktrees are eating my disk. How do I clean them up?
 
@@ -73,4 +73,4 @@ Yes, all three (desktop app and CLI). Note: there is no standalone `t3` binary f
 
 ## Why is my provider not showing up?
 
-Usually the provider CLI is not installed, not signed in, or not on the `PATH` of the **server machine** (especially with version managers). Authenticate on the server machine first (e.g. `codex login` or `claude auth login`) and set **Binary path** in **Settings → Providers** if needed.
+Usually the provider CLI is not installed, not signed in, or not on the `PATH` of the **server machine** (especially with version managers). Authenticate on the server machine first (e.g. `codex login` or `claude auth login`) and set **Command** in **Settings → Providers** if needed.

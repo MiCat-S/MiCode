@@ -2,6 +2,10 @@
 
 Drive MI Code from your phone, a browser, or another desktop app while your agents run on a host computer or server. The host must stay awake and running while you work.
 
+For unattended access, run the [background service](./background-service.md). On Windows and Linux, you can also turn on **Settings → Labs → Keep running in tray** to keep the desktop server running when you close its last window. Choose **Quit** from the tray to stop it. Linux needs a desktop with a system tray for this to work.
+
+While the app is in the tray, it can still notify you when a thread finishes or needs you. If notifications are off, choose **Turn on notifications** next to the setting.
+
 ## Name your environments
 
 Environments use their machine's name. To rename one on every device, choose **Rename…** from its menu in **Settings → Environments**, run `t3 environment name "Big Box"` on the host, or set `"environmentName"` in its `userdata/settings.json`. Connected devices show the new name right away.
@@ -15,9 +19,9 @@ Environments use their machine's name. To rename one on every device, choose **R
 
 ### Reach one machine several ways
 
-A host can have multiple routes (LAN, Tailscale, VPN, public URL, SSH). MI Code automatically learns LAN and Tailscale routes when network access is enabled, connects over the fastest working route, and switches back to higher-priority routes when you return home. On Android, connections follow the saved order, so put the route you prefer first. Reorder or add routes in **Settings → Environments** (**Add route**).
+In **Settings → Environments**, reorder routes or choose **Add route**. A host can have LAN, Tailscale, VPN, public URL, and SSH routes. With network access enabled, MI Code also learns LAN and Tailscale addresses from the host.
 
-Routes T3 Code finds for a machine you added through T3 Connect still sign in through T3 Connect, so they stop working if T3 Connect is unreachable. To make one independent, choose **Pair directly** on that route while you are connected through T3 Connect. The button appears only when the machine runs a T3 Code version that supports it; update the machine if you don't see it. The host then lists this device under **Sharing & access** like any paired device, and you can revoke it there. Signing out of T3 Connect, or switching accounts, removes these routes from the device.
+Web, desktop, and iOS normally try the last working route first when reconnecting. On Android, put your preferred route first because the app follows the saved order. When a higher-priority direct route becomes available, MI Code keeps your current connection until the new one is ready.
 
 ### Tailscale HTTPS
 
@@ -32,7 +36,7 @@ On web and desktop with 2+ connected machines, enable **Settings → Environment
 
 ### Machines that are often offline
 
-T3 Code learns which machines stay online. A machine that is online less than 22 hours on most days, such as a laptop, counts as often offline after two days of use. While another machine is connected or connecting, mobile loads without waiting for it and does not report it as failing to connect. Load balancing picks it only when no other machine can take the thread, also while it is online. There is no setting.
+MI Code learns which machines stay online. A machine that is online less than 22 hours on most days, such as a laptop, counts as often offline after two days of use. While another machine is connected or connecting, mobile loads without waiting for it and does not report it as failing to connect. Load balancing picks it only when no other machine can take the thread, also while it is online. There is no setting.
 
 ## Desktop-managed SSH
 
@@ -41,7 +45,7 @@ In the desktop app, open **Settings → Environments → Add environment → SSH
 - Provider CLIs must be on a non-interactive login shell's `PATH` (check with `ssh user@example.com 'sh -lc "command -v claude codex"'`).
 - For 2FA/Duo hosts on macOS/Linux, enable SSH `ControlMaster` in `~/.ssh/config` and open a terminal SSH session first.
 - Revoke unused SSH sessions in **Settings → Sharing & access** or `t3 auth session revoke <id>`.
-- If you open the T3 Code app on the host itself while a server started over SSH uses the host's default T3 home, the app stops that server and uses the home, and the SSH environment reconnects to the app's server. This interrupts work running on that server. A server from a newer T3 Code version is left running, and the app explains how to stop it.
+- If you open the MI Code app on the host itself while a server started over SSH uses the host's default T3 home, the app stops that server and uses the home, and the SSH environment reconnects to the app's server. This interrupts work running on that server. A server from a newer MI Code version is left running, and the app explains how to stop it.
 
 ## Browser on a remote environment
 
@@ -94,7 +98,7 @@ If the thread's branch is already checked out on the other machine, that checkou
 
 If the other machine's branch is not checked out there and has commits this one lacks, the move is refused and nothing changes on either side. Outside **No project**, the thread's folder must be a Git repository with at least one commit.
 
-Update T3 Code on both machines before moving a thread with Git LFS files or subagent branches. Stage any renames, copies or deletions of LFS files before moving. Commit and push new or changed LFS content first. LFS files inside a submodule cannot move.
+Update MI Code on both machines before moving a thread with Git LFS files or subagent branches. Stage any renames, copies or deletions of LFS files before moving. Commit and push new or changed LFS content first. LFS files inside a submodule cannot move.
 
 Git LFS files arrive as pointers. To download their contents, the other machine needs Git LFS installed and a trusted LFS endpoint. If the agent cannot verify the endpoint, it will ask you to confirm it before downloading.
 
@@ -109,6 +113,10 @@ Over a link with less than full access, the thread arrives limited the way that 
 ## Manage or revoke access
 
 Manage pairing links and active client sessions in **Settings → Sharing & access** or via `t3 auth --help`.
+
+The page lists each client and when it last connected to each environment, followed by open pairing links. Choose one environment at the top on web or desktop, or use the filter on mobile. On web and desktop, selecting a single computer also shows its network access settings and MCP address.
+
+Open a device to revoke it on all displayed environments you can manage. **Sign out all other clients** ends every other client session, invalidates unused pairing links, and disconnects links from other machines to those environments. If the app names an environment where access may remain, retry there. If the same device appears under separate sessions, revoke each one.
 
 - **Scoped tokens**: Pass `--scope <scope>` (repeatable) to `t3 pair`, `t3 auth pairing create`, or `t3 auth session issue` to restrict permissions (e.g. `orchestration:read`, `source-control:write`, `filesystem:read`, `filesystem:write`, `terminal:operate`). Re-pair with a fresh link to change an existing client's scopes.
 - **Old relay routes**: If an older installation only saved a cloud relay route, pair the machine again using its LAN or VPN address.

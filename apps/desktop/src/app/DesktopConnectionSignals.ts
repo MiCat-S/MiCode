@@ -1,4 +1,4 @@
-import type { DesktopConnectionSignal } from "@t3tools/contracts";
+import type { DesktopConnectionSignal } from "@t3tools/contracts/ipc";
 import {
   isBenchmarkingAddressHost,
   isTailnetHost,

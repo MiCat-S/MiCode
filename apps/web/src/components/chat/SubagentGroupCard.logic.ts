@@ -1,5 +1,7 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
-import { isOrchestrationV2WorkActive } from "@t3tools/contracts";
+import {
+  isOrchestrationV2WorkActive,
+  type OrchestrationV2TurnItem,
+} from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 
 /** One span for the whole group: the first start to the last finish, still open while any runs. */

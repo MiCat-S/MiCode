@@ -2,7 +2,7 @@ import {
   PromptEnhancementError,
   type PromptEnhancementRequest,
   PromptEnhancementResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/promptEnhancement";
 import { resolvePromptEnhancementModelSelection } from "@t3tools/shared/serverSettings";
 import { limitSection } from "@t3tools/provider-core/server/textGenerationUtils";
 import * as Context from "effect/Context";

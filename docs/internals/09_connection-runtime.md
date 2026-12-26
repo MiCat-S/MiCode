@@ -15,6 +15,11 @@ consume the runtime. Keeping retry and session ownership here prevents competing
 - Returning from suspension or changing network paths can try once while the OS still reports
   offline. A failed attempt parks again unless a fresh OS signal or a retry arrives. Mobile clients
   share a second network read when the initial foreground result is offline.
+- A better route connects beside the live session. Only a successful connection replaces it.
+  Web, desktop, and iOS try the last working route first when a better direct route can take
+  over later. Both Android clients keep the saved order, including after a restart.
+  Route checks and failed switches belong to the network that started them. A network change
+  clears their cooldowns and invalidates results still in flight.
 - Foregrounding, network changes, explicit retries, offline reports, and a request the socket
   leaves unanswered probe the established session rather than blindly reconnecting (OS offline
   reports are often wrong, especially for loopback). Only a failed probe replaces the socket, with
@@ -23,22 +28,16 @@ consume the runtime. Keeping retry and session ownership here prevents competing
   the existing subscriptions because the socket has delivered all earlier updates. Ordinary
   visibility changes still give a busy host time to answer.
 - Desktop receives resume and unlock from Electron, because the window can stay visible across
-  sleep. Unlock uses the ordinary foreground probe. It
-  also samples usable IPv4 addresses while the main window is open because a proxy TUN can keep
-  the browser online across Wi-Fi changes. A path change restarts an in-progress setup attempt and
-  invalidates cached route failures from the old path.
+  sleep. Unlock uses the ordinary foreground probe. While the main window is open, desktop
+  samples usable IPv4 addresses because a proxy TUN can keep the browser online across Wi-Fi
+  changes. A path change restarts an in-progress setup attempt.
 - Android stops JS timers while the app is in the background (iOS runs them only during its short
   background grace). Pings, debounces, and periodic checks go quiet there, so anything that must
   reach a host as the app backgrounds is sent from the AppState event, not behind a timer.
 - The [registry](../../packages/client-runtime/src/connection/registry.ts) scopes connections by
   environment. An involuntary disconnect keeps the registration and cached projections; explicit
-  removal closes the scope and clears credentials, caches, and drafts. Cloud-account changes apply
-  only to relay registrations and must never discard directly paired environments.
-- The [connection layer](../../packages/client-runtime/src/connection/layer.ts) saves every
-  compatible environment the T3 Connect account lists, so clients connect to all of them without
-  a manual step. It never adds a T3 Connect route to an environment saved over another route. The
-  catalog records each removal so a removed environment is not saved again; registering it by hand
-  or the sign-out cleanup forgets the record.
+  removal closes the scope and clears credentials, caches, and drafts. MI Code pairs directly
+  and does not add environments or routes from a T3 Connect account.
 
 ## HTTP authorization vs. socket lifetime
 
@@ -75,6 +74,8 @@ active connections stay manageable without extending the credential's lifetime.
   `alwaysOn: false` machine that is connecting or retrying, as long as another machine is
   connected or can connect. Treat an absent value as always on. Blocked connections (sign-in,
   version), a device that is offline itself, and environments the user opened stay as they are.
+- Automatic update downloads do the opposite with an absent value: they run only on `true`,
+  because a wrong guess spends a traveler's data.
 
 ## Subscriptions, caching, and mutations
 
@@ -84,6 +85,10 @@ active connections stay manageable without extending the credential's lifetime.
 - Commit cached state and replay cursor together only after an update completes. Cancellation must
   not advance the cursor past applied data, and an old scope must not overwrite a newer scope's
   cache.
+- A replay cursor is a sequence number plus the `eventLogId` it came with. A database restored from
+  a backup hands out the same numbers again, so a number alone can name a history the server no
+  longer has. Keep, save and send the two together; the server answers a pair it does not hold
+  with a snapshot.
 - Loading a thread nobody is reading must not subscribe to it. The server counts each thread
   subscriber as a viewer and keeps that thread's provider session loaded for it, so a background
   load fetches the bounded snapshot over HTTP
@@ -92,7 +97,7 @@ active connections stay manageable without extending the credential's lifetime.
   and skips a thread that has a reader or a resume snapshot: that state, not the saved copy, seeds
   the next open, and a reader saves it without a sequence check when it leaves, so a page the
   store refused could be written over a newer copy. The store replaces only an absent or older
-  copy, checked at the write, because another tab can save in between.
+  copy, or one with another `eventLogId`, checked at the write, because another tab can save in between.
 - Attachment bytes travel on their own HTTP request, so a running upload must outlive a lost socket:
   on a link that drops often, an upload that starts over each time never finishes. Only its start
   needs the connection.

@@ -1,4 +1,5 @@
-import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES, type ThreadId } from "@t3tools/contracts";
+import { PROVIDER_SEND_TURN_MAX_IMAGE_BYTES } from "@t3tools/contracts/chatAttachment";
+import { type ThreadId } from "@t3tools/contracts/baseSchemas";
 import { hostPreviewMimeTypeFromExtension } from "@t3tools/shared/filePreview";
 import { classifyMarkdownImageSource } from "@t3tools/shared/markdownLinks";
 import { isNetworkPath, normalizeProjectPathForComparison } from "@t3tools/shared/path";
@@ -8,7 +9,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import type { PlatformError } from "effect/PlatformError";
+import type * as PlatformError from "effect/PlatformError";
 import * as Stream from "effect/Stream";
 
 import * as ServerConfig from "../config.ts";
@@ -20,7 +21,9 @@ import { openMediaFile, streamMediaFile } from "./MediaFile.ts";
 
 const MAX_IMAGES_PER_REPLY = 8;
 const STAGING_PREFIX = ".copy-";
-type InstallCopy<E> = (write: Effect.Effect<void, PlatformError>) => Effect.Effect<void, E>;
+type InstallCopy<E> = (
+  write: Effect.Effect<void, PlatformError.PlatformError>,
+) => Effect.Effect<void, E>;
 
 const digestName = Effect.fn("ReplyImageCopies.digestName")(function* (key: string) {
   const digest = yield* Digest.Digest;

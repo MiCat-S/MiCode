@@ -1,5 +1,7 @@
 # Guest links
 
+> This page describes upstream T3 Code. MI Code does not include T3 Connect or features that require its relay. See [Remote access](./remote-access.md) to pair a device directly.
+
 Share a single thread with a teammate in their browser—no account required. Guests see messages and agent activity stream live, and any message they send waits for your approval before running.
 
 ## Prerequisites and sharing
