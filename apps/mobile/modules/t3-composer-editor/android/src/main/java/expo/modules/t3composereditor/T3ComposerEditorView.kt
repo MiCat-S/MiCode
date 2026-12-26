@@ -998,10 +998,12 @@ internal class SelectionAwareEditText(
     if (end <= start) return false
     val selected = text.substring(start, end)
     val copied = withoutQuoteContext(selected)
-    if (clipboardFragment.isEmpty() && copied == selected) return false
-    T3ComposerClipboard.write(context, copied, clipboardFragment)
-    if (cut) text.delete(start, end)
-    return true
+    val hasContext = clipboardFragment.isNotEmpty() || copied != selected
+    if (hasContext) {
+      T3ComposerClipboard.write(context, copied, clipboardFragment)
+      if (cut) text.delete(start, end)
+    }
+    return hasContext
   }
 
   private fun pasteContextOrImages(): Boolean {

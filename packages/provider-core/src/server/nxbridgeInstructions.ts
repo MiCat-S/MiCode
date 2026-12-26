@@ -19,11 +19,11 @@ export const NXBRIDGE_PROMPT_EDITS: ReadonlyArray<
     `${COUNTERPART} Use \`delegate_task\` for other subagents, including when the child uses your provider and model.`,
   ],
   [
-    "- Start a new `delegate_task` by default for reviews and re-checks.",
-    "- A review or re-check by your counterpart goes to the nxbridge peer; if it is unavailable, report the blocker, keep working, and start a substitute only if the user asks. Start a new `delegate_task` by default for other reviews and re-checks.",
+    "- Reviews and re-checks: a new `delegate_task` by default, with original brief, prior findings and objections.",
+    "- A review or re-check by your counterpart goes to the nxbridge peer. If it is unavailable, report the blocker, keep working, and start a substitute only if the user asks. Start a new `delegate_task` by default for other reviews and re-checks. Include the original brief, prior findings and objections.",
   ],
   [
-    "Start no subagents unless your task says to.",
+    "No subagents unless your task says to.",
     "Start no subagents and send no work to nxbridge unless your task says to.",
   ],
   [

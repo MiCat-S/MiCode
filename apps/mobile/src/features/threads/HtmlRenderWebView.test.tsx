@@ -52,8 +52,13 @@ vi.mock("../settings/appearance/AppearancePreferencesProvider", () => ({
 }));
 vi.mock("../../state/assets", () => ({
   useAssetUrlState: () => ({ _tag: "Initial" }),
-  useRefreshAssetUrl: () => async () => null,
+  useNewSession: () => undefined,
+  refreshAssetUrl: async () => null,
 }));
+vi.mock("../../components/ui/useBarInset", () => ({ useBarOverlap: () => 0 }));
+vi.mock("../../components/ui/Dialog", () => ({ alert: () => undefined }));
+vi.mock("../../i18n/formattingLocale", () => ({ useFormattingLocale: () => "en" }));
+vi.mock("../../lib/useCutWebViewLoad", () => ({ useCutWebViewLoad: () => () => undefined }));
 vi.mock("../../native/useOpenPullRequest", () => ({
   useOpenPullRequest: () => async (url: string) => {
     harness.openedLinks.push(url);
