@@ -67,14 +67,22 @@ jobs:
         with:
           save-pnpm-store: ${{ env.SAVE_CACHE }}
 
-      - name: Cache Electron download
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Electron download
+        id: electron_cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/electron
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
 
       - name: Ensure Electron runtime is installed
         run: vp run --filter @t3tools/desktop ensure:electron
+
+      - name: Save Electron download
+        if: env.SAVE_CACHE == 'true' && steps.electron_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/electron
+          key: ${{ steps.electron_cache.outputs.cache-primary-key }}
 
       - name: Check unused code
         run: vp run knip:check
@@ -128,8 +136,8 @@ jobs:
         with:
           save-pnpm-store: "false"
 
-      - name: Cache Electron download
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Electron download
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/electron
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
@@ -173,9 +181,9 @@ jobs:
         id: playwright_version
         run: echo "version=$(node -p "require('./apps/web/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Chromium
+      - name: Restore Chromium
         id: chromium_cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
@@ -226,14 +234,23 @@ jobs:
         with:
           save-pnpm-store: "false"
 
-      - name: Cache Electron download
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore Electron download
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/electron
           key: electron-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('node_modules/.pnpm/electron@*/node_modules/electron/package.json') }}
 
       - name: Ensure Electron runtime is installed
         run: vp run --filter @t3tools/desktop ensure:electron
+
+      - name: Test preview artifact validation
+        run: python3 -B .github/scripts/stage-preview-bundle.test.py
+
+      - name: Test GitHub scripts
+        run: node --test .github/scripts/*.test.mjs .github/scripts/*.test.cjs
+
+      - name: Exercise release steps
+        run: vp run release:smoke
 
       # `--parallel` drops the package ordering `vp run` applies by default; these
       # `test` tasks resolve workspace dependencies from source.
@@ -268,8 +285,21 @@ jobs:
         with:
           save-pnpm-store: "false"
 
+      # A cached pass has no measurement files. Run the benchmark once, with its suite.
       - name: Test
-        run: vp run --filter @t3tools/client-runtime test
+        env:
+          T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/measurements/client-wire-benchmark.md
+          T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/measurements/client-wire-benchmark.json
+        run: vp run --no-cache --filter @t3tools/client-runtime test
+
+      - name: Upload client wire measurements
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wire-measurements-client
+          path: ${{ runner.temp }}/measurements/
+          if-no-files-found: error
+          overwrite: true
 
   test_mobile:
     name: Test Mobile ${{ matrix.shard }}
@@ -296,6 +326,62 @@ jobs:
 
       - name: Test
         run: vp run --filter @t3tools/mobile test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+
+  mobile_native_static_analysis:
+    name: Mobile Native Static Analysis
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      # The excluded paths hold no Swift or Kotlin that lint:mobile checks. Manifests and
+      # vendored deps stay: the lockfile check needs every workspace package.
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+            !/apps/web/*
+            /apps/web/package.json
+            /apps/web/deps/
+            !/apps/server/*
+            /apps/server/package.json
+            !/apps/desktop/*
+            /apps/desktop/package.json
+            !/apps/mobile-nitro/*
+            /apps/mobile-nitro/package.json
+            /apps/mobile-nitro/Modules/
+            !/apps/mobile-nitro/Modules/*/*
+            /apps/mobile-nitro/Modules/*/package.json
+            !/apps/marketing/*
+            /apps/marketing/package.json
+            !/apps/docs/*
+            /apps/docs/package.json
+            !/apps/mobile/src/
+            !/apps/mobile/assets/
+            !/apps/mobile/modules/t3-terminal/Vendor/
+            !/apps/mobile/modules/t3-highlights/Vendor/
+            !/packages/client-runtime/*
+            /packages/client-runtime/package.json
+            !/assets/dev/
+            !/assets/nightly/
+            !/docs/
+            !/evals/*
+            /evals/package.json
+            !/infra/relay/*
+            /infra/relay/package.json
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/scripts...
+          save-pnpm-store: "false"
+
+      - name: Install mobile native static analysis tools
+        run: brew bundle install --file apps/mobile/Brewfile
+
+      - name: Lint mobile native sources
+        run: vp run lint:mobile
 
   # Browser tests are bound by the Vite server transforming modules for each
   # file, so more runners, each with its own Vite server, shorten the suite.
@@ -326,9 +412,9 @@ jobs:
         id: playwright_version
         run: echo "version=$(node -p "require('./apps/web/node_modules/playwright/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Chromium
+      - name: Restore Chromium
         id: chromium_cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
@@ -336,6 +422,13 @@ jobs:
       - name: Install Chromium for web browser tests
         if: steps.chromium_cache.outputs.cache-hit != 'true'
         run: node apps/web/node_modules/playwright/cli.js install --only-shell chromium
+
+      - name: Save Chromium
+        if: env.SAVE_CACHE == 'true' && matrix.shard == 1 && steps.chromium_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.chromium_cache.outputs.cache-primary-key }}
 
       - name: Install missing Chromium system dependencies
         run: |
@@ -351,7 +444,7 @@ jobs:
   # apps/server sets `fileParallelism: false`, so its test files run one at a
   # time; shards spread them over runners and keep that isolation. The files are
   # split by recorded duration (apps/server/src/testUtils/weightedShardSequencer.ts).
-  # The free plan runs 20 jobs at once, which this workflow's jobs add up to.
+  # The 20 parallel jobs fit the free plan. The measurement check runs after tests.
   test_server:
     name: Test Server ${{ matrix.shard }}
     runs-on: ubuntu-24.04
@@ -379,9 +472,9 @@ jobs:
         id: playwright_version
         run: echo "version=$(node -p "require('./apps/server/node_modules/playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Chromium
+      - name: Restore Chromium
         id: chromium_cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright_version.outputs.version }}
@@ -411,11 +504,28 @@ jobs:
 
       # One process per file spends ~2s starting before its tests run; one file per vCPU overlaps that.
       - name: Test
-        run: >-
-          vp run test:cached -- --shard ${{ matrix.shard }}/${{ strategy.job-total }} --concurrency 4
-          --uncached apps/server/benchmarks/transferBudgetV2.integration.test.ts
-          --uncached apps/server/benchmarks/wireTransferBenchmark.integration.test.ts
-          apps/server
+        env:
+          T3CODE_TRANSFER_BUDGET_REPORT_PATH: ${{ runner.temp }}/measurements/thread-transfer.md
+          T3CODE_TRANSFER_BUDGET_RESULT_PATH: ${{ runner.temp }}/measurements/thread-transfer-result.json
+          T3CODE_TRANSFER_BUDGET_SCENARIOS_PATH: ${{ runner.temp }}/measurements/thread-transfer-scenarios.json
+          T3CODE_WIRE_BENCHMARK_REPORT_PATH: ${{ runner.temp }}/measurements/wire-transfer-benchmark.md
+          T3CODE_WIRE_BENCHMARK_RESULT_PATH: ${{ runner.temp }}/measurements/wire-transfer-benchmark.json
+        run: |
+          mkdir -p "$RUNNER_TEMP/measurements"
+          vp run test:cached -- --shard ${{ matrix.shard }}/${{ strategy.job-total }} --concurrency 4 \
+            --uncached apps/server/benchmarks/transferBudgetV2.integration.test.ts \
+            --uncached apps/server/benchmarks/wireTransferBenchmark.integration.test.ts \
+            apps/server
+
+      # The weighted split can put the two benchmarks on different shards.
+      - name: Upload server measurements
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wire-measurements-server-${{ matrix.shard }}
+          path: ${{ runner.temp }}/measurements/
+          if-no-files-found: ignore
+          overwrite: true
 
       - name: Save Vitest module cache
         if: env.SAVE_CACHE == 'true' && matrix.shard == 1 && steps.vitest_cache.outputs.cache-hit != 'true'
@@ -423,3 +533,24 @@ jobs:
         with:
           path: node_modules/.vitest-cache
           key: ${{ steps.vitest_cache.outputs.cache-primary-key }}
+
+  measurements:
+    name: Transfer and wire measurements
+    needs: [test_client_runtime, test_server]
+    # A budget failure still produces a report showing which measurement grew.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Download measurements
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wire-measurements-*
+          merge-multiple: true
+
+      - name: Require measurements and publish reports
+        run: |
+          for file in thread-transfer-result thread-transfer-scenarios wire-transfer-benchmark client-wire-benchmark; do
+            jq -e . "$file.json" > /dev/null
+          done
+          cat thread-transfer.md wire-transfer-benchmark.md client-wire-benchmark.md >> "$GITHUB_STEP_SUMMARY"
