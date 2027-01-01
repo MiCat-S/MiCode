@@ -468,7 +468,7 @@ it.effect("preview uploads stay in the current worktree without user approval", 
 
         const local = yield* upload(inside);
         expect(local.isError, JSON.stringify({ local, inputs })).not.toBe(true);
-        expect(inputs).toEqual([{}, { paths: [canonicalInside] }, {}]);
+        expect(inputs).toEqual([{}, { paths: [canonicalInside] }, { urlOnly: true }]);
       }).pipe(
         Effect.provide(
           previewTestLayer(McpToolAccessTestkit.makeLiveThreadsLayer({ worktreePath })),

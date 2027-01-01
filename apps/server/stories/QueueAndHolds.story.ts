@@ -263,7 +263,8 @@ describe("Spec: Queue and Holds", () => {
     const failedAttempt = [
       Story.call(Provider.rollbackThread, { threadId: t1 }),
       Story.fail(Provider.rollbackThread, Provider.rollbackError("rewind failed")),
-      Story.advance("5 minutes"),
+      // Clear the retry delay without hitting the provider's 30-minute idle timeout.
+      Story.advance("1 minute"),
     ];
     return story(
       Story.runningTurn(t1, "limited"),

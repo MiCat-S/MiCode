@@ -1,4 +1,4 @@
-import { expect, it, vi } from "@effect/vitest";
+import { expect, it } from "@effect/vitest";
 import {
   CommandId,
   EventId,
@@ -765,19 +765,18 @@ it.effect("a recurring task keeps running after the clock was briefly ahead", ()
 );
 
 it.effect.each([
-  { schedule: { type: "fixed_time", timeOfDay: "09:00" }, back: "2026-07-01T09:06:00.000Z" },
-  { schedule: { type: "fixed_time", timeOfDay: "09:00" }, back: "2026-07-01T14:00:00.000Z" },
-  { schedule: { type: "interval", everyMs: 86_400_000 }, back: "2026-07-01T14:00:00.000Z" },
+  { schedule: { type: "fixed_time", timeOfDay: "09:00" }, back: "2026-07-01T09:06:00.000" },
+  { schedule: { type: "fixed_time", timeOfDay: "09:00" }, back: "2026-07-01T14:00:00.000" },
+  { schedule: { type: "interval", everyMs: 86_400_000 }, back: "2026-07-01T14:00:00.000" },
 ] as const)("a clock briefly behind does not repeat a $schedule.type run at $back", (row) =>
   Effect.gen(function* () {
-    vi.stubEnv("TZ", "UTC");
-    yield* Effect.addFinalizer(() => Effect.sync(() => vi.unstubAllEnvs()));
-    yield* TestClock.setTime(Date.parse("2026-06-30T09:00:00.000Z"));
+    // Fixed times run in the host’s local zone, including when the worker inherits a non-UTC TZ.
+    yield* TestClock.setTime(Date.parse("2026-06-30T09:00:00.000"));
     yield* withClockPolls(row.schedule, (pollAt, task) =>
       Effect.gen(function* () {
-        expect(yield* pollAt("2026-07-01T09:00:02.000Z")).toBe(1);
+        expect(yield* pollAt("2026-07-01T09:00:02.000")).toBe(1);
         const ran = yield* task;
-        yield* pollAt("2026-06-30T09:06:00.000Z");
+        yield* pollAt("2026-06-30T09:06:00.000");
         expect(yield* pollAt(row.back)).toBe(1);
         expect(yield* task).toMatchObject({
           nextRunAt: ran?.nextRunAt,
