@@ -11,7 +11,9 @@ import { T, useGT } from "gt-react-native";
 import {
   createContext,
   useContext,
+  useEffect,
   useId,
+  useRef,
   useState,
   type ReactElement,
   type ReactNode,
@@ -28,7 +30,7 @@ import { MediaActionsMenu } from "../../components/MediaActionsMenu";
 import { PresentationSource } from "../../components/ui/NativePresentation";
 import { useMediaActions } from "../../state/mediaActions";
 import type { MediaActionsSource } from "../../lib/mediaActionsSource";
-import { useImageAssetUrlState } from "../../state/assets";
+import { useImageAssetUrlState, useRefreshAssetUrl } from "../../state/assets";
 import { WorkspaceMutationIdContext } from "./workspaceMutationIdContext";
 import { ZoomableImagePressable } from "./ZoomableImagePressable";
 import { filePreviewSourceIdentifier } from "../../lib/filePreviewGallery";
@@ -123,6 +125,7 @@ const noSvgDocumentAtom = Atom.make(AsyncResult.initial<SvgDocument, SvgLoadErro
 
 export function ThreadMarkdownImageView(props: {
   readonly uri: string | null;
+  readonly onRetry?: (() => Promise<string | null>) | undefined;
   readonly sourceKey: string;
   /** Where the viewer closes after a swipe to this image's gallery page, which has no tapped copy. */
   readonly galleryIdentifier?: string;
@@ -156,9 +159,19 @@ export function ThreadMarkdownImageView(props: {
   const [decoded, setDecoded] = useState<{ sourceKey: string; size: ImageSize } | null>(null);
   const decodedSize =
     svgDocument?.size ?? (decoded?.sourceKey === props.sourceKey ? decoded.size : null);
-  // A failure belongs to one URI; any URI change, including through null, retries.
-  const [failure, setFailure] = useState({ uri: props.uri, failed: false });
-  if (failure.uri !== props.uri) setFailure({ uri: props.uri, failed: false });
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const { uri, onRetry } = props;
+  if (failedUri !== null && failedUri !== uri) setFailedUri(null);
+  const loadFailed = (uri !== null && failedUri === uri) || AsyncResult.isFailure(svg);
+  const retried = useRef(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A fresh URL can reach a saved copy after the original file disappears.
+  useEffect(() => {
+    if (uri === null || svgDocument !== null) retried.current = false;
+    else if (loadFailed && !retried.current && onRetry) {
+      retried.current = true;
+      void onRetry();
+    }
+  }, [uri, svgDocument, loadFailed, onRetry]);
 
   const sourceSize = decodedSize ?? props.knownSize ?? null;
   const displaySize: MarkdownImageDisplaySize | null =
@@ -169,10 +182,7 @@ export function ThreadMarkdownImageView(props: {
           sourceHeight: sourceSize.height,
           availableWidth,
         });
-  const failed =
-    props.unavailable ||
-    (props.uri !== null && failure.uri === props.uri && failure.failed) ||
-    AsyncResult.isFailure(svg);
+  const failed = props.unavailable || loadFailed;
   const placeholderWidth: ViewStyle["width"] =
     availableWidth > 0 ? Math.min(availableWidth, MARKDOWN_IMAGE_MAX_WIDTH) : "100%";
   const frameStyle: ViewStyle = displaySize ?? { width: placeholderWidth, aspectRatio: 16 / 9 };
@@ -235,7 +245,8 @@ export function ThreadMarkdownImageView(props: {
                   <ThreadMarkdownImageRequest
                     uri={props.uri}
                     cacheKey={props.cacheKey}
-                    onLoad={(size) =>
+                    onLoad={(size) => {
+                      retried.current = false;
                       // Only the first decode counts: later loads report the bitmap
                       // downsampled for the current frame (969 vs 970 wide), so keeping
                       // them resizes the frame, which reloads the image, and so on.
@@ -243,9 +254,9 @@ export function ThreadMarkdownImageView(props: {
                         current?.sourceKey === props.sourceKey
                           ? current
                           : { sourceKey: props.sourceKey, size },
-                      )
-                    }
-                    onError={() => setFailure({ uri: props.uri, failed: true })}
+                      );
+                    }}
+                    onError={() => setFailedUri(uri)}
                   />
                 )}
               </ZoomableImagePressable>
@@ -346,6 +357,7 @@ export function ThreadMarkdownImage(props: {
   const gt = useGT();
   const withGallery = useFilePreviewGallery();
   const workspaceMutationId = useContext(WorkspaceMutationIdContext);
+  const refreshAssetUrl = useRefreshAssetUrl(props.environmentId, props.resource);
   const assetUrl = useImageAssetUrlState(
     props.environmentId,
     props.resource,
@@ -366,6 +378,8 @@ export function ThreadMarkdownImage(props: {
 
   return (
     <ThreadMarkdownImageView
+      key={resourceKey}
+      onRetry={props.resource._tag === "media-file" ? refreshAssetUrl : undefined}
       uri={assetUrl._tag === "Success" ? assetUrl.url + (props.srcFragment ?? "") : null}
       cacheKey={
         assetUrl._tag === "Success"

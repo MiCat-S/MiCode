@@ -56,6 +56,7 @@ import {
   deriveTimelineEntriesFromVisibleTurnItems,
 } from "../../session-logic";
 import { ViewedImagesTimelineRow } from "./TimelineWorkEntryRow";
+import { ChatMarkdownAssetImage } from "./ChatMarkdownMedia";
 import { thoughtPreviewMarkdown } from "./TimelineWorkEntryRow.logic";
 import { wordsHast } from "~/markdown/wordsHast";
 import { TimelineRowCtx } from "./timelineRowContext";
@@ -115,11 +116,13 @@ vi.mock(import("~/state/query"), async (original) => ({
   })) as never,
 }));
 
-const stubbedAsset = vi.hoisted(() => ({ url: "", failed: false }));
+const stubbedAsset = vi.hoisted(() => ({ url: "", failed: false, refresh: vi.fn() }));
 vi.mock(import("~/assets/assetUrls"), async (original) => {
   const actual = await original();
   return {
     ...actual,
+    useAssetUrlRefresh: (...args) =>
+      stubbedAsset.url ? stubbedAsset.refresh : actual.useAssetUrlRefresh(...args),
     useAssetUrlState: ((...args: Parameters<typeof actual.useAssetUrlState>) =>
       args[1] === null
         ? { _tag: "Loading" }
@@ -2216,6 +2219,33 @@ describe("MessagesTimeline attachments", () => {
       void props.listRef.current!.scrollToIndex({ index: 20, animated: false });
     });
     await vi.waitFor(() => expect(one!.isConnected).toBe(false));
+  });
+
+  it("requests a fresh URL when a reply screenshot disappears before loading", async () => {
+    const saved =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    stubbedAsset.url = "data:image/png,missing";
+    stubbedAsset.refresh.mockResolvedValue(saved);
+    onTestFinished(() => {
+      stubbedAsset.url = "";
+      stubbedAsset.refresh.mockReset();
+    });
+    const image = () => (
+      <ChatMarkdownAssetImage
+        environmentId={ENVIRONMENT_ID}
+        resource={{
+          _tag: "media-file",
+          threadId: ThreadId.make("thread-1"),
+          path: "/tmp/shot.png",
+        }}
+        alt="Screenshot"
+      />
+    );
+    await using screen = await render(image());
+    await vi.waitFor(() => expect(stubbedAsset.refresh).toHaveBeenCalledOnce());
+    stubbedAsset.url = saved;
+    await screen.rerender(image());
+    await expect.element(screen.getByAltText("Screenshot")).toBeVisible();
   });
 
   it("opens a viewed image as a gallery of the images beside it", async () => {

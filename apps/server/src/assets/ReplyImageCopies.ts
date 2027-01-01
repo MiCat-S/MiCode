@@ -19,7 +19,7 @@ import { toHostDrivePath } from "../workspace/hostDrivePath.ts";
 import { canonicalPath, resolveCanonicalFile } from "./LocalMediaPaths.ts";
 import { openMediaFile, streamMediaFile } from "./MediaFile.ts";
 
-const MAX_IMAGES_PER_REPLY = 8;
+const MAX_BYTES_PER_REPLY = 80n * 1024n * 1024n;
 const STAGING_PREFIX = ".copy-";
 type InstallCopy<E> = (
   write: Effect.Effect<void, PlatformError.PlatformError>,
@@ -65,6 +65,7 @@ const stageImage = Effect.fn("ReplyImageCopies.stageImage")(function* (
   threadId: ThreadId,
   original: string,
   imageMimeType: string,
+  remainingBytes: bigint,
 ) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -80,7 +81,8 @@ const stageImage = Effect.fn("ReplyImageCopies.stageImage")(function* (
   if (
     !file ||
     file.info.size <= 0n ||
-    file.info.size > BigInt(PROVIDER_SEND_TURN_MAX_IMAGE_BYTES)
+    file.info.size > BigInt(PROVIDER_SEND_TURN_MAX_IMAGE_BYTES) ||
+    file.info.size > remainingBytes
   ) {
     return yield* Effect.logDebug("Reply image source is unreadable or exceeds the copy limit.", {
       threadId,
@@ -104,27 +106,29 @@ const stageImage = Effect.fn("ReplyImageCopies.stageImage")(function* (
       path: original,
     });
   }
-  return temporary;
+  return { temporary, size: file.info.size };
 });
 
 const captureImage = Effect.fn("ReplyImageCopies.captureImage")(function* <E>(
   threadId: ThreadId,
   original: string,
   imageMimeType: string,
+  remainingBytes: bigint,
   install: InstallCopy<E>,
 ) {
-  const temporary = yield* stageImage(threadId, original, imageMimeType).pipe(
+  const staged = yield* stageImage(threadId, original, imageMimeType, remainingBytes).pipe(
     Effect.timeout("10 seconds"),
   );
-  if (temporary === undefined) return;
+  if (!staged) return;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const target = yield* copyPath(threadId, original);
   yield* install(
     fs
       .makeDirectory(path.dirname(target), { recursive: true, mode: 0o700 })
-      .pipe(Effect.andThen(fs.rename(temporary, target))),
+      .pipe(Effect.andThen(fs.rename(staged.temporary, target))),
   );
+  return staged.size;
 }, Effect.scoped);
 
 export const captureReplyImageSources = Effect.fn("ReplyImageCopies.captureSources")(function* <
@@ -137,8 +141,9 @@ export const captureReplyImageSources = Effect.fn("ReplyImageCopies.captureSourc
 }) {
   const path = yield* Path.Path;
   const seen = new Set<string>();
+  let remainingBytes = MAX_BYTES_PER_REPLY;
   for (const source of input.sources) {
-    if (seen.size === MAX_IMAGES_PER_REPLY) break;
+    if (remainingBytes === 0n) break;
     const image = classifyMarkdownImageSource(source, input.workspaceRoot);
     if (image._tag !== "WorkspaceFile") continue;
     const key = normalizeProjectPathForComparison(image.path);
@@ -153,7 +158,13 @@ export const captureReplyImageSources = Effect.fn("ReplyImageCopies.captureSourc
       continue;
     }
     seen.add(key);
-    yield* captureImage(input.threadId, original, mimeType, input.install).pipe(
+    const size = yield* captureImage(
+      input.threadId,
+      original,
+      mimeType,
+      remainingBytes,
+      input.install,
+    ).pipe(
       Effect.catch((cause) =>
         Effect.logWarning("Could not save reply image copy.", {
           threadId: input.threadId,
@@ -162,6 +173,7 @@ export const captureReplyImageSources = Effect.fn("ReplyImageCopies.captureSourc
         }),
       ),
     );
+    if (size !== undefined) remainingBytes -= size;
   }
 });
 

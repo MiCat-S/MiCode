@@ -347,13 +347,13 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
     }).pipe(Effect.provide(layerTest)),
   );
 
-  it.effect("copies at most eight local images from one reply", () =>
+  it.effect("keeps a whole reply of small screenshots after the originals are removed", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const workspaceRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-reply-image-cap-" });
       const threadId = ThreadId.make("capped-image-reply");
-      const sources = Array.from({ length: 9 }, (_, index) => `screen-${index}.png`);
+      const sources = Array.from({ length: 12 }, (_, index) => `screen-${index}.png`);
       yield* Effect.forEach(sources, (name) =>
         fs.writeFile(path.join(workspaceRoot, name), screenshotPng),
       );
@@ -363,12 +363,10 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         sources,
         install: (write) => write,
       });
-      expect(
-        yield* findReplyImageCopy(threadId, path.join(workspaceRoot, "screen-7.png")),
-      ).not.toBeNull();
-      expect(
-        yield* findReplyImageCopy(threadId, path.join(workspaceRoot, "screen-8.png")),
-      ).toBeNull();
+      yield* fs.remove(workspaceRoot, { recursive: true });
+      for (const name of sources) {
+        expect(yield* findReplyImageCopy(threadId, path.join(workspaceRoot, name))).not.toBeNull();
+      }
     }).pipe(Effect.provide(layerTest)),
   );
 

@@ -9,7 +9,7 @@ Drag, paste or pick up to 100 files. Mobile also accepts shares from other apps.
 - When answering an agent's **question**, choose **Attach files**, paste an image or tap the mobile attachment button. Only custom answers support files. The 100-file limit covers the entire set of answers. The agent gets saved paths.
 - Messages allow 120,000 characters. Pastes of 32 KiB or more become files. `Cmd/Ctrl+Shift+V` pastes inline and **skips [secret detection](./secrets.md)**.
 
-Open a file chip to preview. **Unlock** uses the password on your device. MI Code keeps a copy of up to eight local images from each assistant reply, up to 10 MiB each, if the files still exist when the reply ends. Save a copy of other files before the host file moves or disappears. Right-click media or long-press on mobile for save options. Pause a video for **Copy video frame**.
+Open a file chip to preview. **Unlock** uses the password on your device. MI Code keeps copies of local images that still exist when an assistant reply ends, up to 10 MiB per image and 80 MiB per reply. Save a copy of other files before the host file moves or disappears. Right-click media or long-press on mobile for save options. Pause a video for **Copy video frame**.
 
 ## Reference work
 

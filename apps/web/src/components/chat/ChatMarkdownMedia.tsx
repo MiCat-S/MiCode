@@ -284,6 +284,7 @@ const CHAT_MARKDOWN_IMAGE_FRAME_CLASS_NAME = cn(
  */
 export function ChatMarkdownImage(props: {
   readonly src: string | null;
+  readonly onRetry?: (() => Promise<string | null>) | undefined;
   readonly sourceFailed?: boolean | undefined;
   readonly unavailableDetail?: string | undefined;
   readonly alt: string;
@@ -326,7 +327,12 @@ export function ChatMarkdownImage(props: {
     },
     onError: () => {
       setFailedSrc(loadingSrc);
-      setLoadedSrc(null);
+      // A cached URL pins the original file. Only a new one can point to the saved reply copy.
+      if (failedSrc === null && props.onRetry) {
+        void props.onRetry().catch(() => setLoadedSrc(null));
+      } else {
+        setLoadedSrc(null);
+      }
     },
   });
 
@@ -640,6 +646,9 @@ export const ChatMarkdownAssetImage = memo(function ChatMarkdownAssetImage(props
     <ChatMarkdownImage
       key={JSON.stringify([props.environmentId, props.resource, props.srcFragment])}
       src={src}
+      onRetry={
+        resource._tag === "media-file" && assetUrl._tag === "Success" ? refreshAssetUrl : undefined
+      }
       sourceFailed={unavailable}
       unavailableDetail={unavailableDetail}
       alt={props.alt}

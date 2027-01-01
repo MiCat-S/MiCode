@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { act } from "react";
+import { fetch } from "expo/fetch";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 
@@ -8,6 +9,7 @@ type GestureHandlers = Record<string, (event: unknown, manager?: unknown) => voi
 type Transform = [{ translateX: number }, { translateY: number }, { scale: number }];
 
 const harness = vi.hoisted(() => ({
+  refresh: vi.fn(),
   failImage: () => {},
   loadImage: (_event: { source: { width: number; height: number } }) => {},
   Passthrough: ({ children }: { children?: unknown }) => children,
@@ -98,7 +100,10 @@ vi.mock("../../components/ui/NativePresentation", () => ({
   },
 }));
 vi.mock("../../state/mediaActions", () => ({ useMediaActions: () => ({ actions: [] }) }));
-vi.mock("../../state/assets", () => ({ useImageAssetUrlState: vi.fn() }));
+vi.mock("../../state/assets", () => ({
+  useImageAssetUrlState: vi.fn(),
+  useRefreshAssetUrl: () => harness.refresh,
+}));
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { parse, type JsxAST, type XmlAST } from "react-native-svg";
 
@@ -146,6 +151,53 @@ it("keeps the frame size when the same image reports a different decoded width",
     await act(async () => root.unmount());
   }
 });
+
+it.each(["png", "svg"])(
+  "requests a fresh URL once when a reply %s disappears before loading",
+  async (format) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    const show = (url: string) => {
+      vi.mocked(useImageAssetUrlState).mockReturnValue({ _tag: "Success", url, expiresAt: 4e12 });
+      return act(async () =>
+        root.render(
+          <ThreadMarkdownImage
+            environmentId={"env" as EnvironmentId}
+            resource={{
+              _tag: "media-file",
+              threadId: "thread" as ThreadId,
+              path: `/tmp/shot.${format}`,
+            }}
+            alt="Screenshot"
+            onPressPreview={() => {}}
+          />,
+        ),
+      );
+    };
+    try {
+      const saved = `https://example.test/saved.${format}`;
+      harness.refresh.mockResolvedValue(saved);
+      vi.mocked(fetch).mockRejectedValue(new Error("File missing"));
+      await show(`https://example.test/original.${format}`);
+      if (format === "png") await act(async () => harness.failImage());
+      expect(harness.refresh).toHaveBeenCalledOnce();
+      await show(saved);
+      if (format === "png") {
+        expect(container.querySelector("img")).not.toBeNull();
+        await act(async () => harness.failImage());
+      } else {
+        expect(fetch).toHaveBeenCalledWith(saved, expect.anything());
+      }
+      expect(container.textContent).toContain("Image unavailable");
+      expect(harness.refresh).toHaveBeenCalledOnce();
+    } finally {
+      vi.mocked(fetch).mockReset();
+      harness.refresh.mockReset();
+      await act(async () => root.unmount());
+    }
+  },
+);
 
 it("retries a failed image once its URI comes back through null", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -212,7 +264,9 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
         />,
       ),
     );
-    await vi.waitFor(() => expect(parse).toHaveBeenLastCalledWith(xml));
+    await act(async () => {
+      await vi.waitFor(() => expect(parse).toHaveBeenLastCalledWith(xml));
+    });
     expect(container.textContent).not.toContain("Image unavailable");
   } finally {
     await act(async () => root.unmount());
