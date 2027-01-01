@@ -37,7 +37,9 @@ it.each([1])("blocks legacy launcher protocol %i with exact recovery steps", (la
   const reason = result.status === "blocked" ? result.reason : "";
   expect(reason).toMatch(new RegExp(`\\b${launcherProtocol}\\b`));
   expect(reason).toMatch(new RegExp(`\\b${SERVICE_LAUNCHER_PROTOCOL}\\b`));
-  expect(reason).toContain("curl -fsSL https://t3.codes/install.sh | T3CODE_VERSION=9.8.7 sh");
+  expect(reason).toContain(
+    "curl -fsSL https://raw.githubusercontent.com/MiCat-S/MiCode/main/scripts/install.sh | T3CODE_VERSION=9.8.7 sh",
+  );
   expect(reason).toContain("~/.local/bin/t3 service install");
   expect(reason).toContain("t3 --version");
   expect(reason).toContain("which -a t3");
@@ -117,6 +119,7 @@ it.each([
       restartCommand: "t3 service restart --base-dir /home/me/.t3",
     },
     "Run `t3 service restart --base-dir /home/me/.t3`",
+    true,
   ],
   [
     "an old launcher whose service would start an old launcher again",
@@ -126,13 +129,25 @@ it.each([
       restartCommand: "t3 service restart --base-dir /home/me/.t3",
     },
     "The running t3@0.1.17-nightly.20261217.6347 service launcher cannot update safely.",
+    true,
+  ],
+  [
+    "an unverified running launcher whose installed service starts a safe one",
+    {
+      runningLauncherVersion: null,
+      nextLauncherVersion: "0.1.18-nightly.20261223.6656",
+      restartCommand: "t3 service restart",
+    },
+    "Run `t3 service restart`",
+    false,
   ],
   [
     "an unverified running launcher",
     { runningLauncherVersion: null },
     "Could not verify that the running service launcher can update safely.",
+    false,
   ],
-] as const)("blocks %s with short copy and a More info link", (_, trial, prefix) => {
+] as const)("blocks %s with short copy and a More info link", (_, trial, prefix, untilRestart) => {
   const result = runServicePreflight({
     databasePath: "/missing/statev2.sqlite",
     launcherProtocol: SERVICE_LAUNCHER_PROTOCOL,
@@ -144,6 +159,8 @@ it.each([
   if (result.status !== "blocked") return;
   const moreInfo = `More info: ${updatingTroubleshootingUrl("update-refused-old-service-launcher")}`;
   expect(result.reason.startsWith(prefix)).toBe(true);
+  // A failed probe can pass on the next try, so clients must keep offering the update.
+  expect(result.untilRestart).toBe(untilRestart);
   expect(result.reason).toContain("nothing was changed");
   expect(result.reason.endsWith(moreInfo)).toBe(true);
 });

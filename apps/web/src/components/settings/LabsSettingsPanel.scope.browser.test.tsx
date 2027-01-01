@@ -112,12 +112,9 @@ const [group] = buildSidebarProjectSnapshots({
   resolveEnvironmentLabel: () => "Desk",
 });
 
-it("shows Boring sidebar device preferences read-only while a project is selected", async () => {
+it("shows device preferences read-only while a project is selected", async () => {
   await ensureClientSettingsHydrated();
-  await persistClientSettingsPatch(
-    { labsWarningAccepted: true, boringSidebarEnabled: true, boringSidebarMultilineRows: false },
-    async () => {},
-  );
+  await persistClientSettingsPatch({ labsWarningAccepted: true }, async () => {});
   await using screen = await render(
     <SettingsScopeProvider search={{ project: group!.projectKey }} onChange={() => {}}>
       <LabsSettingsPanel />
@@ -125,7 +122,7 @@ it("shows Boring sidebar device preferences read-only while a project is selecte
     { router: "/settings/labs" },
   );
 
-  for (const name of ["Boring sidebar (group by project)", "Two-line folder rows"]) {
+  for (const name of ["Thread groups", "Broadcast mode"]) {
     expect(screen.getByRole("switch", { name }).element().closest("[inert]")).not.toBeNull();
   }
 });
@@ -140,8 +137,6 @@ it("omits guest links in the direct-connection app", async () => {
     { router: "/settings/labs" },
   );
 
-  await expect
-    .element(screen.getByRole("switch", { name: "Boring sidebar (group by project)" }))
-    .toBeInTheDocument();
+  await expect.element(screen.getByRole("switch", { name: "Workflows" })).toBeInTheDocument();
   await expect.element(screen.getByRole("switch", { name: "Guest links" })).not.toBeInTheDocument();
 });

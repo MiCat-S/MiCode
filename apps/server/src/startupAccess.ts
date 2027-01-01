@@ -120,6 +120,9 @@ export const loopbackUrlHostForAddress = (address: NetAddress.InetAddress): stri
 const normalizeHost = (host: string): string =>
   host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
 
+const isLinkLocalAddress = (address: string): boolean =>
+  address.startsWith("169.254.") || /^fe[89ab][\da-f]:/iu.test(address);
+
 const isIpv4Family = (family: string | number): boolean => family === "IPv4" || family === 4;
 
 const isIpv6Family = (family: string | number): boolean => family === "IPv6" || family === 6;
@@ -155,7 +158,7 @@ const resolveHeadlessConnectionHost = (
     .flatMap(([name, entries]) =>
       privateNetworkOnly && isVirtualInterface(name, platform) ? [] : (entries ?? []),
     );
-  const externalIpv4Entries = interfaceEntries.filter(
+  const eligibleIpv4Entries = interfaceEntries.filter(
     (entry) =>
       !entry.internal &&
       isIpv4Family(entry.family) &&
@@ -164,6 +167,11 @@ const resolveHeadlessConnectionHost = (
         (isPrivateNetworkAddress(entry.address) &&
           !(platform === "win32" && WINDOWS_HOST_ADAPTER_MAC.test(entry.mac)))),
   );
+  const routableIpv4Entries = eligibleIpv4Entries.filter(
+    (entry) => !isLinkLocalAddress(entry.address),
+  );
+  const externalIpv4Entries =
+    routableIpv4Entries.length > 0 ? routableIpv4Entries : eligibleIpv4Entries;
   // A tailnet or other CGNAT address reaches fewer devices than the LAN one.
   const externalIpv4 = privateNetworkOnly
     ? (externalIpv4Entries.find((entry) => !isSharedAddressSpaceHost(entry.address)) ??
@@ -176,9 +184,13 @@ const resolveHeadlessConnectionHost = (
     return loopbackAddressFor(host);
   }
 
-  const externalIpv6 = interfaceEntries.find(
+  const externalIpv6Entries = interfaceEntries.filter(
     (entry) => !entry.internal && isIpv6Family(entry.family),
   );
+  // A browser cannot open an fe80 URL without its zone.
+  const externalIpv6 =
+    externalIpv6Entries.find((entry) => !isLinkLocalAddress(entry.address)) ??
+    externalIpv6Entries[0];
   return externalIpv6 ? normalizeHost(externalIpv6.address) : loopbackAddressFor(host);
 };
 

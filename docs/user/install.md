@@ -1,28 +1,44 @@
 # Install MI Code
 
-MI Code runs coding agents on your computer (or server) and lets you control them from the desktop app, web app, or mobile app. Install it on the machine where your agents will run first.
-
-[MI Code Releases](https://github.com/MiCat-S/MiCode/releases) is the download source for packages published by this fork. Build from source with the [development guide](../operations/00_development.md) when the package you need is unavailable.
-
-## Requirements
-
-You need at least one installed, authenticated coding agent (provider) before starting a thread. You can launch MI Code first and set up providers from the [Welcome page](./welcome-page.md) or **Settings → Providers**.
-
-## Desktop app
-
-Releases include a macOS Apple Silicon package and, starting with 0.1.22, a Windows x64 installer. The macOS package is signed with a self-signed certificate and is not notarized by Apple. The Windows installer is not code-signed, so on first launch Windows may show "Windows protected your PC"; choose **More info → Run anyway**. For Linux, build a package with the [desktop packaging commands](../operations/00_development.md#desktop-artifacts). Desktop builds check MI Code Releases for updates; see [Updating MI Code](./updating.md).
-
-## Mobile app
-
-Releases include an Android ARM64 APK and an unsigned iOS IPA, which you must sign with your own Apple certificate and provisioning profile before installing. To build a client yourself, follow the [mobile guide](../../apps/mobile/README.md) with your own signing identity; an Xcode Personal Team can build and install a local iOS client. The mobile app connects to a server on another machine via [remote access](./remote-access.md).
+Download the desktop app from [MI Code Releases](https://github.com/MiCat-S/MiCode/releases), or install the CLI below, on the computer with your code. On the Welcome page choose **Set up** for one [provider](#providers), install it if needed and sign in. Choose **Start**, open a folder and select [New thread](./thread-sidebar.md#start-a-thread).
 
 ## Command line
 
-The CLI keeps the `t3` command. The [shell installer](../../scripts/install.sh) and [PowerShell installer](../../scripts/install.ps1) download CLI archives from MI Code Releases when a release includes them. Run a local source checkout with `vp run dev`.
+The CLI keeps the `t3` command. The [shell installer](../../scripts/install.sh) and [PowerShell installer](../../scripts/install.ps1) download CLI archives from [MI Code Releases](https://github.com/MiCat-S/MiCode/releases) when a release includes them. Run a local source checkout with `vp run dev`.
+
+Run `t3` to open the web app, `t3 serve` for a headless server or [`t3 up`](./remote-access.md) for remote access. If a server already owns this data directory, use `t3 pair` to connect. See the [CLI reference](./cli.md).
+
+### Intel Macs
+
+[MI Code Releases](https://github.com/MiCat-S/MiCode/releases) have no Intel Mac package. To run a server from source, [set up Node and Vite+](../operations/00_development.md#first-checkout), then run:
+
+```sh
+git clone https://github.com/MiCat-S/MiCode
+cd MiCode && vp i && vp run build:desktop
+node apps/server/dist/bin.mjs
+```
+
+## Desktop app
+
+[MI Code Releases](https://github.com/MiCat-S/MiCode/releases) include a macOS Apple Silicon package and, starting with 0.1.22, a Windows x64 installer. The macOS package is signed with a self-signed certificate and is not notarized by Apple: if macOS blocks the first launch, open **System Settings → Privacy & Security** and choose **Open Anyway**. The Windows installer is not code-signed, so on first launch Windows may show "Windows protected your PC"; choose **More info → Run anyway**. For Linux, build a package with the [desktop packaging commands](../operations/00_development.md#desktop-artifacts). Desktop builds check MI Code Releases for updates; see [Updating MI Code](./updating.md).
+
+### The `t3` command
+
+The desktop app bundles `t3` and sets it up on first launch (manage anytime under **Settings → About → t3 command**). Use **Add to PATH** if needed, then open a new terminal. It replaces a `t3` launcher written by T3 Code; a file with that name from anything else is left alone.
+
+- **Open a folder in the running desktop app**: Run `t3 app` (or `t3 app ../my-project`) from a terminal, or drag folders from your file manager onto the desktop sidebar.
+
+### Windows Subsystem for Linux
+
+Select a WSL distro in **Settings → Sharing & access** to run agents and projects inside WSL (install provider CLIs inside that distro). MI Code manages its own server runtime inside WSL automatically. With **WSL only** on, the `t3` command installs inside that distro, where it uses the same server and data as the app.
+
+## Mobile app
+
+Releases include an Android ARM64 APK and an unsigned iOS IPA, which you must sign with your own Apple certificate and provisioning profile before installing. To build a client yourself, follow the [mobile guide](../../apps/mobile/README.md) with your own signing identity; an Xcode Personal Team can build and install a local iOS client. The mobile app connects to a server on another machine via [remote access](./remote-access.md): pair it with a code from **Settings → Sharing & access**.
 
 ## Providers
 
-Open **Settings → Providers**, select the environment, and enable the providers you use. Installation and sign-in always happen on the **environment's machine**. The mobile app lists each account once for all your environments: tap one, then an environment, to turn it on, sign in, or change its settings and environment variables. **Add provider** adds another account or provider to the environments you choose. If Codex, Claude or Antigravity is missing on an environment, you can install it there as you sign in. The same page updates a provider that is behind, or shows the command to run when MI Code can't update that installation.
+In **Settings → Providers**, select the machine running your agents. Choose **Add provider** for another account. If the service can't find a working CLI, set **Command** to its absolute path on that machine.
 
 | Provider           | Install and authenticate                                                                                                                | Guide                                     |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -38,35 +54,12 @@ Open **Settings → Providers**, select the environment, and enable the provider
 | **GitHub Copilot** | Install the [Copilot CLI](./providers-copilot.md) (`npm install -g @github/copilot`), then sign in from the Welcome page or Settings.   | [GitHub Copilot](./providers-copilot.md)  |
 | **ACP Registry**   | Add other agents in **Settings → Providers → Add provider → More agents**.                                                              | [ACP](./providers-acp.md)                 |
 
-- **Command**: If a CLI isn't on the server's `PATH` (common with version managers), set **Command** in the provider's settings.
-- **Updates**: Select an outdated provider and click **Update** (supports Homebrew, mise `latest`, npm/pnpm/Yarn/Bun/Volta/Vite+, or the CLI's own updater; update Nix, Chocolatey, or pinned mise installs manually).
-- **Multiple instances**: Add extra provider instances for separate accounts, API keys, or custom endpoints (mark secret env vars as sensitive).
-
 ### Provider check timeouts
 
-If a working CLI times out during MI Code's readiness check, increase its probe deadline (in milliseconds) in the server's environment (or systemd override / `service.env`) and restart:
+If a working CLI times out, set `T3CODE_CODEX_PROBE_TIMEOUT_MS=60000` on the server or in [`service.env`](./background-service.md#configure-the-service-environment) and restart. Replace `CODEX` with `CLAUDE`, `CURSOR` (Grok Build), `ANTIGRAVITY`, `KIRO`, `FX`, `PI`, `MUSE`, `OPENCODE`, `COPILOT` or `ACP_REGISTRY`.
 
-```bash
-T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 t3 serve
-```
+## Import projects and conversations
 
-| Provider     | Environment variable                   |
-| ------------ | -------------------------------------- |
-| Codex        | `T3CODE_CODEX_PROBE_TIMEOUT_MS`        |
-| Claude       | `T3CODE_CLAUDE_PROBE_TIMEOUT_MS`       |
-| Grok Build   | `T3CODE_CURSOR_PROBE_TIMEOUT_MS`       |
-| Antigravity  | `T3CODE_ANTIGRAVITY_PROBE_TIMEOUT_MS`  |
-| Kiro         | `T3CODE_KIRO_PROBE_TIMEOUT_MS`         |
-| fx           | `T3CODE_FX_PROBE_TIMEOUT_MS`           |
-| Pi           | `T3CODE_PI_PROBE_TIMEOUT_MS`           |
-| Muse Code    | `T3CODE_MUSE_PROBE_TIMEOUT_MS`         |
-| OpenCode     | `T3CODE_OPENCODE_PROBE_TIMEOUT_MS`     |
-| ACP Registry | `T3CODE_ACP_REGISTRY_PROBE_TIMEOUT_MS` |
+Open **Settings → Projects → Import projects and their threads** on the right environment, or **Settings → About → Welcome page → Open**. Choose **Review all** for Claude Code, Codex and Pi sessions active in the last 30 days. Enable Pi under **Add more agents** first. For your home, Downloads or temp directory, add the folder as a project first.
 
-## Next steps
-
-- [User guide index](./README.md): overview of how MI Code works.
-- [Working with threads](./thread-sidebar.md): start tasks and organize parallel work.
-- [Permission modes](./permission-modes.md): control when agents ask before acting.
-- [Remote access](./remote-access.md): connect from another device.
-- [Updating MI Code](./updating.md): keep apps, servers, and providers up to date.
+Repeat for more than 100 conversations or 4 GiB per project. Import skips duplicates and inactive sessions older than 30 days. It also skips sessions over 4 GiB, 100,000 records or 32 MiB of retained history. Imported threads keep the first prompt and recent messages (200 total), omitting attachments and tool activity. For an old T3 database, see [V1 recovery](./updating.md#recover-v1-threads).

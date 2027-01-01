@@ -253,6 +253,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
   it.effect("leaves the Windows PATH alone when it cannot be read", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const home = yield* fs.makeTempDirectoryScoped();
       const userPath = "C:\\Users\\Me\\npm;%USERPROFILE%\\tools";
       const { registry, spawner } = fakePowerShell(userPath);
@@ -265,7 +266,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
 
       registry.failReads = false;
       const launcherDir = DesktopCliShim.launcherPath(
-        environmentFor(yield* Path.Path, { home, baseDir: `${home}/.t3`, platform: "win32" }),
+        environmentFor(path, { home, baseDir: `${home}/.t3`, platform: "win32" }),
       ).replace(/[\\/]t3\.cmd$/, "");
       yield* command.install;
       expect(registry.path).toBe(`${userPath};${launcherDir}`);
@@ -275,7 +276,7 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
       // A `;` in the folder would split it into two PATH entries, so nothing is written.
       const split = fakePowerShell(userPath);
       const semicolon = yield* commandIn(
-        { home, baseDir: `${home}\\T3;Home`, platform: "win32" },
+        { home, baseDir: path.join(home, "T3;Home"), platform: "win32" },
         split.spawner,
       );
       expect((yield* Effect.flip(semicolon.install)).message).toContain('has a ";"');
@@ -349,10 +350,12 @@ it.layer(NodeServices.layer)("DesktopCliCommand", (it) => {
         const home = yield* fs.makeTempDirectoryScoped();
         const linuxHome = yield* fs.makeTempDirectoryScoped();
         const aliasDir = `${linuxHome}/alias`;
-        const distroPath = `${aliasDir}:${linuxHome}/.local/bin:/usr/bin:/bin`;
-        const distroEnv = { HOME: linuxHome, PATH: distroPath, WSL_DISTRO_NAME: "Ubuntu" };
+        const distroEnv = { HOME: linuxHome, PATH: "/usr/bin:/bin", WSL_DISTRO_NAME: "Ubuntu" };
         for (const profile of [".profile", ".zprofile"]) {
-          yield* fs.writeFileString(path.join(linuxHome, profile), "echo 'Welcome to Ubuntu'\n");
+          yield* fs.writeFileString(
+            path.join(linuxHome, profile),
+            'echo "Welcome to Ubuntu"\nexport PATH="$HOME/alias:$HOME/.local/bin:$PATH"\n',
+          );
         }
         // Stands in for wsl.exe: the script runs in a real shell, and nothing else may be spawned.
         const real = yield* ChildProcessSpawner.ChildProcessSpawner;

@@ -21,7 +21,7 @@ import { resolveSubagentRowPresentation } from "./threadAgentsPresentation";
 import { useVisibleElapsedClock } from "./use-visible-second-clock";
 import { subagentThreadTarget } from "@t3tools/client-runtime/state/thread-subagents";
 import { useLinkedThreadReach } from "../../state/linkedThread";
-import { WorkLogBlock, WorkLogPressable } from "./work-log-layout";
+import { WorkLogBlock, WorkLogIconSlot, WorkLogPressable } from "./work-log-layout";
 
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
 import { useOpenLinkedThreadRead } from "./useOpenLinkedThread";
@@ -43,12 +43,21 @@ function AgentMark(props: {
   );
 }
 
-function AgentElapsed({ agents }: { readonly agents: ReadonlyArray<SubagentItem> }) {
+function AgentElapsed({
+  environmentId,
+  agents,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly agents: ReadonlyArray<SubagentItem>;
+}) {
   const starts = agents.flatMap(({ startedAt }) =>
     startedAt ? [DateTime.toEpochMillis(startedAt)] : [],
   );
   const live = agents.some(({ status }) => isActiveSubagentStatus(status));
-  const nowMs = useVisibleElapsedClock(live && starts.length > 0 ? Math.min(...starts) : null);
+  const nowMs = useVisibleElapsedClock(
+    environmentId,
+    live && starts.length > 0 ? Math.min(...starts) : null,
+  );
   const elapsed = subagentCardElapsed(agents, nowMs, useMessages(), useFormattingLocale());
   return elapsed ? (
     <Text className="text-xs tabular-nums text-foreground-muted">{elapsed}</Text>
@@ -70,7 +79,9 @@ export function ThreadSubagentGroup(props: {
     projectedItem.item.type === "subagent" ? [projectedItem.item] : [],
   );
   const liveAgents = useAtomValue(
-    environmentThreadDetails.threadAtom(scopeThreadRef(props.environmentId, members[0]!.threadId)),
+    environmentThreadDetails.threadOutlineAtom(
+      scopeThreadRef(props.environmentId, members[0]!.threadId),
+    ),
     (thread) => thread?.projection.subagents,
   );
   const agents = members.map((item) => {
@@ -141,13 +152,13 @@ export function ThreadSubagentGroup(props: {
           );
         }}
       >
-        <View className="h-6 min-w-6 shrink-0 items-center justify-center">
+        <WorkLogIconSlot>
           <AgentMark item={agent} environmentId={props.environmentId} />
-        </View>
+        </WorkLogIconSlot>
         <Text numberOfLines={1} className="min-w-0 flex-1 font-t3-medium text-sm text-foreground">
           {presentation.title}
         </Text>
-        <AgentElapsed agents={[agent]} />
+        <AgentElapsed environmentId={props.environmentId} agents={[agent]} />
         <Text className="text-xs text-foreground-muted">{presentation.statusLabel}</Text>
         <SubagentStatusDot tone={presentation.tone} placement="sheet" />
       </WorkLogPressable>
@@ -215,7 +226,7 @@ export function ThreadSubagentGroup(props: {
               {summary}
             </Text>
           </View>
-          <AgentElapsed agents={agents} />
+          <AgentElapsed environmentId={props.environmentId} agents={agents} />
           <SymbolView
             name={card.expanded ? "chevron.up" : "chevron.down"}
             size={11}

@@ -1,8 +1,8 @@
 # Text generation models
 
-MI Code uses an LLM for lightweight background text tasks: thread titles, branch names, commit messages, PR titles/descriptions, voice transcript cleanup, and [prompt enhancement](./composer.md#enhance-a-prompt). Configure the default in **Settings → Threads → Text generation model** (overridable separately in **Settings → Source control & issues**, **Settings → Voice**, and **Settings → Threads → Prompt enhancement**).
+MI Code uses an LLM for lightweight background text tasks: thread titles, branch names, commit messages, PR titles/descriptions, voice transcript cleanup, and [prompt enhancement](./composer.md#enhance-a-prompt). Configure the default in **Settings → Threads → Text generation model** (overridable separately in **Settings → Source control & issues**, **Settings → Voice** and **Settings → Threads → Prompt enhancement**).
 
-Text generation and prompt enhancement both default to **GPT-6.3 Astra** at **Medium** reasoning through Codex. Each has its own model selection. If you change the text generation model, change the enhancement model too or turn off its separate selection to use the text generation model for both.
+Text generation and prompt enhancement both default to **GPT-6.3 Astra** at **Medium** reasoning through Codex. Each has its own model selection. If you change the text generation model, change the enhancement model too, or turn off its separate selection to use the text generation model for both.
 
 By default, a coding agent handles these tasks by starting a session per request. Adding a dedicated **text generator** API is usually much faster and cheaper.
 
@@ -14,9 +14,7 @@ Open **Settings → Providers → Text generators → Add generator** (**Add tex
 - **OpenRouter**: Enter an OpenRouter API key to use any model it serves.
 - **Custom (OpenAI-compatible)**: Enter a base URL (e.g. Ollama at `http://localhost:11434/v1` or LM Studio—`localhost` resolves on the environment's server).
 
-Click **Test** beside a model picker to verify the key works, or **Show models** to refresh the catalog. On mobile, open the generator’s page for **Test** and **Models**. Pull down on the model list to refresh it.
-
-MI Code uses the provider and model you select for each task. If they are unavailable, choose an available model in Settings and try again. Generated PR titles and descriptions use the branch changes and your configured writing style.
+Click **Test** beside a model picker to verify the key works, or **Show models** to refresh the catalog. On mobile, **Test** and **Models** are on the generator's own page; pull the list down to refresh it. MI Code uses only the provider and model you select for each task. If they are unavailable, choose an available model in Settings and try again.
 
 ## Limitations
 

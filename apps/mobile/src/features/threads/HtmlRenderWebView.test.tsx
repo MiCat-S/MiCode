@@ -55,7 +55,10 @@ vi.mock("../../state/assets", () => ({
   useNewSession: () => undefined,
   refreshAssetUrl: async () => null,
 }));
-vi.mock("../../components/ui/useBarInset", () => ({ useBarOverlap: () => 0 }));
+vi.mock("../../components/ui/useBarInset", () => ({
+  useBarOverlap: () => 0,
+  useUnadjustedBottomInset: () => 0,
+}));
 vi.mock("../../components/ui/Dialog", () => ({ alert: () => undefined }));
 vi.mock("../../i18n/formattingLocale", () => ({ useFormattingLocale: () => "en" }));
 vi.mock("../../lib/useCutWebViewLoad", () => ({ useCutWebViewLoad: () => () => undefined }));

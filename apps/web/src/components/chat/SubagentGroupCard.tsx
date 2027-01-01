@@ -108,7 +108,10 @@ export function SubagentGroupCard({
         >
           {summary}
         </span>
-        <AgentElapsed agent={subagentGroupTiming(agents)} />
+        <AgentElapsed
+          environmentId={ctx.activeThreadEnvironmentId}
+          agent={subagentGroupTiming(agents)}
+        />
         <ChevronDownIcon
           aria-hidden
           className={cn("size-3.5 shrink-0 transition-transform", expanded && "rotate-180")}
