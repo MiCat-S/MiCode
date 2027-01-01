@@ -29,11 +29,13 @@ main:
             vp run --filter @t3tools/desktop ensure:electron
             node apps/web/node_modules/playwright/cli.js install --only-shell chromium
             node apps/server/node_modules/playwright-core/cli.js install --only-shell chromium
-            mkdir -p .t3/measurements
+            mkdir -p .t3/measurements .t3/passed
             SH
+        # CNB stops the other jobs when one fails. Let them all finish, then require each marker.
         - name: Check all packages
           jobs:
             Lint:
+              allowFailure: true
               timeout: 30m
               script: |
                 runuser -u runner -- bash -eu <<'SH'
@@ -49,8 +51,10 @@ main:
                 vp run html-render:generate --check
                 vp run i18n:check
                 vp run check
+                touch .t3/passed/lint
                 SH
             Build:
+              allowFailure: true
               timeout: 25m
               script: |
                 runuser -u runner -- bash -eu <<'SH'
@@ -63,8 +67,10 @@ main:
                 timeout 6m xvfb-run -a node scripts/smoke-desktop-app.ts --executable "$electron" \
                   --app apps/desktop --artifacts-dir .t3/desktop-launch-check
                 timeout 3m node apps/web/scripts/verify-built-boot.ts
+                touch .t3/passed/build
                 SH
             Packages:
+              allowFailure: true
               timeout: 25m
               script: |
                 runuser -u runner -- bash -eu <<'SH'
@@ -74,27 +80,40 @@ main:
                 vp run --parallel --concurrency-limit 4 \
                   --filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' \
                   --filter '!@t3tools/mobile' --filter '!@t3tools/client-runtime' test
+                touch .t3/passed/packages
                 SH
             Mobile:
+              allowFailure: true
               timeout: 25m
-              script: runuser -u runner -- vp run --filter @t3tools/mobile test
+              script: |
+                runuser -u runner -- vp run --filter @t3tools/mobile test &&
+                  touch .t3/passed/mobile
             Mobile native:
+              allowFailure: true
               timeout: 15m
               script: |
                 runuser -u runner -- bash -eu <<'SH'
                 swiftlint version
                 vp run lint:mobile
+                touch .t3/passed/mobile-native
                 SH
             Web:
+              allowFailure: true
               timeout: 30m
-              script: runuser -u runner -- vp run --filter @t3tools/web test
+              script: |
+                runuser -u runner -- vp run --filter @t3tools/web test &&
+                  touch .t3/passed/web
             Client runtime:
+              allowFailure: true
               timeout: 20m
               env:
                 T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: /workspace/.t3/measurements/client-wire-benchmark.md
                 T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH: /workspace/.t3/measurements/client-wire-benchmark.json
-              script: runuser -u runner -- vp run --no-cache --filter @t3tools/client-runtime test
+              script: |
+                runuser -u runner -- vp run --no-cache --filter @t3tools/client-runtime test &&
+                  touch .t3/passed/client-runtime
             Server:
+              allowFailure: true
               timeout: 35m
               env:
                 T3CODE_TRANSFER_BUDGET_REPORT_PATH: /workspace/.t3/measurements/thread-transfer.md
@@ -106,7 +125,15 @@ main:
                 runuser -u runner -- vp run test:cached -- --shard 1/1 --concurrency 8 \
                   --uncached apps/server/benchmarks/transferBudgetV2.integration.test.ts \
                   --uncached apps/server/benchmarks/wireTransferBenchmark.integration.test.ts \
-                  apps/server
+                  apps/server &&
+                  touch .t3/passed/server
+        - name: Require every job to pass
+          script: |
+            failed=
+            for job in lint build packages mobile mobile-native web client-runtime server; do
+              [ -f ".t3/passed/$job" ] || { echo "Job failed: $job" >&2; failed=1; }
+            done
+            [ -z "$failed" ]
         - name: Require transfer and wire measurements
           script: |
             set -eu
