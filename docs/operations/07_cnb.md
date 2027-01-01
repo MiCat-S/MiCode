@@ -24,7 +24,7 @@ The second command prints a local file path. It includes live output while a sta
 
 ### Constraints on the checks
 
-All eight jobs share one checkout and one machine, so their tests compete for CPU.
+All eight jobs share one checkout and one machine. Seven run at once and compete for CPU. Web runs after them, because its browser tests time out under that load.
 
 - CNB stops the other jobs when one fails. Each job therefore sets `allowFailure` and ends by writing `.t3/passed/<job>`, and the next stage fails the build unless every marker exists. A new job needs its marker in that list, or its failure goes unnoticed.
 - Do not start a process while a Vite config loads. On Linux the next `vp run` command can then finish without `vp` noticing. The job prints nothing more until CNB stops it at its timeout.
@@ -33,7 +33,7 @@ All eight jobs share one checkout and one machine, so their tests compete for CP
 
 When a failure only happens on CNB, debug it in a disposable workspace on the CI image from a temporary branch. Full runs cost far more quota. Delete the workspace and branch afterwards.
 
-A full run takes about 14 minutes on 24 cores, close to 20,000 core-seconds. `get-quota` shows the monthly allowance, where `free` is the part without charge, not what remains. Subtract the usage that `get-volume` reports.
+A full run takes about 16 minutes on 24 cores, or 23,000 core-seconds. `get-quota` shows the monthly allowance, where `free` is the part without charge, not what remains. Subtract the usage that `get-volume` reports.
 
 ```sh
 cnb charge get-quota --slug mimibestapi

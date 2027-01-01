@@ -97,12 +97,6 @@ main:
                 vp run lint:mobile
                 touch .t3/passed/mobile-native
                 SH
-            Web:
-              allowFailure: true
-              timeout: 30m
-              script: |
-                runuser -u runner -- vp run --filter @t3tools/web test &&
-                  touch .t3/passed/web
             Client runtime:
               allowFailure: true
               timeout: 20m
@@ -127,6 +121,15 @@ main:
                   --uncached apps/server/benchmarks/wireTransferBenchmark.integration.test.ts \
                   apps/server &&
                   touch .t3/passed/server
+        # Browser tests time out when the other suites take the CPU.
+        - name: Check the web app
+          jobs:
+            Web:
+              allowFailure: true
+              timeout: 30m
+              script: |
+                runuser -u runner -- vp run --filter @t3tools/web test &&
+                  touch .t3/passed/web
         - name: Require every job to pass
           script: |
             failed=
