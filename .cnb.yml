@@ -77,7 +77,7 @@ main:
                 python3 -B .github/scripts/stage-preview-bundle.test.py
                 node --test .github/scripts/*.test.mjs .github/scripts/*.test.cjs
                 vp run release:smoke
-                vp run --parallel --concurrency-limit 4 \
+                vp run --no-bail --parallel --concurrency-limit 4 \
                   --filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' \
                   --filter '!@t3tools/mobile' --filter '!@t3tools/client-runtime' test
                 touch .t3/passed/packages
