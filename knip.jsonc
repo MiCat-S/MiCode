@@ -62,6 +62,8 @@
       "entry": [
         "src/bin.ts!",
         "src/claude-history-worker.ts!",
+        // MI Code keeps the upstream triage command for merges without registering it in the CLI.
+        "src/cli/triage.ts",
         // The server reads these scripts as text and embeds them in the CLI bundle.
         "src/**/*.raw.{js,mjs,cjs}!",
         "scripts/cli.ts",
