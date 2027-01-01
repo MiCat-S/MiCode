@@ -35,7 +35,7 @@ All eight jobs share one checkout and one machine. Seven run at once and compete
 
 When a failure only happens on CNB, debug it in a disposable workspace on the CI image from a temporary branch. Full runs cost far more quota. Delete the workspace and branch afterwards.
 
-A full run takes about 16 minutes on 24 cores, or 23,000 core-seconds. `get-quota` shows the monthly allowance, where `free` is the part without charge, not what remains. Subtract the usage that `get-volume` reports.
+A full run takes about 14 minutes on 24 cores, or 20,000 core-seconds. A machine with a warm cache saves four of them. `get-quota` shows the monthly allowance, where `free` is the part without charge, not what remains. Subtract the usage that `get-volume` reports.
 
 ```sh
 cnb charge get-quota --slug mimibestapi
