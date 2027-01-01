@@ -230,6 +230,7 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const css = '@namespace svg "http://www.w3.org/2000/svg"; svg|rect { stroke: red }';
   const xml = `<svg width="100" height="50"><style>${css}</style><rect width="100"/></svg>`;
+  const parsed = Promise.withResolvers<void>();
   vi.mocked(parse).mockImplementation((_source, middleware) => {
     const Tag = () => null;
     const svg: XmlAST = {
@@ -247,6 +248,7 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
       parent: svg,
     });
     svg.children = [element("style", [css]), element("rect", [])];
+    parsed.resolve();
     return (middleware ? middleware(svg) : svg) as unknown as JsxAST;
   });
   const container = document.createElement("div");
@@ -264,9 +266,8 @@ it("still renders an SVG whose stylesheet the CSS middleware cannot apply", asyn
         />,
       ),
     );
-    await act(async () => {
-      await vi.waitFor(() => expect(parse).toHaveBeenLastCalledWith(xml));
-    });
+    await act(() => parsed.promise);
+    expect(parse).toHaveBeenLastCalledWith(xml);
     expect(container.textContent).not.toContain("Image unavailable");
   } finally {
     await act(async () => root.unmount());

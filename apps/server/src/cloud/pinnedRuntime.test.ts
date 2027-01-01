@@ -756,7 +756,11 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
         // Its argv names only the link, as with `t3 serve` run from PATH. Removing the link after
         // spawning leaves the process's executable as the only reference.
         const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-        yield* spawner.spawn(ChildProcess.make(link, ["-e", "setTimeout(() => {}, 30_000)"]));
+        const child = yield* spawner.spawn(
+          ChildProcess.make(link, ["-e", "console.log('ready'); setTimeout(() => {}, 30_000)"]),
+        );
+        // Under Vite's file tracer, /proc/<pid>/exe still names the launcher at spawn time.
+        assert.equal((yield* Stream.runHead(child.stdout))._tag, "Some");
         yield* fs.remove(link);
 
         const removed = yield* prunePinnedRuntimes({ baseDir, keep: ["2.0.0"] }).pipe(

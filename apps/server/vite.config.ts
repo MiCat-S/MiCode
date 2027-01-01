@@ -34,11 +34,14 @@ const readServerAssets = () =>
   );
 
 const serverManifestPath = NodePath.join(import.meta.dirname, "package.json");
-// The desktop packager passes APP_VERSION; it can equal the manifest at a commit tagged otherwise.
-const buildVersion =
-  process.env.APP_VERSION?.trim() ||
-  resolveTaggedSourceVersion(NodePath.join(import.meta.dirname, "../.."), packageJson.version);
-const cliBuildChannel = /^[^-+]+-(?:nightly|preview)\./.test(buildVersion) ? "nightly" : "latest";
+// Spawning Git while vp run loads this config can leave its next child unreaped on Linux.
+// Only packing needs the version. The desktop packager's APP_VERSION takes priority over tags.
+let buildVersion = process.env.APP_VERSION?.trim();
+const getBuildVersion = () =>
+  (buildVersion ||= resolveTaggedSourceVersion(
+    NodePath.join(import.meta.dirname, "../.."),
+    packageJson.version,
+  ));
 // Official release workflows set the telemetry channel; local builds and forks use "dev".
 const TELEMETRY_CHANNELS = ["stable", "nightly", "preview", "dev"];
 const telemetryChannel = process.env.T3CODE_TELEMETRY_CHANNEL?.trim() || "dev";
@@ -110,7 +113,7 @@ export default mergeConfig(
           load(id) {
             if (NodePath.resolve(id) !== serverManifestPath) return;
             return {
-              code: JSON.stringify({ ...packageJson, version: buildVersion }),
+              code: JSON.stringify({ ...packageJson, version: getBuildVersion() }),
               moduleType: "json",
             };
           },
@@ -206,7 +209,11 @@ export default mergeConfig(
             ),
           );
         },
-        __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
+        get __T3CODE_BUILD_CHANNEL__() {
+          return JSON.stringify(
+            /^[^-+]+-(?:nightly|preview)\./.test(getBuildVersion()) ? "nightly" : "latest",
+          );
+        },
         __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
       },
     },
