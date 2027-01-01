@@ -8,23 +8,23 @@ main:
         build:
           dockerfile: .ide/Dockerfile
         volumes:
-          - /home/ci/.pnpm-store:copy-on-write
-          - /home/ci/.cache/pnpm:copy-on-write
-          - /home/ci/.cache/electron:copy-on-write
+          - /home/runner/.pnpm-store:copy-on-write
+          - /home/runner/.cache/pnpm:copy-on-write
+          - /home/runner/.cache/electron:copy-on-write
           - /workspace/node_modules/.vitest-cache:copy-on-write
       env:
         CI: "true"
-        pnpm_config_store_dir: /home/ci/.pnpm-store
+        pnpm_config_store_dir: /home/runner/.pnpm-store
       stages:
         - name: Install dependencies
           timeout: 15m
           script: |
             set -eu
             # The cleanup tests require read-only directories to reject writes.
-            chown ci:ci /home/ci/.cache /home/ci/.cache/pnpm /home/ci/.cache/electron /home/ci/.pnpm-store
+            chown runner:runner /home/runner/.cache /home/runner/.cache/pnpm /home/runner/.cache/electron /home/runner/.pnpm-store
             mkdir -p /var/tmp/SwiftLint
-            chown -R ci:ci /workspace /var/tmp/SwiftLint
-            runuser -u ci -- bash -eu <<'SH'
+            chown -R runner:runner /workspace /var/tmp/SwiftLint
+            runuser -u runner -- bash -eu <<'SH'
             pnpm install --frozen-lockfile
             vp run --filter @t3tools/desktop ensure:electron
             node apps/web/node_modules/playwright/cli.js install --only-shell chromium
@@ -36,7 +36,7 @@ main:
             Lint:
               timeout: 30m
               script: |
-                runuser -u ci -- bash -eu <<'SH'
+                runuser -u runner -- bash -eu <<'SH'
                 files="$(git ls-files .github/workflows .github/pr-assets)"
                 if [ -n "$files" ]; then
                   printf 'Remove GitHub workflows and PR assets from the tree:\n%s\n' "$files" >&2
@@ -53,7 +53,7 @@ main:
             Build:
               timeout: 25m
               script: |
-                runuser -u ci -- bash -eu <<'SH'
+                runuser -u runner -- bash -eu <<'SH'
                 vp run build:desktop
                 node apps/desktop/scripts/verify-preload-bundle.mjs
                 node apps/web/scripts/verify-eager-chunks.ts
@@ -67,7 +67,7 @@ main:
             Packages:
               timeout: 25m
               script: |
-                runuser -u ci -- bash -eu <<'SH'
+                runuser -u runner -- bash -eu <<'SH'
                 python3 -B .github/scripts/stage-preview-bundle.test.py
                 node --test .github/scripts/*.test.mjs .github/scripts/*.test.cjs
                 vp run release:smoke
@@ -77,23 +77,23 @@ main:
                 SH
             Mobile:
               timeout: 25m
-              script: runuser -u ci -- vp run --filter @t3tools/mobile test
+              script: runuser -u runner -- vp run --filter @t3tools/mobile test
             Mobile native:
               timeout: 15m
               script: |
-                runuser -u ci -- bash -eu <<'SH'
+                runuser -u runner -- bash -eu <<'SH'
                 swiftlint version
                 vp run lint:mobile
                 SH
             Web:
               timeout: 30m
-              script: runuser -u ci -- vp run --filter @t3tools/web test
+              script: runuser -u runner -- vp run --filter @t3tools/web test
             Client runtime:
               timeout: 20m
               env:
                 T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: /workspace/.t3/measurements/client-wire-benchmark.md
                 T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH: /workspace/.t3/measurements/client-wire-benchmark.json
-              script: runuser -u ci -- vp run --no-cache --filter @t3tools/client-runtime test
+              script: runuser -u runner -- vp run --no-cache --filter @t3tools/client-runtime test
             Server:
               timeout: 35m
               env:
@@ -103,7 +103,7 @@ main:
                 T3CODE_WIRE_BENCHMARK_REPORT_PATH: /workspace/.t3/measurements/wire-transfer-benchmark.md
                 T3CODE_WIRE_BENCHMARK_RESULT_PATH: /workspace/.t3/measurements/wire-transfer-benchmark.json
               script: |
-                runuser -u ci -- vp run test:cached -- --shard 1/1 --concurrency 8 \
+                runuser -u runner -- vp run test:cached -- --shard 1/1 --concurrency 8 \
                   --uncached apps/server/benchmarks/transferBudgetV2.integration.test.ts \
                   --uncached apps/server/benchmarks/wireTransferBenchmark.integration.test.ts \
                   apps/server

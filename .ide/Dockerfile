@@ -25,9 +25,10 @@ RUN curl -fsSL https://github.com/pinterest/ktlint/releases/download/2.0.0/ktlin
     && swiftlint version && ktlint --version && detekt --version
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
-RUN useradd -m ci \
+# Names under three characters are not redacted from feedback, which a server test checks.
+RUN useradd -m runner \
     && npm install -g pnpm@12.26.0 \
     && npx -y playwright@1.64.1 install --with-deps --only-shell chromium \
-    && chown -R ci:ci /opt/ms-playwright \
+    && chown -R runner:runner /opt/ms-playwright \
     && rm -rf /var/lib/apt/lists/*
 ENV PATH=/workspace/node_modules/.bin:$PATH
