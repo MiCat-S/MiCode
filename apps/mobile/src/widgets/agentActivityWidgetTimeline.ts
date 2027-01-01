@@ -1,4 +1,3 @@
-import type { RelayAgentActivityAggregateState } from "@t3tools/contracts/relay";
 import { mSource, msg, plural, part } from "gt-react-native";
 
 import type { MessageResolver } from "../i18n/messages";
@@ -13,7 +12,7 @@ export type AgentActivityWidgetSource =
   | { readonly kind: "signed-out" }
   | { readonly kind: "unavailable" }
   | { readonly kind: "loading" }
-  | { readonly kind: "snapshot"; readonly aggregate: RelayAgentActivityAggregateState | null };
+  | { readonly kind: "snapshot"; readonly aggregate: AgentActivityProps | null };
 
 function countTable(maxCount: number, format: (count: number) => string) {
   return Object.fromEntries(

@@ -1,11 +1,15 @@
+import {
+  setLiveActivityLanguage,
+  startLocalLiveActivity,
+} from "./features/agent-awareness/localLiveActivity";
 import { installPermissionUpdateNotice } from "./features/connection/permissionUpdateNotice";
 import { installComposerAttachmentUploads } from "./state/composer-attachment-uploads";
 import { installThreadOutboxDelivery } from "./state/threadOutboxDelivery";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
 import { requireNativeModule } from "expo";
-import { useLocale } from "gt-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useLocale, useMessages } from "gt-react-native";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AppState, Platform, processColor, StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -288,6 +292,7 @@ const appServiceDisposers = [
   installComposerAttachmentUploads(),
   startIncomingShareInbox(),
   installAgentNotificationNavigation(linkToAppPath),
+  startLocalLiveActivity(),
   installAppShortcuts(linkToAppPath),
   installAppUpdateChecks(),
   installAppReleaseChecks(),
@@ -348,6 +353,21 @@ function QuickActionsLanguage() {
   return null;
 }
 
+function LiveActivityLanguage() {
+  const locale = useLocale();
+  const messages = useMessages();
+  const apply = useEffectEvent(() => setLiveActivityLanguage(messages));
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the Live Activity carries its words with it, so a language switch sends them again
+  useEffect(
+    () => apply(),
+    [
+      // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the card's words follow the UI language.
+      locale,
+    ],
+  );
+  return null;
+}
+
 export default function App() {
   return (
     <RegistryContext.Provider value={appAtomRegistry}>
@@ -388,6 +408,7 @@ function AppContent() {
     <>
       <SplashScreenCoordinator />
       <QuickActionsLanguage />
+      <LiveActivityLanguage />
       <SubscriptionUsageCoordinator />
       <GestureHandlerRootView
         className="flex-1"

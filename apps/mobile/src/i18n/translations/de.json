@@ -6490,6 +6490,8 @@
   "93e4cb5e21ff0d3c": [["tab"], " nach oben verschieben"],
   "4f64e3b547e31a00": [["tab"], " nach unten verschieben"],
   "2e6a07a7d9171845": ["Benachrichtigungen erfordern ", ["product"], " in diesem App-Build."],
+  "6c0a71b163b635a6": "Live-Aktivitäten",
+  "301ca65e19477ed3": ["Zeigt arbeitende Agenten in der Dynamic Island und auf dem Sperrbildschirm. Währenddessen bleibt ", ["product"], " im Hintergrund aktiv und verbraucht mehr Akku."],
   "ef321515d35aa916": "Installiere einen neueren App-Build, um Benachrichtigungen zu aktivieren",
   "a4003c18149ab034": "Agenten-Benachrichtigungen sind auf dieser Plattform nicht verfügbar.",
   "5446e5374cd0f737": "Open-Source-Lizenzen durchsuchen",

@@ -107,6 +107,7 @@ vi.mock("../../widgets/publishAgentActivityWidget", () => ({
   publishAgentActivityWidget: publishWidgetMock,
 }));
 
+vi.mock("./localLiveActivity", () => ({ armLocalLiveActivity: () => {} }));
 vi.mock("./agentLiveActivity", () => ({
   dismissEndedAgentLiveActivities: widgetMocks.dismissEnded,
   getAgentLiveActivities: widgetMocks.getInstances,

@@ -9,6 +9,7 @@ type AudioSessionToken = {
 
 let owner: AudioSessionToken | null = null;
 let pending = Promise.resolve();
+const freeListeners = new Set<() => void>();
 
 // Native session calls are async. Finish an old activation before releasing it
 // or configuring its successor, so it cannot reactivate a released session.
@@ -60,6 +61,19 @@ export function isAudioSessionOwner(token: AudioSessionToken): boolean {
   return owner === token && !token.released;
 }
 
+/** Whether playback or recording holds the session, so a new owner would cut it off. */
+export function isAudioSessionInUse(): boolean {
+  return owner !== null && !owner.released;
+}
+
+/** Calls back each time the last owner has let the session go. */
+export function onAudioSessionFree(listener: () => void): () => void {
+  freeListeners.add(listener);
+  return () => {
+    freeListeners.delete(listener);
+  };
+}
+
 export function activateAudioSession(
   token: AudioSessionToken,
   options: {
@@ -103,6 +117,7 @@ export function releaseAudioSession(token: AudioSessionToken): Promise<void> {
         if (owner === token) {
           AudioModule.setAudioSessionOwner?.(false);
           owner = null;
+          for (const listener of Array.from(freeListeners)) listener();
         }
       }
     }

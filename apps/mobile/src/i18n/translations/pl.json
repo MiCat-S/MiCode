@@ -6787,6 +6787,8 @@
   "93e4cb5e21ff0d3c": ["Przenieś ", ["tab"], " wyżej"],
   "4f64e3b547e31a00": ["Przenieś ", ["tab"], " niżej"],
   "2e6a07a7d9171845": ["Powiadomienia wymagają ", ["product"], " w tej wersji aplikacji."],
+  "6c0a71b163b635a6": "Aktywności na żywo",
+  "301ca65e19477ed3": ["Pokazuje pracujących agentów w Dynamic Island i na ekranie blokady. W tym czasie ", ["product"], " działa w tle i zużywa więcej baterii."],
   "ef321515d35aa916": "Zainstaluj nowszą wersję aplikacji, aby włączyć powiadomienia",
   "a4003c18149ab034": "Powiadomienia agenta są niedostępne na tej platformie.",
   "5446e5374cd0f737": "Szukaj licencji open source",

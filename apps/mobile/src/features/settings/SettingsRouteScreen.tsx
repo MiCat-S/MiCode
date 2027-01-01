@@ -163,6 +163,17 @@ function LocalSettingsRouteScreen() {
       connections={[
         environmentsRow(gt`Environments`, Object.keys(savedConnectionsById).length),
         accessRow(gt`Sharing & access`, Object.keys(savedConnectionsById).length),
+        // Android's ongoing activity needs the push service MI Code leaves out.
+        ...(Platform.OS === "ios"
+          ? [
+              {
+                id: "SettingsNotifications",
+                icon: "bolt.circle",
+                label: gt`Live Activities`,
+                target: "SettingsNotifications",
+              } satisfies SettingsListRow,
+            ]
+          : []),
       ]}
     />
   );

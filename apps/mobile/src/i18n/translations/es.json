@@ -6338,6 +6338,8 @@
   "93e4cb5e21ff0d3c": ["Subir ", ["tab"]],
   "4f64e3b547e31a00": ["Bajar ", ["tab"]],
   "2e6a07a7d9171845": ["Las notificaciones requieren ", ["product"], " en esta compilación de la app."],
+  "6c0a71b163b635a6": "Actividades en vivo",
+  "301ca65e19477ed3": ["Muestra los agentes que están trabajando en la Dynamic Island y en la pantalla bloqueada. Mientras trabajan, ", ["product"], " sigue activo en segundo plano y gasta más batería."],
   "ef321515d35aa916": "Instala una compilación más reciente de la app para activar las notificaciones",
   "a4003c18149ab034": "Las notificaciones de agentes no están disponibles en esta plataforma.",
   "5446e5374cd0f737": "Buscar licencias de código abierto",

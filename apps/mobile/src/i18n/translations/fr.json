@@ -6366,6 +6366,8 @@
   "93e4cb5e21ff0d3c": ["Monter ", ["tab"]],
   "4f64e3b547e31a00": ["Descendre ", ["tab"]],
   "2e6a07a7d9171845": ["Les notifications nécessitent ", ["product"], " dans ce build de l’app."],
+  "6c0a71b163b635a6": "Activités en direct",
+  "301ca65e19477ed3": ["Affiche les agents au travail dans la Dynamic Island et sur l’écran verrouillé. Pendant ce temps, ", ["product"], " reste actif en arrière-plan et consomme plus de batterie."],
   "ef321515d35aa916": "Installez un build plus récent de l’app pour activer les notifications",
   "a4003c18149ab034": "Les notifications des agents ne sont pas disponibles sur cette plateforme.",
   "5446e5374cd0f737": "Rechercher dans les licences open source",

@@ -67,6 +67,14 @@ The original becomes read-only. Recent messages travel with the thread. Recreate
 - **No project** allows 10,000 entries and 50 MiB. Ignored files, `.env` variants and `node_modules` stay behind. Links, nested repositories, special files and incompatible names can block transfer.
 - Subagent threads stay behind. Check the report for leftover work and `t3code/moved/…` branches. If limited by the link, open the destination and choose **Make it a normal thread** to lift those restrictions.
 
+## Follow agents from the iPhone Dynamic Island
+
+Start or open a working thread in the app, then leave the app. The Dynamic Island and Lock Screen show up to five threads and whether each one is working, needs you or is done. iOS only lets the card start while the app is open, so work that begins on the computer while the app is closed doesn't appear until you open it.
+
+MI Code stays active in the background while agents work, which uses more battery. It stops after about 30 minutes of waiting for your reply or 10 minutes without a connection. Updates also stop if you swipe the app away or iOS closes it, and the card is marked out of date after 10 minutes. Open the app to refresh it.
+
+Turn it off in **Settings → Live Activities**. If you sign the iOS package yourself, sign the widget extension too. Without it, the card can't appear.
+
 ## Manage or revoke access
 
 In **Settings → Sharing & access** filter to the intended host first. Changes can affect every displayed environment. Revoke unused links and each session for a lost device. **Sign out all other clients** also ends unused pairing links and incoming machine links.

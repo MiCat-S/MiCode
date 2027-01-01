@@ -42,6 +42,7 @@ import {
   type AgentActivityWidgetSource,
 } from "../../widgets/agentActivityWidgetTimeline";
 import { publishAgentActivityWidget } from "../../widgets/publishAgentActivityWidget";
+import { armLocalLiveActivity } from "./localLiveActivity";
 import {
   dismissEndedAgentLiveActivities,
   getAgentLiveActivities,
@@ -569,7 +570,9 @@ export function armAgentAwarenessLiveActivityForLocalWork(input: {
   readonly threadTitle: string;
   readonly projectTitle: string;
 }): void {
-  if (!canRegisterRemoteLiveActivities() || !relayTokenProvider) {
+  if (!canRegisterRemoteLiveActivities()) return;
+  if (!relayTokenProvider) {
+    armLocalLiveActivity(input);
     return;
   }
   if (!environmentPublishesAgentActivity(input.environmentId)) {

@@ -12,6 +12,8 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget, type WidgetEnvironment } from "expo-widgets";
 
+// Loaded with this layout, so the Live Activity's own is embedded in the extension as well.
+import "./AgentActivity";
 import type {
   AgentActivityPhase,
   AgentActivityProps,

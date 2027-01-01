@@ -190,6 +190,7 @@ function useNotificationsReady(): boolean {
 export function SettingsNotificationsRouteScreen() {
   const gt = useGT();
   if (!hasCloudPublicConfig()) {
+    if (Platform.OS === "ios") return <LocalLiveActivitySettings />;
     return (
       <SettingsScreen title={gt`Notifications`}>
         <ScrollView
@@ -205,6 +206,36 @@ export function SettingsNotificationsRouteScreen() {
   }
 
   return <ConfiguredSettingsNotificationsRouteScreen />;
+}
+
+function LocalLiveActivitySettings() {
+  const gt = useGT();
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const save = useAtomCommand(saveMobilePreferences);
+  const supported = supportsAgentAwarenessPush();
+  return (
+    <SettingsScreen title={gt`Live Activities`}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-6 px-5 pt-4"
+      >
+        <SettingsSection title={gt`Agent activity`}>
+          <SettingsSwitchRow
+            icon="bolt.circle"
+            label={gt`Live Activities`}
+            subtitle={gt`Shows working agents in the Dynamic Island and on the Lock Screen. ${{ product: "MI Code" }} stays active in the background while they work, which uses more battery.`}
+            disabled={!supported || !AsyncResult.isSuccess(preferences)}
+            value={
+              supported &&
+              AsyncResult.isSuccess(preferences) &&
+              preferences.value.liveActivitiesEnabled !== false
+            }
+            onValueChange={(liveActivitiesEnabled) => void save({ liveActivitiesEnabled })}
+          />
+        </SettingsSection>
+      </ScrollView>
+    </SettingsScreen>
+  );
 }
 
 function ConfiguredSettingsNotificationsRouteScreen() {
