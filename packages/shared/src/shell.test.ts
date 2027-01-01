@@ -366,8 +366,8 @@ effectIt.layer(NodeServices.layer)("resolveCommandPath", (it) => {
     ),
   );
 
-  // Seconds; the tests below run their clock a minute later, past the window in which a listing is not kept.
-  const AGED_MTIME = 4_102_444_800;
+  // Keep both mtimes below 2038 for filesystems with signed 32-bit timestamps.
+  const AGED_MTIME = 1_700_000_000;
   const afterAgedMtime = TestClock.setTime((AGED_MTIME + 60) * 1000);
 
   it.effect("reuses PATH listings across lookups until a directory changes", () =>

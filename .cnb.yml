@@ -1,0 +1,150 @@
+main:
+  push: &checks
+    - name: MI Code CI
+      runner:
+        tags: cnb:arch:amd64
+        cpus: 24
+      docker:
+        build:
+          dockerfile: .ide/Dockerfile
+        volumes:
+          - /home/ci/.pnpm-store:copy-on-write
+          - /home/ci/.cache/pnpm:copy-on-write
+          - /home/ci/.cache/electron:copy-on-write
+          - /workspace/node_modules/.vitest-cache:copy-on-write
+      env:
+        CI: "true"
+        pnpm_config_store_dir: /home/ci/.pnpm-store
+      stages:
+        - name: Install dependencies
+          timeout: 15m
+          script: |
+            set -eu
+            # The cleanup tests require read-only directories to reject writes.
+            chown ci:ci /home/ci/.cache /home/ci/.cache/pnpm /home/ci/.cache/electron /home/ci/.pnpm-store
+            mkdir -p /var/tmp/SwiftLint
+            chown -R ci:ci /workspace /var/tmp/SwiftLint
+            runuser -u ci -- bash -eu <<'SH'
+            pnpm install --frozen-lockfile
+            vp run --filter @t3tools/desktop ensure:electron
+            node apps/web/node_modules/playwright/cli.js install --only-shell chromium
+            node apps/server/node_modules/playwright-core/cli.js install --only-shell chromium
+            mkdir -p .t3/measurements
+            SH
+        - name: Check all packages
+          jobs:
+            Lint:
+              timeout: 30m
+              script: |
+                runuser -u ci -- bash -eu <<'SH'
+                files="$(git ls-files .github/workflows .github/pr-assets)"
+                if [ -n "$files" ]; then
+                  printf 'Remove GitHub workflows and PR assets from the tree:\n%s\n' "$files" >&2
+                  exit 1
+                fi
+                vp run knip:check
+                vp run --filter @t3tools/source-control-github generate --check
+                vp run --filter t3 generate --check
+                vp run --filter @t3tools/issue-tracker-linear generate --check
+                vp run html-render:generate --check
+                vp run i18n:check
+                vp run check
+                SH
+            Build:
+              timeout: 25m
+              script: |
+                runuser -u ci -- bash -eu <<'SH'
+                vp run build:desktop
+                node apps/desktop/scripts/verify-preload-bundle.mjs
+                node apps/web/scripts/verify-eager-chunks.ts
+                node apps/server/scripts/cli.ts build-exe
+                apps/server/dist-exe/t3 --version
+                electron=$(node -p "require('./apps/desktop/node_modules/electron')")
+                timeout 6m xvfb-run -a node scripts/smoke-desktop-app.ts --executable "$electron" \
+                  --app apps/desktop --artifacts-dir .t3/desktop-launch-check
+                timeout 3m node apps/web/scripts/verify-built-boot.ts
+                SH
+            Packages:
+              timeout: 25m
+              script: |
+                runuser -u ci -- bash -eu <<'SH'
+                python3 -B .github/scripts/stage-preview-bundle.test.py
+                node --test .github/scripts/*.test.mjs .github/scripts/*.test.cjs
+                vp run release:smoke
+                vp run --parallel --concurrency-limit 4 \
+                  --filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' \
+                  --filter '!@t3tools/mobile' --filter '!@t3tools/client-runtime' test
+                SH
+            Mobile:
+              timeout: 25m
+              script: runuser -u ci -- vp run --filter @t3tools/mobile test
+            Mobile native:
+              timeout: 15m
+              script: |
+                runuser -u ci -- bash -eu <<'SH'
+                swiftlint version
+                vp run lint:mobile
+                SH
+            Web:
+              timeout: 30m
+              script: runuser -u ci -- vp run --filter @t3tools/web test
+            Client runtime:
+              timeout: 20m
+              env:
+                T3CODE_CLIENT_WIRE_BENCHMARK_REPORT_PATH: /workspace/.t3/measurements/client-wire-benchmark.md
+                T3CODE_CLIENT_WIRE_BENCHMARK_RESULT_PATH: /workspace/.t3/measurements/client-wire-benchmark.json
+              script: runuser -u ci -- vp run --no-cache --filter @t3tools/client-runtime test
+            Server:
+              timeout: 35m
+              env:
+                T3CODE_TRANSFER_BUDGET_REPORT_PATH: /workspace/.t3/measurements/thread-transfer.md
+                T3CODE_TRANSFER_BUDGET_RESULT_PATH: /workspace/.t3/measurements/thread-transfer-result.json
+                T3CODE_TRANSFER_BUDGET_SCENARIOS_PATH: /workspace/.t3/measurements/thread-transfer-scenarios.json
+                T3CODE_WIRE_BENCHMARK_REPORT_PATH: /workspace/.t3/measurements/wire-transfer-benchmark.md
+                T3CODE_WIRE_BENCHMARK_RESULT_PATH: /workspace/.t3/measurements/wire-transfer-benchmark.json
+              script: |
+                runuser -u ci -- vp run test:cached -- --shard 1/1 --concurrency 8 \
+                  --uncached apps/server/benchmarks/transferBudgetV2.integration.test.ts \
+                  --uncached apps/server/benchmarks/wireTransferBenchmark.integration.test.ts \
+                  apps/server
+        - name: Require transfer and wire measurements
+          script: |
+            set -eu
+            cd .t3/measurements
+            for file in thread-transfer-result thread-transfer-scenarios wire-transfer-benchmark client-wire-benchmark; do
+              jq -e . "$file.json" >/dev/null
+            done
+            cat thread-transfer.md wire-transfer-benchmark.md client-wire-benchmark.md
+      failStages:
+        - name: Show available reports and desktop logs
+          script: |
+            for file in .t3/measurements/*.md .t3/desktop-launch-check/logs/*.log; do
+              if [ -f "$file" ]; then cat "$file"; fi
+            done
+  vscode: &release
+    - runner:
+        tags: cnb:arch:amd64
+        cpus: 16
+      docker:
+        image: docker.cnb.cool/mimibestapi/micode/release-tools:node26-xcode27.3
+        volumes:
+          - /root/.local/share/pnpm/store:copy-on-write
+          - /root/.cache/pnpm:copy-on-write
+      env:
+        pnpm_config_store_dir: /root/.local/share/pnpm/store
+      services:
+        - vscode
+      stages:
+        - name: Check release tools
+          script: |
+            set -eu
+            node --version
+            swiftc --version
+            rustup target list --installed
+            which sshd rsync git jq pod java
+"sync/**":
+  push: *checks
+"ci/**":
+  push: *checks
+$:
+  vscode: *release

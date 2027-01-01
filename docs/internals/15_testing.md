@@ -39,7 +39,7 @@ boundary tests. Use PascalCase for shared fixtures and suites.
 - Keep multi-step specs and `[#NNNN]` regressions together in `stories/<Domain>.story.ts`.
 - Keep provider transcripts in `testkit/fixtures/` and suites in `replays/<Provider>.replay.test.ts`.
   [Testkit](../../apps/server/testkit) contains reusable infrastructure only. Never put tests there.
-- [MI Code CI](../../.github/workflows/micode-ci.yml) runs the [wire and SQL benchmarks](../../apps/server/benchmarks).
+- [MI Code CI](../../.cnb.yml) runs the [wire and SQL benchmarks](../../apps/server/benchmarks).
   MI Code does not keep upstream's workflow that posts the results on PRs.
   Run `vp run report:wire run --out /tmp/wire.json` for local wire checks.
 

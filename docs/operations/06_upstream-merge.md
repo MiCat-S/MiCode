@@ -35,40 +35,37 @@ git add apps/{web,mobile,desktop}/src/i18n/translations
 
 ## Workflows
 
-MI Code keeps three files in `.github/workflows`: its own `micode-ci.yml` and `micode-windows.yml`, and upstream's `release-desktop.yml`, which the Windows build calls. Upstream's other workflows need Blacksmith runners, T3 secrets or T3's release channels. One that arrives with a merge is enabled, and GitHub starts it on the first push that carries it, so delete them before the merge is pushed anywhere:
+GitHub hosts MI Code's source and release binaries. [CNB](../../.cnb.yml) runs the checks. Remove all incoming GitHub workflows **before pushing** the merge, including files that Git reports as deleted here and modified upstream.
 
 ```sh
-git ls-files .github/workflows | sort -u | grep -v -E '/(micode-ci|micode-windows|release-desktop)\.yml$' | xargs -r git rm -f
+git rm -r -f --ignore-unmatch -- .github/workflows
 ```
 
-A workflow MI Code deleted and upstream changed stops the merge as a delete/modify conflict; the command resolves those too. The Lint job of MI Code CI fails when any other file is in the directory, but by then GitHub has already started what the file asked for.
-
-- A change to upstream's `ci.yml` in that list is the cue to read it: `micode-ci.yml` copies its job bodies, and a new check upstream added there has to be ported by hand.
-- The scripts and tests that only the deleted workflows used are deleted with them. Delete one again when `vp run knip:check` reports it unused or when its test reads a workflow that is gone.
-- Upstream's [release runbook](./03_release.md) and performance docs still describe the deleted workflows.
+Read upstream's changes to `ci.yml` before discarding it. Port new checks to `.cnb.yml` and tools to [the CI image](../../.ide/Dockerfile). The CNB lint job rejects tracked workflows and PR assets, but a GitHub push could already have started an incoming workflow. Keep scripts still used by CNB or [desktop releases](./07_cnb.md). Knip needs entries for scripts invoked directly from CNB.
 
 ## Verifying a merge
 
-MI Code CI runs every suite on GitHub's runners in five to eight minutes, so a merge is verified there before it reaches `main`. Do not run the full suites locally: they take about half an hour, because the server's tests run one file at a time.
-
-1. Take upstream's `pnpm-lock.yaml` and run `vp i`.
-2. Run the checks that fail fast: `vp run check` (format, lint and types for the whole workspace), `vp run knip:check` and `vp run i18n:check`. When `vp run check` is noisy, pass it the files both sides changed first. Before the merge commit those are the files that differ from both parents:
+1. Take upstream's `pnpm-lock.yaml`, run `vp i`, and check the files that changed on both sides. Before the merge commit, list them with the following command.
 
    ```sh
    comm -12 <(git diff --name-only HEAD | sort) <(git diff --name-only upstream/main | sort)
    ```
 
-3. Commit the merge and push it to a `sync/` branch, where CI runs but nothing else reads it:
+2. Commit the merge locally. Push a snapshot to a temporary branch on the private CNB mirror. The [sync script](../../.ide/sync.sh) reads the committed tree, omits `.repos` and preserves CNB's independent history.
 
    ```sh
-   git push origin HEAD:refs/heads/sync/upstream-$(date +%Y%m%d)
-   gh run list -R MiCat-S/MiCode --workflow "MI Code CI" --limit 3
-   gh run view -R MiCat-S/MiCode <run-id> --log-failed
+   branch=sync/upstream-$(date +%Y%m%d)
+   .ide/sync.sh "$branch"
+   cnb build get-build-logs --repo mimibestapi/micode --event push --page-size 5
    ```
 
-   Fix what fails and push again until the run is green.
+   Match the pushed commit to `eventUrl` and open its `buildLogUrl`. Fix failures, commit and sync again. Use the same flow with `ci/<name>` for a CI change. Do not rerun the full suites locally.
 
-4. Start `vp run dev`, run a `Replay (dev)` showcase turn through its approval, and open the settings pages the merge touched.
-5. Push `main` and delete the `sync/` branch.
+3. Run a Replay (dev) showcase turn through approval and open the settings pages the merge touched.
+4. Push the verified merge to GitHub `main`, then run `.ide/sync.sh` without a branch to update CNB `main`. Check the main build and remove the temporary CNB branch.
 
-`vp run check:changed` on a staged merge selects several hundred test files and its test step is killed at the default timeout, so run the steps above directly.
+   ```sh
+   git push https://cnb.cool/mimibestapi/micode.git --delete "$branch"
+   ```
+
+`vp run check:changed` on a staged merge selects several hundred tests and can time out. Use the CNB run above for that merge.

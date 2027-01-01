@@ -114,4 +114,4 @@ Correct outdated guidance in place. Most changes need no new docs.
 
 This repository is MI Code, a fork of T3 Code. Before merging upstream, read [06_upstream-merge.md](docs/operations/06_upstream-merge.md).
 
-CI is `.github/workflows/micode-ci.yml` on GitHub-hosted runners; it runs every suite on each push to `main`, `sync/**` and `ci/**`. After you push, read the run (`gh run list -R MiCat-S/MiCode --workflow "MI Code CI" --limit 1`, then `gh run view <id> --log-failed`) and fix a red one before other work.
+GitHub hosts source and release binaries. After pushing `main`, run `.ide/sync.sh` to copy that commit to the private CNB mirror without `.repos`. [MI Code CI](.cnb.yml) starts on CNB pushes to `main`, `sync/**` and `ci/**`. Match the commit in `cnb build get-build-logs --repo mimibestapi/micode --event push --page-size 5`, read its build log and fix failures before other work.

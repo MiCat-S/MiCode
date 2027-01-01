@@ -1,6 +1,6 @@
 # Release Runbook
 
-> MI Code does not run this pipeline: `release.yml` and the other workflows named below are not in this repository (see [06_upstream-merge.md](./06_upstream-merge.md#workflows)). MI Code builds its macOS and mobile releases locally and its Windows installer with `micode-windows.yml`. The rest of this page is upstream's runbook, kept for merges.
+> For MI Code, use [the CNB release instructions](./07_cnb.md). Build on CNB, keep signing keys on the Mac and attach finished binaries to the GitHub release. The rest of this page records upstream’s process for merges. MI Code removes its GitHub workflows.
 
 Unified release workflow: `.github/workflows/release.yml`. Beta is a product label, not a release channel—channels remain `stable` and `nightly` (plus `preview` for maintainer test builds). Changing the label strands macOS installs older than `keepMacAppName` in `DesktopUpdates.ts`: they are renamed and do not relaunch, so wait until few remain.
 

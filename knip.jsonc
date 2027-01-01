@@ -26,12 +26,10 @@
     },
     "scripts": {
       // Knip loads its preprocessor through a CLI option; native verification and
-      // worktree setup (from t3.json) run directly. release-desktop.yml bundles the
-      // Windows verify script with esbuild through a path knip does not trace,
-      // electron-builder loads the macOS signer and the macOS and Linux afterPack hooks by path, and mobile-e2e.ts runs
-      // agent-device's CLI by path, and mobile-behavior.ts spawns its runner by path.
-      // release-desktop.yml runs the desktop launch check through xvfb-run, which knip
-      // does not trace.
+      // worktree setup (from t3.json) run directly. CNB runs the desktop launch check
+      // through xvfb-run. The Windows verifier is a standalone release tool.
+      // electron-builder loads the signer and afterPack hooks by path. mobile-e2e.ts
+      // runs agent-device's CLI by path, and mobile-behavior.ts spawns its runner by path.
       "entry": [
         // These fixture scripts are injected into a browser page by path.
         "fixtures/*/*.js",
@@ -51,6 +49,7 @@
         "setup-worktree.ts",
         "sign-macos.ts",
         "prepare-server-compile-cache.cjs",
+        "smoke-cli-archive.ts",
         "smoke-desktop-app.ts",
         "verify-windows-desktop-artifact.ts",
       ],
@@ -115,12 +114,13 @@
       "ignoreDependencies": ["playwright-core", "electron-builder"],
     },
     "apps/web": {
-      // Worktree setup (scripts/setup-worktree.ts) runs this directly, and evidence
-      // fixtures run under node.
+      // CNB checks the production build. Worktree setup warms dependencies.
       "entry": [
         "src/epubPreviewMain.tsx!",
         "src/components/wrapped/mobileWrappedEntry.tsx!",
         "src/components/wrapped/mobileWrappedUtilsShim.ts!",
+        "scripts/verify-built-boot.ts",
+        "scripts/verify-eager-chunks.ts",
         "scripts/warm-dep-cache.ts",
         "test/fixtures/**/*.mjs",
       ],

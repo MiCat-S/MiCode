@@ -13,8 +13,8 @@ Use each runner's `--help` for cases.
 ## Wire and payload budgets
 
 Capture both checkouts for stream, schema, sync or subscription changes.
-[MI Code CI](../../.github/workflows/micode-ci.yml) enforces the payload budgets in the server test
-shards and checks web startup chunks in the Build job. MI Code does not keep upstream's workflow
+[MI Code CI](../../.cnb.yml) enforces the payload budgets in the Server job
+and checks web startup chunks in the Build job. MI Code does not keep upstream's workflow
 that posts the measurements as a PR comment.
 
 ```sh
