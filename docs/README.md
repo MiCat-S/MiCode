@@ -15,4 +15,4 @@
 
 ### Runbooks
 
-[Connect setup](operations/02_connect-setup.md) · [Release](operations/03_release.md) · [Server diagnostics](operations/04_observability.md) · [Relay diagnostics](operations/05_relay-observability.md) · [Merging upstream T3 Code](operations/06_upstream-merge.md)
+[Connect setup](operations/02_connect-setup.md) · [Release](operations/03_release.md) · [Server diagnostics](operations/04_observability.md) · [Relay diagnostics](operations/05_relay-observability.md) · [Merging upstream T3 Code](operations/06_upstream-merge.md) · [MI Code on CNB](operations/07_cnb.md)

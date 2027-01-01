@@ -22,13 +22,29 @@ cnb build build-runner-download-log --repo mimibestapi/micode --pipelineId "$sn-
 
 The second command prints a local file path. It includes live output while a stage is still running. The last stage prints the transfer and wire reports. A failed run prints available reports and desktop logs.
 
-## Open a release workspace
+### Constraints on the checks
 
-Check the remaining free quota. Start a fresh workspace on the verified revision. Get its SSH address from the workspace details. Stop the workspace after collecting the artifacts.
+All eight jobs share one checkout and one machine, so their tests compete for CPU.
+
+- CNB stops the other jobs when one fails. Each job therefore sets `allowFailure` and ends by writing `.t3/passed/<job>`, and the next stage fails the build unless every marker exists. A new job needs its marker in that list, or its failure goes unnoticed.
+- Do not start a process while a Vite config loads. On Linux the next `vp run` command can then finish without `vp` noticing. The job prints nothing more until CNB stops it at its timeout.
+- Tests have to wait for the event they depend on, such as a resolved promise or a child's first output. A wait of a second passes alone and fails when all jobs run.
+- The CI image compiles its own Git. Content search needs it built with PCRE, which the image build checks.
+
+When a failure only happens on CNB, debug it in a disposable workspace on the CI image from a temporary branch. Full runs cost far more quota. Delete the workspace and branch afterwards.
+
+A full run takes about 14 minutes on 24 cores, close to 20,000 core-seconds. `get-quota` shows the monthly allowance, where `free` is the part without charge, not what remains. Subtract the usage that `get-volume` reports.
 
 ```sh
 cnb charge get-quota --slug mimibestapi
 cnb charge get-volume --slug mimibestapi
+```
+
+## Open a release workspace
+
+Check the remaining free quota as above. Start a fresh workspace on the verified revision. Get its SSH address from the workspace details. Stop the workspace after collecting the artifacts.
+
+```sh
 cnb workspace start-workspace --repo mimibestapi/micode --branch main
 cnb workspace get-workspace-detail --repo mimibestapi/micode --sn "$workspace"
 # After the release
