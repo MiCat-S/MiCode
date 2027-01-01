@@ -27,6 +27,8 @@ The second command prints a local file path. It includes live output while a sta
 All eight jobs share one checkout and one machine. Seven run at once and compete for CPU. Web runs after them, because its browser tests time out under that load.
 
 - CNB stops the other jobs when one fails. Each job therefore sets `allowFailure` and ends by writing `.t3/passed/<job>`, and the next stage fails the build unless every marker exists. A new job needs its marker in that list, or its failure goes unnoticed.
+- Each parallel job caps its test workers with `VITEST_MAX_WORKERS`. Without it, every suite starts one per core.
+- The marketing site, `apps/mobile-nitro`, upstream's relay, status page and task cache, the evals, the GitHub release scripts and the route failover benchmark are not tested, because MI Code does not ship or use them. Their files stay in the tree so that upstream merges do not conflict.
 - Do not start a process while a Vite config loads. On Linux the next `vp run` command can then finish without `vp` noticing. The job prints nothing more until CNB stops it at its timeout.
 - Tests have to wait for the event they depend on, such as a resolved promise or a child's first output. A wait of a second passes alone and fails when all jobs run.
 - The CI image compiles its own Git. Content search needs it built with PCRE, which the image build checks.
