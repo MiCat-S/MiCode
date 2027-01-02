@@ -203,6 +203,20 @@ export function persistableCodexMcpTool(
   return metadata.tool_name;
 }
 
+/** Whether a plain approval, one with no form to fill in, can be remembered for the session. */
+export function mcpElicitationOffersPlainSessionApproval(
+  payload: EffectCodexSchema.McpServerElicitationRequestParams,
+): boolean {
+  const metadata = isMcpElicitationMetadata(payload._meta) ? payload._meta : undefined;
+  const form = mcpElicitationFormFields(payload);
+  return (
+    (metadata?.persist === "session" ||
+      (Array.isArray(metadata?.persist) && metadata.persist.includes("session"))) &&
+    form !== undefined &&
+    Object.keys(form.properties ?? {}).length === 0
+  );
+}
+
 // The Claude SDK drops the server's `_meta.persist`, so the schema is the only session signal it passes on.
 // Fail closed: require either a bare session-scope token or an explicit approving word with no negation.
 const SESSION_SCOPE_WORDS = new Set([

@@ -181,6 +181,7 @@ import { buildCodexAdditionalContext } from "../../provider/CodexDeveloperInstru
 import {
   describeMcpElicitation,
   persistableCodexMcpTool,
+  mcpElicitationOffersPlainSessionApproval,
   toMcpElicitationResponse,
 } from "../../provider/CodexMcpElicitation.ts";
 import {
@@ -7807,7 +7808,12 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               ownRequest === undefined &&
               context.input.runtimePolicy.runtimeMode === "full-access"
             ) {
-              return acceptance;
+              // Computer Use asks before every step until an app is approved for the session. Codex
+              // drops a tool call after 10 rounds of questions, and its script then blocks the next.
+              return !CODEX_T3_MCP_SERVERS.has(payload.serverName) &&
+                mcpElicitationOffersPlainSessionApproval(payload)
+                ? toMcpElicitationResponse(payload, "acceptForSession")
+                : acceptance;
             }
 
             const nativeRequestId =

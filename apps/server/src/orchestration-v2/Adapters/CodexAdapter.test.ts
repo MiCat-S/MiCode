@@ -1163,6 +1163,46 @@ describe("CodexAdapter model, approvals, MCP & steering", () => {
       }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
   );
 
+  it.effect.each([
+    { serverName: "cua_repl", persist: ["session", "always"], remembered: true },
+    { serverName: "cua_repl", persist: ["always"], remembered: false },
+    { serverName: "t3-code", persist: ["session", "always"], remembered: false },
+  ])(
+    "full access approves $serverName offering $persist for the session: $remembered",
+    ({ serverName, persist, remembered }) =>
+      Effect.gen(function* () {
+        let reply: unknown;
+        const { harness, thread } = yield* openCodexHarness({
+          scenario: `mcp-full-access-${serverName}-${persist.join("-")}`,
+          client: {
+            onTurnStart: ({ threadId, turnId, controller }) =>
+              Effect.gen(function* () {
+                reply = yield* controller.sendServerRequest("mcpServer/elicitation/request", {
+                  threadId,
+                  turnId,
+                  serverName,
+                  mode: "form",
+                  message: 'Allow Computer Use to use "Finder"?',
+                  _meta: { persist },
+                  requestedSchema: { type: "object", properties: {} },
+                });
+                yield* controller.completeTurn({ threadId, turnId, status: "completed" });
+              }),
+          },
+        });
+        const turn = yield* thread.startTurn("Use Finder.", {
+          runtimePolicy: { runtimeMode: "full-access" },
+        });
+        yield* turn.awaitTerminal();
+        assert.isEmpty(harness.requests());
+        assert.deepEqual(reply, {
+          action: "accept",
+          ...(remembered ? { _meta: { persist: "session" } } : {}),
+          content: {},
+        });
+      }).pipe(Effect.scoped, Effect.provide(layerAdapterTest)),
+  );
+
   it.effect("remembers a built-in tool across Codex sessions and asks again after revocation", () =>
     Effect.gen(function* () {
       const serverSettings = yield* ServerSettings.ServerSettingsService;
